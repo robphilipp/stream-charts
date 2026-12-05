@@ -1,9 +1,14 @@
 # change history
 
+## version 2.1.2 (raster overlap shading)
+
+**Fixed**
+1. In 2.1.1, after the raster plot rebuilt its tiles (on a zoom, pan, reset, or resize), overlapping spikes of a translucent color came out lighter than when they were first drawn: a rebuilt tile filled all of a color's spikes as one shape, which paints the overlaps only once, whereas spikes drawn as they arrived were painted over one another, darkening the overlaps. So the same data could look different depending on how it had been drawn. Each spike is now filled on its own, as in 2.1.0, so the overlaps look the same however a tile was drawn.
+
 ## version 2.1.1 (incremental raster drawing)
 
 **Fixed**
-1. The raster plot slowed as the spikes in its time window grew: every frame redrew every spike in the window, one line at a time. At a few thousand spikes a second over a 20 s window, frames took 25–50 ms, and the plot scrolled at 20–30 fps. It now draws incrementally. Its spikes are kept in offscreen time tiles, each frame draws only the spikes that arrived since the last frame, and then places the visible tiles. A frame's cost no longer grows with the number of spikes in the window. In one test, with 300 rows at up to 6.8k spikes a second, the longest frame went from 47 ms to under 2 ms, and the plot scrolled at a steady 60 fps. The tiles are rebuilt only when the time scale (zoom, resize), the rows, their styles, the series filter, or the data change. Panning and scrolling reuse them. Spikes are drawn as filled rectangles, each filled on its own (as each was stroked on its own before), so that overlapping translucent spikes look the same however a tile was drawn. The hovered series is drawn over the tiles, in its highlight style.
+1. The raster plot slowed as the spikes in its time window grew: every frame redrew every spike in the window, one line at a time. At a few thousand spikes a second over a 20 s window, frames took 25–50 ms, and the plot scrolled at 20–30 fps. It now draws incrementally. Its spikes are kept in offscreen time tiles, each frame draws only the spikes that arrived since the last frame, and then places the visible tiles. A frame's cost no longer grows with the number of spikes in the window. In one test, with 300 rows at up to 6.8k spikes a second, the longest frame went from 47 ms to under 2 ms, and the plot scrolled at a steady 60 fps. The tiles are rebuilt only when the time scale (zoom, resize), the rows, their styles, the series filter, or the data change. Panning and scrolling reuse them. Spikes are drawn as filled rectangles, one batch per color. The hovered series is drawn over the tiles, in its highlight style.
 2. Finding the raster spike under the mouse (for the tooltip) no longer rebuilds the hit-testing geometry of every spike on every frame. It looks only at the spikes near the mouse.
 
 **New**
