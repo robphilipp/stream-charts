@@ -1,5 +1,10 @@
 # change history
 
+## version 2.1.3 (raster tile placement)
+
+**Fixed**
+1. In 2.1.1 and 2.1.2, after the raster plot rebuilt its tiles (on a zoom, pan, reset, or resize), its spikes could sit a fraction of a pixel (up to half a device pixel) from where they were drawn before, so their edges were shaded differently. The tiles' grid was anchored where the time window started when the tiles were built, so the rounding of a tile's position to whole device pixels depended on when it was built. The grid is now anchored at a fixed time, so for the same view, a rebuilt tile is drawn and placed exactly like the one it replaces.
+
 ## version 2.1.2 (raster overlap shading)
 
 **Fixed**

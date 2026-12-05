@@ -24,7 +24,7 @@ function fakeSurfaceFactory(created: Array<FakeSurface>): (width: number, height
     return (width, height) => {
         let fillStyle = ''
         const surface: FakeSurface = {
-            image: {} as CanvasImageSource,
+            image: {surface: created.length} as unknown as CanvasImageSource,
             width,
             height,
             rects: [],
@@ -54,10 +54,22 @@ function fakeSurfaceFactory(created: Array<FakeSurface>): (width: number, height
     }
 }
 
-/** Records the tiles composited (by their destination x) */
-function fakeTarget(): {drawImage: (image: CanvasImageSource, x: number) => void, drawn: Array<number>} {
+/** Records the tiles composited (by their destination x), and the images drawn there */
+function fakeTarget(): {
+    drawImage: (image: CanvasImageSource, x: number) => void,
+    drawn: Array<number>,
+    images: Array<CanvasImageSource>
+} {
     const drawn: Array<number> = []
-    return {drawImage: (_image, x) => drawn.push(x), drawn}
+    const images: Array<CanvasImageSource> = []
+    return {
+        drawImage: (image, x) => {
+            drawn.push(x)
+            images.push(image)
+        },
+        drawn,
+        images,
+    }
 }
 
 const spikes = (...times: Array<number>): FastShiftArray<Datum> =>
@@ -103,7 +115,7 @@ describe('raster tiles', () => {
     test('the visible tiles are built from the data, each spike in exactly one tile', () => {
         const surfaces: Array<FakeSurface> = []
         const rows = [row('a', spikes(0, 100, 255.9, 256, 300, 600)), row('b', spikes(50, 511, 512), 20)]
-        const layer = new RasterTileLayer('k', PX_PER_MS, 0, 100, 1, rows, fakeSurfaceFactory(surfaces))
+        const layer = new RasterTileLayer('k', PX_PER_MS, 100, 1, rows, fakeSurfaceFactory(surfaces))
 
         const target = fakeTarget()
         // tiles 0, 1, and 2 (the start and end keep clear of the neighboring tiles' padding)
@@ -128,7 +140,7 @@ describe('raster tiles', () => {
         const a = spikes(10, 20)
         const b = spikes(30)
         const rows = [row('a', a), row('b', b, 20)]
-        const layer = new RasterTileLayer('k', PX_PER_MS, 0, 100, 1, rows, fakeSurfaceFactory(surfaces))
+        const layer = new RasterTileLayer('k', PX_PER_MS, 100, 1, rows, fakeSurfaceFactory(surfaces))
         layer.composite(fakeTarget(), 0, 10, 200, rows)
         expect(surfaces).toHaveLength(1)
         expect(drawnSpikeCount(surfaces)).toBe(3)
@@ -151,7 +163,7 @@ describe('raster tiles', () => {
         const surfaces: Array<FakeSurface> = []
         const a = spikes(10)
         const rows = [row('a', a)]
-        const layer = new RasterTileLayer('k', PX_PER_MS, 0, 100, 1, rows, fakeSurfaceFactory(surfaces))
+        const layer = new RasterTileLayer('k', PX_PER_MS, 100, 1, rows, fakeSurfaceFactory(surfaces))
         layer.composite(fakeTarget(), 0, 10, 200, rows)
 
         a.push({x: 400, y: 0})
@@ -170,13 +182,13 @@ describe('raster tiles', () => {
         // filled separately, so that their overlap darkens the same way however the tile was drawn
         const rebuiltSurfaces: Array<FakeSurface> = []
         const all = [{...row('a', spikes(10, 11, 12)), color: 'rgba(255,0,0,0.5)'}]
-        new RasterTileLayer('k', PX_PER_MS, 0, 100, 1, all, fakeSurfaceFactory(rebuiltSurfaces))
+        new RasterTileLayer('k', PX_PER_MS, 100, 1, all, fakeSurfaceFactory(rebuiltSurfaces))
             .composite(fakeTarget(), 0, 10, 200, all)
 
         const incrementalSurfaces: Array<FakeSurface> = []
         const data = spikes(10)
         const some = [{...row('a', data), color: 'rgba(255,0,0,0.5)'}]
-        const layer = new RasterTileLayer('k', PX_PER_MS, 0, 100, 1, some, fakeSurfaceFactory(incrementalSurfaces))
+        const layer = new RasterTileLayer('k', PX_PER_MS, 100, 1, some, fakeSurfaceFactory(incrementalSurfaces))
         layer.composite(fakeTarget(), 0, 10, 200, some)
         data.push({x: 11, y: 0})
         layer.update(some)
@@ -187,10 +199,55 @@ describe('raster tiles', () => {
         expect(rebuiltSurfaces[0].rects).toEqual(incrementalSurfaces[0].rects)
     })
 
+    test('a tile rebuilt for a view is placed and drawn exactly as the one built while scrolling to it', () => {
+        // a fractional scale, a 2x display, and a plot 1100 px wide showing 20 s
+        const pxPerMs = 1100 / 20_000
+        const dpr = 2
+        const view = (start: number): {originX: number, start: number, end: number} =>
+            ({originX: -start * pxPerMs, start, end: start + 20_000})
+        const spikeTimes = Array.from({length: 600}, (_, i) => 37.3 * i + (i % 7) * 3.1)
+
+        // scrolling: the spikes arrive in batches, as the view's end follows the latest time
+        const scrolledSurfaces: Array<FakeSurface> = []
+        const data = spikes()
+        const rows = [{...row('a', data), color: 'rgba(0,0,0,0.5)'}]
+        let layer: RasterTileLayer | undefined
+        let target = fakeTarget()
+        for (let batch = 0; batch < spikeTimes.length; batch += 25) {
+            spikeTimes.slice(batch, batch + 25).forEach(x => data.push({x, y: 0}))
+            const {originX, start, end} = view(Math.max(0, data.get(data.length - 1)!.x - 20_000) + 0.37)
+            if (layer === undefined) {
+                layer = new RasterTileLayer('k', pxPerMs, 100, dpr, rows, fakeSurfaceFactory(scrolledSurfaces))
+            } else {
+                layer.update(rows)
+            }
+            target = fakeTarget()
+            layer.composite(target, originX, start, end, rows)
+        }
+        const finalStart = Math.max(0, spikeTimes[spikeTimes.length - 1] - 20_000) + 0.37
+
+        // rebuilt from scratch for the same final view (e.g. after zooming in and resetting)
+        const rebuiltSurfaces: Array<FakeSurface> = []
+        const rebuilt = new RasterTileLayer('k', pxPerMs, 100, dpr, rows, fakeSurfaceFactory(rebuiltSurfaces))
+        const rebuiltTarget = fakeTarget()
+        const {originX, start, end} = view(finalStart)
+        rebuilt.composite(rebuiltTarget, originX, start, end, rows)
+
+        // the same tiles, at the same places, holding the same marks
+        const marksOf = (surfaces: Array<FakeSurface>, image: CanvasImageSource): FakeSurface['rects'] =>
+            surfaces[(image as unknown as {surface: number}).surface].rects
+                .slice()
+                .sort((a, b) => a.x - b.x)
+        expect(rebuiltTarget.drawn).toEqual(target.drawn)
+        rebuiltTarget.images.forEach((image, i) =>
+            expect(marksOf(rebuiltSurfaces, image)).toEqual(marksOf(scrolledSurfaces, target.images[i]))
+        )
+    })
+
     test('tiles scrolled out of view are evicted', () => {
         const surfaces: Array<FakeSurface> = []
         const rows = [row('a', spikes(10))]
-        const layer = new RasterTileLayer('k', PX_PER_MS, 0, 100, 1, rows, fakeSurfaceFactory(surfaces))
+        const layer = new RasterTileLayer('k', PX_PER_MS, 100, 1, rows, fakeSurfaceFactory(surfaces))
         layer.composite(fakeTarget(), 0, 10, 500, rows)
         expect(layer.tileCount).toBe(2)
         layer.composite(fakeTarget(), -2000, 2000, 2500, rows)
@@ -201,7 +258,7 @@ describe('raster tiles', () => {
         const surfaces: Array<FakeSurface> = []
         const a = spikes(10, 20, 300)
         const rows = [row('a', a)]
-        const layer = new RasterTileLayer('k', PX_PER_MS, 0, 100, 1, rows, fakeSurfaceFactory(surfaces))
+        const layer = new RasterTileLayer('k', PX_PER_MS, 100, 1, rows, fakeSurfaceFactory(surfaces))
         layer.composite(fakeTarget(), 0, 10, 400, rows)
         expect(surfaces).toHaveLength(2)
 
@@ -217,7 +274,7 @@ describe('raster tiles', () => {
     test('the layer no longer matches when the scale, layout, or data change', () => {
         const a = spikes(10, 20)
         const rows = [row('a', a)]
-        const layer = new RasterTileLayer('k', PX_PER_MS, 0, 100, 1, rows, fakeSurfaceFactory([]))
+        const layer = new RasterTileLayer('k', PX_PER_MS, 100, 1, rows, fakeSurfaceFactory([]))
         expect(layer.matches('k', PX_PER_MS * (1 + 1e-12), rows)).toBe(true)
         expect(layer.matches('k', PX_PER_MS * 1.01, rows)).toBe(false)
         expect(layer.matches('other', PX_PER_MS, rows)).toBe(false)
