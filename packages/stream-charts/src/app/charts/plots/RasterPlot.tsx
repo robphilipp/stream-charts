@@ -16,7 +16,8 @@ import {
     type SeriesLineStyle
 } from "../axes/axes";
 import type {CanvasContext} from "../d3types";
-import {seriesAt, canvasLocalPoint, type SeriesGeometry} from "./plot-utils/hitTesting";
+import {canvasLocalPoint} from "./plot-utils/hitTesting";
+import {drawRows, type HitRow, isLinearScale, type RasterRow, RasterTileLayer, rowsLayoutKey, spikeAt} from "./plot-utils/rasterTiles";
 import type {Margin} from "../styling/margins";
 import {timeSeriesAxisTimes} from "../subscriptions/viewDrivers";
 import {useDataSource, useDataSourceRunning, useInitialData} from "../hooks/useDataSource";
@@ -24,7 +25,6 @@ import type {TimeSeriesChartData} from "../series/timeSeriesChartData";
 import {usePlotDimensions} from "../hooks/usePlotDimensions";
 import type {TooltipData} from "../hooks/useTooltip";
 import {ContinuousAxisRange} from "../axes/ContinuousAxisRange";
-import {FastShiftArray} from "fast-shift-array";
 
 /**
  * The properties of the {@link RasterPlot}
@@ -78,6 +78,14 @@ export interface Props {
      * explanation of why this is needed. Only meaningful (called) while `zoomEnabled` is true.
      */
     onZoomReset?: (resetZoom: () => void) => void
+    /**
+     * When true (the default), the plot draws incrementally: spikes are pre-rendered into offscreen
+     * time tiles, each update draws only the newly arrived spikes, and each frame just places the
+     * visible tiles. The tiles are rebuilt only when the time scale (zoom, resize), the rows, their
+     * styles, or the series filter change, or when the data is replaced. When false, every frame
+     * redraws all the visible spikes. A non-linear time axis always redraws every frame.
+     */
+    incremental?: boolean
 }
 
 /**
@@ -89,12 +97,13 @@ export interface Props {
  * The plot never subscribes to the data stream itself -- see {@link ScatterPlot} for how the
  * application-owned data source and this plot's mount-scoped view driver divide the work.
  *
- * Internally, this no longer creates/updates SVG `<line>` elements. Instead, it registers a single
- * draw function with the chart's {@link CanvasContext} that redraws every series' spikes from
- * scratch each time the canvas repaints. Mouse hover (for the tooltip) is handled by hit-testing
- * the mouse position against the last-drawn spike geometry -- as *disjoint* segments, since unlike
- * a scatter series, consecutive spikes are not connected by a line (see `hitTesting.ts`). When
- * the data source is paused, hovering over a spike shows the tooltip (when there's one).
+ * Internally, this registers a single draw function with the chart's {@link CanvasContext}. By
+ * default (see the `incremental` prop), it draws incrementally: the spikes are kept in offscreen
+ * time tiles, each update draws only the newly arrived spikes, and each repaint just places the
+ * visible tiles, so the cost of a repaint doesn't grow with the number of spikes in the time
+ * window. Mouse hover (for the tooltip) is handled by hit-testing the mouse position against the
+ * spikes near it in time (see `spikeAt` in `rasterTiles.ts`). When the data source is paused, hovering over a
+ * spike shows the tooltip (when there's one).
  *
  * @param props The properties associated with the raster plot
  * @return `null` (the plot draws onto the chart's canvas)
@@ -147,6 +156,7 @@ export function RasterPlot(props: Props): null {
         spikeMargin = 2,
         highlightAxesOnMouseOver = false,
         onZoomReset = noop,
+        incremental = true,
     } = props
 
     // why do "dataRef" and "seriesRef" both hold on to the same underlying data? for performance.
@@ -174,9 +184,12 @@ export function RasterPlot(props: Props): null {
         )
     )
 
-    // the last-drawn geometry for each series' spikes, in canvas coordinates, used for
-    // hit-testing mouse hover on `mousemove` (see the effect below that wires up the listener)
-    const geometryRef = useRef<Map<string, SeriesGeometry>>(new Map())
+    // the rows drawn in the last frame (with their x-axes), used for hit-testing mouse hover on
+    // `mousemove` (see the effect below that wires up the listener)
+    const hitRowsRef = useRef<Array<HitRow>>([])
+    // the offscreen time tiles holding the drawn spikes, one layer for each x-axis (see
+    // `rasterTiles.ts`). They live across redraws, and across re-registrations of the draw function
+    const tileLayersRef = useRef<Map<string, RasterTileLayer>>(new Map())
     // the name of the series the mouse was over on the previous `mousemove`, so we know when to
     // fire a "leave" for the old series before firing an "over" for the new one
     const lastHoveredRef = useRef<string | undefined>(undefined)
@@ -206,9 +219,13 @@ export function RasterPlot(props: Props): null {
 
     /**
      * (Re-)registers this plot's draw function with the canvas context and requests a redraw.
-     * Replaces the old version, which directly mutated SVG `<line>` elements bound via d3's
-     * enter/update/exit join. Canvas has no persistent elements to join against, so the draw
-     * function just redraws every spike from current data/scale state each time it's invoked.
+     *
+     * When `incremental` (the default), the spikes live in offscreen time tiles (see
+     * `rasterTiles.ts`): each redraw draws only the spikes that arrived since the last one into
+     * their tiles, and then places the visible tiles onto the canvas. The tiles are rebuilt only
+     * when the time scale, the rows' layout or styles, the series filter, or the data change. The
+     * hovered series is drawn over the tiles, in its highlight style. Otherwise (or when the time
+     * axis isn't linear), every redraw draws all the visible spikes, batched by color.
      *
      * Pan/zoom behavior setup lives in a separate effect (see below), not here -- this function
      * runs on every data tick (each `windowingTime` interval), and recreating/reattaching a
@@ -219,15 +236,12 @@ export function RasterPlot(props: Props): null {
     const updatePlot = useCallback(
         (cc: CanvasContext) => {
             const draw = (context: CanvasContext): void => {
-                const {context2D} = context
+                const {context2D, dpr} = context
 
-                context2D.save()
-                clipToArea(context, plotDimensions, {x: margin.left, y: margin.top})
-                context2D.translate(margin.left, margin.top)
-
-                const newGeometry = new Map<string, SeriesGeometry>()
-
-                // enter, update, delete the raster data
+                // group the rows by their x-axis: each x-axis has its own time scale, and so its
+                // own tiles
+                const groups = new Map<string, {xAxis: ContinuousNumericAxis, rows: Array<RasterRow>, hovered?: RasterRow}>()
+                const hitRows: Array<HitRow> = []
                 dataRef.current.forEach(series => {
                     const [xAxis, yAxis] = axesFor(
                         series.name,
@@ -236,6 +250,9 @@ export function RasterPlot(props: Props): null {
                         axisId => yAxesState.axisFor(axisId).getOrUndefined()
                     )
                     if (xAxis === undefined || yAxis === undefined) return
+
+                    // only show the data for which the regex filter matches
+                    if (!series.name.match(seriesFilter)) return
 
                     // grab the series styles, or the defaults if none exist
                     const {
@@ -249,41 +266,87 @@ export function RasterPlot(props: Props): null {
                         highlightColor: defaultLineStyle().color
                     }
 
-                    const isHovered = hoveredSeriesName === series.name
-                    const strokeColor = isHovered ? highlightColor : seriesColor
-                    const strokeWidth = isHovered ? (highlightWidth || lineWidth) : lineWidth
-
-                    // only show the data for which the regex filter matches
-                    const plotData: FastShiftArray<Datum> = (series.name.match(seriesFilter)) ? series.data : FastShiftArray.empty<Datum>()
-
                     // grab the functions that are used to determine the lower and upper coordinates of
                     // the raster line (y1, y2) and then calculate the values (y1, y2) using those functions
                     const {yUpper, yLower} = yCoordsFn(yAxis.scale.bandwidth(), lineWidth, spikeLineMargin)
                     const y = yAxis.scale(series.name) || 0
-                    const y1 = yUpper(y)
-                    const y2 = yLower(y)
-
-                    context2D.strokeStyle = strokeColor
-                    context2D.lineWidth = strokeWidth
-
-                    const segments: Array<[[number, number], [number, number]]> = []
-                    for (let i = 0; i < plotData.length; i++) {
-                        const x = xAxis.scale(plotData[i].x)
-                        context2D.beginPath()
-                        context2D.moveTo(x, y1)
-                        context2D.lineTo(x, y2)
-                        context2D.stroke()
-                        segments.push([[x + margin.left, y1 + margin.top], [x + margin.left, y2 + margin.top]])
+                    const row: RasterRow = {
+                        name: series.name,
+                        data: series.data,
+                        y1: yUpper(y),
+                        y2: yLower(y),
+                        lineWidth,
+                        color: seriesColor,
                     }
 
-                    newGeometry.set(series.name, {
-                        points: [],
-                        segments,
-                        hitRadius: Math.max(4, strokeWidth)
-                    })
+                    let group = groups.get(xAxis.axisId)
+                    if (group === undefined) {
+                        group = {xAxis, rows: []}
+                        groups.set(xAxis.axisId, group)
+                    }
+                    group.rows.push(row)
+
+                    if (hoveredSeriesName === series.name) {
+                        const hovered = {...row, lineWidth: highlightWidth || lineWidth, color: highlightColor}
+                        group.hovered = hovered
+                        hitRows.push({row: hovered, xAxis, hitRadius: Math.max(4, hovered.lineWidth)})
+                    } else {
+                        hitRows.push({row, xAxis, hitRadius: Math.max(4, lineWidth)})
+                    }
+                })
+                hitRowsRef.current = hitRows
+
+                context2D.save()
+                clipToArea(context, plotDimensions, {x: margin.left, y: margin.top})
+                context2D.translate(margin.left, margin.top)
+
+                const layers = tileLayersRef.current
+                groups.forEach(({xAxis, rows, hovered}, xAxisId) => {
+                    const scale = xAxis.scale
+                    const xScale = (time: number): number => scale(time)
+                    // the visible times, widened so that the spikes overhanging the edges are drawn
+                    const [r0, r1] = scale.range()
+                    const start = scale.invert(r0 - OVERHANG_PX)
+                    const end = scale.invert(r1 + OVERHANG_PX)
+
+                    let tiled = false
+                    if (incremental && isLinearScale(scale)) {
+                        const [d0, d1] = scale.domain()
+                        const pxPerTime = (r1 - r0) / (d1 - d0)
+                        const layoutKey = rowsLayoutKey(rows, plotDimensions.height, dpr)
+                        let layer = layers.get(xAxisId)
+                        if (layer === undefined || !layer.matches(layoutKey, pxPerTime, rows)) {
+                            layer?.dispose()
+                            layer = new RasterTileLayer(layoutKey, pxPerTime, d0, plotDimensions.height, dpr, rows)
+                            layers.set(xAxisId, layer)
+                        } else {
+                            layer.update(rows)
+                        }
+                        tiled = layer.composite(context2D, xScale(layer.origin), d0, d1, rows)
+                    }
+                    if (!tiled) {
+                        layers.get(xAxisId)?.dispose()
+                        layers.delete(xAxisId)
+                        drawRows(
+                            context2D,
+                            hovered === undefined ? rows : rows.filter(row => row.name !== hovered.name),
+                            xScale, start, end
+                        )
+                    }
+
+                    // the hovered series, in its highlight style, over the other spikes
+                    if (hovered !== undefined) {
+                        drawRows(context2D, [hovered], xScale, start, end)
+                    }
                 })
 
-                geometryRef.current = newGeometry
+                // drop the tiles of the x-axes no longer plotted against
+                layers.forEach((layer, xAxisId) => {
+                    if (!groups.has(xAxisId)) {
+                        layer.dispose()
+                        layers.delete(xAxisId)
+                    }
+                })
 
                 context2D.restore()
             }
@@ -293,7 +356,7 @@ export function RasterPlot(props: Props): null {
         },
         [
             axisAssignments, chartId, plotDimensions, seriesFilter, seriesStyles, xAxesState, yAxesState,
-            spikeMargin, hoveredSeriesName, margin.left, margin.top
+            spikeMargin, hoveredSeriesName, margin.left, margin.top, incremental
         ]
     )
 
@@ -343,7 +406,7 @@ export function RasterPlot(props: Props): null {
                 if (!allowTooltipRef.current) return
 
                 const [x, y] = canvasLocalPoint(event, canvas)
-                const hit = seriesAt(x, y, geometryRef.current)
+                const hit = spikeAt(x - margin.left, y - margin.top, plotDimensions, hitRowsRef.current)
 
                 if (hit?.name === lastHoveredRef.current && hit !== undefined) {
                     // still hovering the same series -- no enter/leave to fire, but the specific
@@ -391,7 +454,7 @@ export function RasterPlot(props: Props): null {
                 canvas.removeEventListener('mouseleave', handleLeaveCanvas)
             }
         },
-        [canvasContext, chartId, margin, axisAssignments, xAxesState, yAxesState, mouseOverHandlerFor, mouseLeaveHandlerFor]
+        [canvasContext, chartId, margin, plotDimensions, axisAssignments, xAxesState, yAxesState, mouseOverHandlerFor, mouseLeaveHandlerFor]
     )
 
     // this plot needs a data source (see the `Chart`'s `dataSource` prop)
@@ -404,13 +467,16 @@ export function RasterPlot(props: Props): null {
         [dataSource]
     )
 
-    // unregister this plot's draw function on unmount
+    // unregister this plot's draw function, and release its tiles, on unmount
     useEffect(
         () => {
+            const layers = tileLayersRef.current
             return (): void => {
                 if (canvasContext) {
                     canvasContext.unregister(`raster-plot-${chartId}`)
                 }
+                layers.forEach(layer => layer.dispose())
+                layers.clear()
             }
         },
         [canvasContext, chartId]
@@ -418,6 +484,9 @@ export function RasterPlot(props: Props): null {
 
     return null
 }
+
+/** How far (in pixels) beyond the plot's edges spikes are drawn, so those overhanging the edges show */
+const OVERHANG_PX = 8
 
 /**
  * Attempts to locate the x- and y-axes for the specified series. If the series has no axis
