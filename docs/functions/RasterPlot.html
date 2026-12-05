@@ -21,12 +21,13 @@ hook, and therefore must be a child of the <a href="Chart.html" class="tsd-kind-
 chart ecosystem (axes, tracker, tooltip).</p>
 <p>The plot never subscribes to the data stream itself -- see <a href="ScatterPlot.html" class="tsd-kind-function">ScatterPlot</a> for how the
 application-owned data source and this plot's mount-scoped view driver divide the work.</p>
-<p>Internally, this no longer creates/updates SVG <code>&lt;line&gt;</code> elements. Instead, it registers a single
-draw function with the chart's <a href="../interfaces/CanvasContext.html" class="tsd-kind-interface">CanvasContext</a> that redraws every series' spikes from
-scratch each time the canvas repaints. Mouse hover (for the tooltip) is handled by hit-testing
-the mouse position against the last-drawn spike geometry -- as <em>disjoint</em> segments, since unlike
-a scatter series, consecutive spikes are not connected by a line (see <code>hitTesting.ts</code>). When
-the data source is paused, hovering over a spike shows the tooltip (when there's one).</p>
+<p>Internally, this registers a single draw function with the chart's <a href="../interfaces/CanvasContext.html" class="tsd-kind-interface">CanvasContext</a>. By
+default (see the <code>incremental</code> prop), it draws incrementally: the spikes are kept in offscreen
+time tiles, each update draws only the newly arrived spikes, and each repaint just places the
+visible tiles, so the cost of a repaint doesn't grow with the number of spikes in the time
+window. Mouse hover (for the tooltip) is handled by hit-testing the mouse position against the
+spikes near it in time (see <code>spikeAt</code> in <code>rasterTiles.ts</code>). When the data source is paused, hovering over a
+spike shows the tooltip (when there's one).</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -43,7 +44,7 @@ the data source is paused, hovering over a spike shows the tooltip (when there's
 
 </div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/1c0d765e5af4834581fb9c12f7d99f720399ef77/packages/stream-charts/src/app/charts/plots/RasterPlot.tsx#L113">plots/RasterPlot.tsx:113</a></li></ul></aside></div></li></ul></section></div>
+<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/86c8e0614d933a36a456b5868af14d16df59d389/packages/stream-charts/src/app/charts/plots/RasterPlot.tsx#L122">plots/RasterPlot.tsx:122</a></li></ul></aside></div></li></ul></section></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">
