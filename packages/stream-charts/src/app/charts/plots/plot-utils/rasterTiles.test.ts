@@ -16,37 +16,36 @@ import type {ContinuousNumericAxis} from "../../axes/axes";
 /** A fake tile surface that records the spike rectangles filled into it (in tile CSS pixels) */
 interface FakeSurface extends TileSurface {
     rects: Array<{x: number, y: number, width: number, height: number, color: string}>
-    fills: number
+    /** The number of times the fill style was set */
+    styleSets: number
 }
 
 function fakeSurfaceFactory(created: Array<FakeSurface>): (width: number, height: number) => TileSurface {
     return (width, height) => {
-        let pending: Array<{x: number, y: number, width: number, height: number}> = []
+        let fillStyle = ''
         const surface: FakeSurface = {
             image: {} as CanvasImageSource,
             width,
             height,
             rects: [],
-            fills: 0,
+            styleSets: 0,
             resize: (w, h) => {
                 surface.width = w
                 surface.height = h
                 surface.rects = []
             },
             context: {
-                fillStyle: '',
+                get fillStyle() {
+                    return fillStyle
+                },
+                set fillStyle(style) {
+                    fillStyle = String(style)
+                    surface.styleSets += 1
+                },
                 setTransform: () => undefined,
                 clearRect: () => undefined,
-                beginPath: () => {
-                    pending = []
-                },
-                rect: (x, y, w, h) => {
-                    pending.push({x, y, width: w, height: h})
-                },
-                fill: () => {
-                    surface.fills += 1
-                    pending.forEach(rect => surface.rects.push({...rect, color: String(surface.context.fillStyle)}))
-                    pending = []
+                fillRect: (x, y, w, h) => {
+                    surface.rects.push({x, y, width: w, height: h, color: fillStyle})
                 },
             },
         }
@@ -124,7 +123,7 @@ describe('raster tiles', () => {
         expect(target.drawn.slice(0, 3)).toEqual([-padding, TILE_WIDTH - padding, 2 * TILE_WIDTH - padding])
     })
 
-    test('only the new spikes are drawn on update, batched into one fill per tile and color', () => {
+    test('only the new spikes are drawn on update, setting the fill style once per tile and color', () => {
         const surfaces: Array<FakeSurface> = []
         const a = spikes(10, 20)
         const b = spikes(30)
@@ -133,14 +132,14 @@ describe('raster tiles', () => {
         layer.composite(fakeTarget(), 0, 10, 200, rows)
         expect(surfaces).toHaveLength(1)
         expect(drawnSpikeCount(surfaces)).toBe(3)
-        const fillsBefore = surfaces[0].fills
+        const styleSetsBefore = surfaces[0].styleSets
 
         a.push({x: 40, y: 0}, {x: 50, y: 0})
         b.push({x: 45, y: 0})
         expect(layer.matches('k', PX_PER_MS, rows)).toBe(true)
         layer.update(rows)
         expect(drawnSpikeCount(surfaces)).toBe(6)
-        expect(surfaces[0].fills - fillsBefore).toBe(1)
+        expect(surfaces[0].styleSets - styleSetsBefore).toBe(1)
 
         // nothing new, nothing drawn
         layer.update(rows)
@@ -164,6 +163,28 @@ describe('raster tiles', () => {
         expect(surfaces).toHaveLength(2)
         expect(surfaces[1].rects.map(rect => rect.x + 1)).toEqual([400 - TILE_WIDTH + 2])
         expect(drawnSpikeCount(surfaces)).toBe(2)
+    })
+
+    test('a rebuilt tile fills each spike on its own, as incremental drawing does', () => {
+        // overlapping spikes (1 ms apart, 2 px wide, at 1 px/ms) of a translucent color must each be
+        // filled separately, so that their overlap darkens the same way however the tile was drawn
+        const rebuiltSurfaces: Array<FakeSurface> = []
+        const all = [{...row('a', spikes(10, 11, 12)), color: 'rgba(255,0,0,0.5)'}]
+        new RasterTileLayer('k', PX_PER_MS, 0, 100, 1, all, fakeSurfaceFactory(rebuiltSurfaces))
+            .composite(fakeTarget(), 0, 10, 200, all)
+
+        const incrementalSurfaces: Array<FakeSurface> = []
+        const data = spikes(10)
+        const some = [{...row('a', data), color: 'rgba(255,0,0,0.5)'}]
+        const layer = new RasterTileLayer('k', PX_PER_MS, 0, 100, 1, some, fakeSurfaceFactory(incrementalSurfaces))
+        layer.composite(fakeTarget(), 0, 10, 200, some)
+        data.push({x: 11, y: 0})
+        layer.update(some)
+        data.push({x: 12, y: 0})
+        layer.update(some)
+
+        expect(rebuiltSurfaces[0].rects).toHaveLength(3)
+        expect(rebuiltSurfaces[0].rects).toEqual(incrementalSurfaces[0].rects)
     })
 
     test('tiles scrolled out of view are evicted', () => {

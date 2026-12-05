@@ -49,9 +49,7 @@ export interface RasterRow {
 export interface TileContext2D {
     setTransform(a: number, b: number, c: number, d: number, e: number, f: number): void
     clearRect(x: number, y: number, width: number, height: number): void
-    beginPath(): void
-    rect(x: number, y: number, width: number, height: number): void
-    fill(): void
+    fillRect(x: number, y: number, width: number, height: number): void
     fillStyle: string | CanvasGradient | CanvasPattern
 }
 
@@ -142,8 +140,12 @@ export function isLinearScale(scale: {(value: number): number | undefined, domai
 }
 
 /**
- * Collects the spike rectangles to draw into one context, grouped by color, so that each color
- * is filled with a single path (one `fill` call rather than a `stroke` per spike).
+ * Collects the spike rectangles to draw into one context, grouped by color, so that the fill
+ * style is set once per color. Each spike is filled with its own `fillRect` (much cheaper than
+ * the `stroke` per spike it replaces), rather than all of a color's spikes with one path: with a
+ * translucent color, the overlapping rectangles of one path are painted only once, whereas
+ * separately filled ones darken where they overlap. Filling each spike on its own makes a tile
+ * look the same whether it was rebuilt in one go or drawn up incrementally, batch by batch.
  */
 class SpikeBatch {
     private readonly rectsByColor = new Map<string, Array<number>>()
@@ -164,11 +166,9 @@ class SpikeBatch {
     fill(context: TileContext2D): void {
         this.rectsByColor.forEach((rects, color) => {
             context.fillStyle = color
-            context.beginPath()
             for (let i = 0; i < rects.length; i += 4) {
-                context.rect(rects[i], rects[i + 1], rects[i + 2], rects[i + 3])
+                context.fillRect(rects[i], rects[i + 1], rects[i + 2], rects[i + 3])
             }
-            context.fill()
         })
         this.rectsByColor.clear()
     }
