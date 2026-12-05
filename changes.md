@@ -1,5 +1,10 @@
 # change history
 
+## version 2.1.2 (raster overlap shading)
+
+**Fixed**
+1. In 2.1.1, after the raster plot rebuilt its tiles (on a zoom, pan, reset, or resize), overlapping spikes of a translucent color came out lighter than when they were first drawn: a rebuilt tile filled all of a color's spikes as one shape, which paints the overlaps only once, whereas spikes drawn as they arrived were painted over one another, darkening the overlaps. So the same data could look different depending on how it had been drawn. Each spike is now filled on its own, as in 2.1.0, so the overlaps look the same however a tile was drawn.
+
 ## version 2.1.1 (incremental raster drawing)
 
 **Fixed**
