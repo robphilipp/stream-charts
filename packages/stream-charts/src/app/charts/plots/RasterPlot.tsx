@@ -317,7 +317,7 @@ export function RasterPlot(props: Props): null {
                         let layer = layers.get(xAxisId)
                         if (layer === undefined || !layer.matches(layoutKey, pxPerTime, rows)) {
                             layer?.dispose()
-                            layer = new RasterTileLayer(layoutKey, pxPerTime, d0, plotDimensions.height, dpr, rows)
+                            layer = new RasterTileLayer(layoutKey, pxPerTime, plotDimensions.height, dpr, rows)
                             layers.set(xAxisId, layer)
                         } else {
                             layer.update(rows)

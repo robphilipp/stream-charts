@@ -251,8 +251,14 @@ export class RasterTileLayer {
     readonly layoutKey: string
     /** The time scale, in pixels per unit time, that the tiles were drawn at */
     readonly pxPerTime: number
-    /** The time at the left edge of tile 0 */
-    readonly origin: number
+    /**
+     * The time at the left edge of tile 0. It's fixed (rather than, say, the start of the time
+     * window when the layer was created), so that the tiles form the same grid for a time scale
+     * however and whenever they were built. A tile's pixels and its (device-pixel snapped)
+     * position then depend only on the time scale and the view: a tile rebuilt after a zoom, pan,
+     * or reset is drawn exactly as the one built incrementally while the plot scrolled.
+     */
+    readonly origin = 0
     /** The tiles' height, in CSS pixels */
     readonly height: number
     /** The device-pixel ratio the tiles were drawn at */
@@ -261,7 +267,6 @@ export class RasterTileLayer {
     /**
      * @param layoutKey The rows' layout key (see {@link rowsLayoutKey})
      * @param pxPerTime The time scale, in pixels per unit time
-     * @param origin The time at the left edge of tile 0
      * @param height The tiles' height, in CSS pixels (the plot's height)
      * @param dpr The device-pixel ratio
      * @param rows The rows (their current data is considered drawn, and is drawn as tiles are created)
@@ -270,7 +275,6 @@ export class RasterTileLayer {
     constructor(
         layoutKey: string,
         pxPerTime: number,
-        origin: number,
         height: number,
         dpr: number,
         rows: Array<RasterRow>,
@@ -278,7 +282,6 @@ export class RasterTileLayer {
     ) {
         this.layoutKey = layoutKey
         this.pxPerTime = pxPerTime
-        this.origin = origin
         this.height = height
         this.dpr = dpr
         this.createSurface = createSurface
