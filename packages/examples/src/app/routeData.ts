@@ -33,6 +33,7 @@ export const TABS: Array<TabDef> = [
     {name: "Intro", path: "/intro"},
     {name: "Scatter", path: "/scatter"},
     {name: "Raster", path: "/raster"},
+    {name: "Heatmap", path: "/heatmap"},
     {name: "Poincare", path: "/poincare"},
     {name: "Bar", path: "/bar"},
     {name: "Outlier", path: "/outlier"},

@@ -21,12 +21,13 @@
 
 **The demo app** (in [`packages/examples`](#run-demo)) has a tab for each chart type, each with a control bar for trying out the chart's options while the data streams – buffering, update rates, markers, interpolation, legends, and so on. Its intro walks through the charts and the library's design, with tutorials on adding your own data source, writing your own tooltips, building a scatter chart from sensor data, and building a geo chart of sensor events.
 
-Six plot types are available:
+Seven plot types are available:
 
 | plot | for | example |
 |---|---|---|
 | [&lt;ScatterPlot/&gt;](#scatter-plot) | values over time (lines, with optional markers) | sensor readings, weights |
 | [&lt;RasterPlot/&gt;](#raster-plot) | events over time, one row per category | neuron spikes |
+| [&lt;HeatmapPlot/&gt;](#heatmap-plot) | binned values over time, one row per category, coloured by value | firing rates of thousands of cells |
 | [&lt;BarPlot/&gt;](#bar-plot) | the current value and running statistics of each category | min, max, mean, and windowed min/max/mean |
 | [&lt;PoincarePlot/&gt;](#poincare-plot) | a sequence plotted against itself (`f[n+m](x)` vs `f[n](x)`) | iterated maps, chaotic systems |
 | [&lt;OutlierPlot/&gt;](#outlier-plot) | values over time, with confidence bands that flag outliers | a price index with 1σ, 2σ, 3σ bands |
@@ -61,6 +62,7 @@ Six plot types are available:
   - [properties common to the plots](#plot-common)
   - [&lt;ScatterPlot/&gt;](#scatter-plot)
   - [&lt;RasterPlot/&gt;](#raster-plot)
+  - [&lt;HeatmapPlot/&gt;](#heatmap-plot)
   - [&lt;BarPlot/&gt;](#bar-plot)
   - [&lt;PoincarePlot/&gt;](#poincare-plot)
   - [&lt;OutlierPlot/&gt;](#outlier-plot)
@@ -303,6 +305,7 @@ A data source owns the stream. It holds the series, subscribes to the generator 
 |---|---|---|---|---|
 | values over time | `TimeSeriesDataSource` | `TimeSeriesChartData` | `Datum` (`{x, y}`) | `<ScatterPlot>` |
 | events over time | `TimeSeriesDataSource` | `TimeSeriesChartData` | `Datum` (`{x, y}`) | `<RasterPlot>` |
+| binned values over time (rates, counts, means) | `TimeSeriesDataSource` | `TimeSeriesChartData` | `Datum` (`{x, y}`: the bin's end and its value) | `<HeatmapPlot>` |
 | a sequence plotted against itself | `IteratesDataSource` | `IterateChartData` | `IterateDatum` (`{time, iterateN, iterateN_1}`) | `<PoincarePlot>` |
 | the latest value of each category | `OrdinalDataSource` | `OrdinalChartData` | `OrdinalDatum` (`{time, ordinal, value}`) | `<BarPlot>` |
 | values over time, with confidence bounds | `OutlierDataSource` | `OutlierChartData` | `OutlierDatum` (`{datum, bounds}`) | `<OutlierPlot>` |
@@ -564,6 +567,7 @@ Each plot needs particular kinds of axes:
 |---|---|---|
 | `<ScatterPlot>` | `<ContinuousAxis>` | `<ContinuousAxis>` |
 | `<RasterPlot>` | `<ContinuousAxis>` | `<OrdinalAxis>` |
+| `<HeatmapPlot>` | `<ContinuousAxis>` | `<OrdinalAxis>` |
 | `<PoincarePlot>` | `<ContinuousAxis>` | `<ContinuousAxis>` |
 | `<BarPlot>` | `<OrdinalAxis>` | `<ContinuousAxis>` |
 | `<OutlierPlot>` | `<ContinuousAxis>` | `<ContinuousAxis>` |
@@ -713,6 +717,42 @@ Events over time: each series is a row, and each datum is a short vertical line 
         <RasterPlotTooltipContent xFormatter={value => formatNumber(value, " ,.0f") + ' ms'}/>
     </Tooltip>
     <RasterPlot spikeMargin={1} panEnabled={true} zoomEnabled={true}/>
+</Chart>
+```
+
+#### <span id="heatmap-plot">&lt;HeatmapPlot/&gt;</span>
+
+Binned values over time: each series is a row, and each datum is a cell coloured by its value. A datum stands for the stretch of time since the row's previous datum (a bin ending at `x`), so rates, counts and means plot directly, and the bins needn't all be the same length. Where a raster of thousands of rows is a blur, a heatmap of their rates (or of rows that each pool a few cells) shows what fires together, and when. Like the raster, the x-axis is a `<ContinuousAxis>` and the y-axis an `<OrdinalAxis>` whose categories are the series names. Uses a `TimeSeriesDataSource`. ([full example](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/StreamingHeatmapChart.tsx))
+
+<picture>
+    <source media="(prefers-color-scheme: dark)" srcset="packages/examples/public/images/heatmap-chart-dark.png">
+    <img src="packages/examples/public/images/heatmap-chart-light.png" alt="the heatmap chart example: thirty-two cells, one row each, with a bump of activity travelling across the rows">
+</picture>
+
+| prop | type | description |
+|---|---|---|
+| `colorInterpolator` | `(fraction: number) => string` | Maps a value's place in the range (0 at the bottom, 1 at the top) to a color (default d3's `interpolateMagma`). Any d3 `interpolate…` scale works; for changes, a diverging one such as `t => interpolateRdBu(1 - t)`. |
+| `valueDomain` | `[min, max]` | The values at the bottom and top of the colors; values outside take the end colors. Absent, the bottom is 0 and the top follows the data. |
+| `autoScalePercentile` | `number` (0 to 1) | Without a `valueDomain`, the top of the colors is this percentile of the visible values (default 0.99), eased from frame to frame, so a few very high cells don't wash out the rest. |
+| `colorLevels` | `number` | The number of distinct colors (default 64); cells are drawn in one batch per color. |
+| `onValueRangeChange` | `(range: [min, max]) => void` | Called with the range the colors span whenever it changes, e.g. to draw a `<ColorBar>`. |
+| `cellDuration` | `number` | The first cell's duration in each row, where the data can't tell it (default: the gap between the row's first two values). |
+
+It also takes the time plots' `withCadence`, `panEnabled`, `zoomEnabled`, `zoomKeyModifiersRequired`, `highlightAxesOnMouseOver`, `onZoomReset` and `axisAssignments`. Its tooltip content, `<HeatmapTooltipContent>`, shows the hovered cell's row, time bin and value, and the row's mean, maximum and a sparkline over the window.
+
+`<ColorBar>` draws the colors' key (an HTML element: put it beside the chart). With an automatic scale, hand a `RangeStore`'s `report` to `onValueRangeChange` and the store to a `<LiveColorBar>`: only the bar redraws as the range moves, not the chart.
+
+```tsx
+const range = useMemo(() => new RangeStore(), [])
+
+<LiveColorBar colorInterpolator={interpolateMagma} store={range} label="Hz"/>
+<Chart chartId={7} width={width} height={height} dataSource={rates} windowingTime={50}>
+    <ContinuousAxis axisId="x-axis-1" location={AxisLocation.Bottom} domain={[0, 5000]} label="t (ms)"/>
+    <OrdinalAxis axisId="y-axis-1" location={AxisLocation.Left} categories={rows} label="cells"/>
+    <HeatmapPlot colorInterpolator={interpolateMagma} onValueRangeChange={range.report} withCadence={true}/>
+    <Tooltip visible={true}>
+        <HeatmapTooltipContent xFormatter={t => `${t} ms`} yFormatter={v => `${v.toFixed(1)} Hz`}/>
+    </Tooltip>
 </Chart>
 ```
 

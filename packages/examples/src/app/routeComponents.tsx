@@ -17,6 +17,7 @@ import {Toggle, ToggleStatus} from "./ui/Toggle";
 import {defaultActiveTabStyle, defaultTabStyle} from "./ui/tabStyles";
 import {darkTheme, lightTheme} from "./ui/Themes.ts";
 import {StreamingRasterChart} from "./examples/StreamingRasterChart";
+import {StreamingHeatmapChart} from "./examples/StreamingHeatmapChart";
 import {StreamingScatterChart} from "./examples/StreamingScatterChart";
 import {StreamingPoincareChart} from "./examples/StreamingPoincareChart";
 import {StreamingBarChart} from "./examples/StreamingBarChart";
@@ -242,6 +243,15 @@ export function ScatterRoute(): JSX.Element {
 export function RasterRoute(): JSX.Element {
     const {theme} = useThemeStore()
     return <StreamingRasterChart theme={theme} timeWindow={1000} initialData={initialSpikeData} seriesHeight={20} plotWidth={900}/>
+}
+
+/**
+ * The route for the heatmap example: the example, in the current theme
+ * @return The heatmap example
+ */
+export function HeatmapRoute(): JSX.Element {
+    const {theme} = useThemeStore()
+    return <StreamingHeatmapChart theme={theme}/>
 }
 
 /**
