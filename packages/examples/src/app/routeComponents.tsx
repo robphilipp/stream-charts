@@ -19,6 +19,7 @@ import {darkTheme, lightTheme} from "./ui/Themes.ts";
 import {StreamingRasterChart} from "./examples/StreamingRasterChart";
 import {StreamingHeatmapChart} from "./examples/StreamingHeatmapChart";
 import {StreamingHeatmapOrdinal2DChart} from "./examples/StreamingHeatmapOrdinal2DChart";
+import {StreamingHeatmapContinuous2DChart} from "./examples/StreamingHeatmapContinuous2DChart";
 import {StreamingScatterChart} from "./examples/StreamingScatterChart";
 import {StreamingPoincareChart} from "./examples/StreamingPoincareChart";
 import {StreamingBarChart} from "./examples/StreamingBarChart";
@@ -31,6 +32,7 @@ import {
     initialBarData,
     initialHeatmapData,
     initialHeatmapOrdinal2DData,
+    initialHeatmapContinuous2DData,
     initialIterateData,
     initialScatterData,
     initialSpikeData,
@@ -271,6 +273,16 @@ export function HeatmapRoute(): JSX.Element {
 export function HeatmapOrdinal2DRoute(): JSX.Element {
     const {theme} = useThemeStore()
     return <StreamingHeatmapOrdinal2DChart theme={theme} initialData={initialHeatmapOrdinal2DData}/>
+}
+
+/**
+ * The route for the example of a heatmap with two numeric axes: the example, in the current theme, with
+ * `initialHeatmapContinuous2DData`
+ * @return The heatmap example
+ */
+export function HeatmapContinuous2DRoute(): JSX.Element {
+    const {theme} = useThemeStore()
+    return <StreamingHeatmapContinuous2DChart theme={theme} initialData={initialHeatmapContinuous2DData}/>
 }
 
 /**

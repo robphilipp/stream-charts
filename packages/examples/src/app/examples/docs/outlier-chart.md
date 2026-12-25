@@ -7,7 +7,7 @@ The outlier chart plots a single time-series along with the bounds that a model 
 <figure>
     <img src="./images/outlier-chart.png" alt="The outlier chart example: the Spot Price Index with its three bands, yellow markers on points outside the inner band, and red markers on two outliers">
     <figcaption>
-        <b>Figure 16</b> The outlier chart after running for ten seconds. The line is the "Spot Price Index", inside its three bands. The yellow markers are points outside the inner band, and the two red ones are outliers – outside even the outer band.
+        <b>Figure 18</b> The outlier chart after running for ten seconds. The line is the "Spot Price Index", inside its three bands. The yellow markers are points outside the inner band, and the two red ones are outliers – outside even the outer band.
     </figcaption>
 </figure>
 
@@ -26,7 +26,7 @@ Hover over a band (with the tooltip on) and the tooltip describes the band – f
 <figure>
     <img src="./images/outlier-controls.png" alt="The outlier chart's expanded control panel, with the controls just for the outlier chart outlined: markers, auto-scale y-axis, and interpolation" width="460px">
     <figcaption>
-        <b>Figure 17</b> The outlier chart's control panel, opened with the expand button. The outlined controls are just for the outlier chart, and the rest are the common controls (see the common controls page).
+        <b>Figure 19</b> The outlier chart's control panel, opened with the expand button. The outlined controls are just for the outlier chart, and the rest are the common controls (see the common controls page).
     </figcaption>
 </figure>
 

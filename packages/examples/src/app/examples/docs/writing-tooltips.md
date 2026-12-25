@@ -249,6 +249,57 @@ export function MyHeatmap2DTooltip(): ReactElement {
 
 The plot updates a cell's datum in place when a new value arrives. So copy what you need from it in `capture`, as we do here, rather than holding on to the datum.
 
+#### the XY heatmap chart
+
+The XY heatmap plot hands the tooltip:
+
+- `series` – the points in the cell under the mouse, each a `Continuous2DDatum`
+- `metadata.cell` – the cell: its `x` and `y` (each `[start, end]`), its `value`, its `count` (the number of points), and the `time` of its latest point
+- `metadata.row` and `metadata.column` – the cells of its row and of its column that have points in them
+
+Our tooltip shows the cell's value, and the range of the values it was calculated from:
+
+```tsx
+import type {ReactElement} from "react";
+import {TooltipContent, type Continuous2DDatum, type HeatmapContinuous2DTooltipMetadata} from "stream-charts";
+
+type PlaceContent = {
+    x: number
+    y: number
+    value: number
+    lowest: number
+    highest: number
+}
+
+export function MyHeatmapXYTooltip(): ReactElement {
+    return (
+        <TooltipContent<Continuous2DDatum, HeatmapContinuous2DTooltipMetadata, PlaceContent>
+            capture={(_seriesNames, _time, {series, metadata}) => {
+                const {x, y, value} = metadata.cell
+                const values = series.map(point => point.value)
+                return {
+                    // (the middle of the cell)
+                    x: (x[0] + x[1]) / 2,
+                    y: (y[0] + y[1]) / 2,
+                    value,
+                    lowest: Math.min(...values),
+                    highest: Math.max(...values),
+                }
+            }}
+        >
+            {({x, y, value, lowest, highest}) => (
+                <>
+                    <div style={{fontWeight: 600}}>around ({x.toFixed(2)}, {y.toFixed(2)})</div>
+                    <div>{value.toFixed(2)} (from {lowest.toFixed(2)} to {highest.toFixed(2)})</div>
+                </>
+            )}
+        </TooltipContent>
+    )
+}
+```
+
+The first argument of `capture` holds the names of all the series in the grid, separated by commas, because a cell's points can come from any of them.
+
 #### the Poincaré chart
 
 The Poincaré plot hands the tooltip:

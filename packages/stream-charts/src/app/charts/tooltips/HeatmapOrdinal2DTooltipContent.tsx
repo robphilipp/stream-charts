@@ -1,5 +1,7 @@
 import type {ReactElement} from "react";
-import {type Sparkline, sparklineFor, type TooltipStyle} from "./tooltipUtils";
+import type {TooltipStyle} from "./tooltipUtils";
+import {type CellSummary, cellSummaryOf} from "./heatmap2DSummary";
+import {CellSummaryView} from "./CellSummaryView";
 import {TooltipContent} from "./TooltipContent";
 import {formatValue} from "../utils";
 import type {OrdinalDatum} from "../series/ordinalSeries";
@@ -24,22 +26,10 @@ export interface Props {
     style?: Partial<TooltipStyle>
 }
 
-// the size of the tooltip's sparkline (of the row's values)
-const SPARKLINE_WIDTH = 180
-const SPARKLINE_HEIGHT = 36
-
-interface Summary {
-    mean: number
-    max: number
-}
-
 interface Content {
     x: string
     y: string
-    value: number
-    row: Summary | undefined
-    column: Summary | undefined
-    sparkline: Sparkline | undefined
+    summary: CellSummary
 }
 
 /**
@@ -55,66 +45,19 @@ export function HeatmapOrdinal2DTooltipContent(props: Props): ReactElement | nul
             style={style}
             capture={(seriesName, _time, {series, metadata}) => captureContent(seriesName, series[0], metadata)}
         >
-            {(content, tooltipStyle) => <>
-                <div style={{fontSize: tooltipStyle.fontSize, fontWeight: tooltipStyle.fontWeight}}>
-                    {yFormatter(content.y)} × {xFormatter(content.x)}
-                </div>
-                <div style={{fontSize: tooltipStyle.fontSize + 2, fontWeight: tooltipStyle.fontWeight + 150}}>
-                    {valueFormatter(content.value)}
-                </div>
-                <table style={{fontSize: tooltipStyle.fontSize, borderCollapse: 'collapse', border: 'none', marginTop: 6, width: 'auto'}}>
-                    <tbody>
-                    {summaryRows(content).map(([label, value]) => (
-                        <tr key={label}>
-                            <td style={{padding: '1px 12px 1px 0', textAlign: 'left', border: 'none'}}>{label}</td>
-                            <td style={{padding: '1px 0', textAlign: 'right', border: 'none'}}>{valueFormatter(value)}</td>
-                        </tr>
-                    ))}
-                    </tbody>
-                </table>
-                {content.sparkline !== undefined &&
-                    <svg width={SPARKLINE_WIDTH} height={SPARKLINE_HEIGHT} style={{display: 'block', marginTop: 8}} aria-hidden="true">
-                        <path
-                            d={content.sparkline.path}
-                            fill="none"
-                            stroke={tooltipStyle.fontColor}
-                            strokeWidth={1.25}
-                            strokeLinejoin="round"
-                            strokeLinecap="round"
-                        />
-                        {content.sparkline.mark !== undefined &&
-                            <circle cx={content.sparkline.mark[0]} cy={content.sparkline.mark[1]} r={2.5} fill={tooltipStyle.fontColor}/>
-                        }
-                    </svg>
-                }
-            </>}
+            {({x, y, summary}, tooltipStyle) =>
+                <CellSummaryView
+                    title={`${yFormatter(y)} × ${xFormatter(x)}`}
+                    content={summary}
+                    valueFormatter={valueFormatter}
+                    tooltipStyle={tooltipStyle}
+                />
+            }
         </TooltipContent>
     )
 }
 
 const asIs = (category: string): string => category
-
-/**
- * @return The labels and values of the row's and column's mean and highest values
- */
-function summaryRows({row, column}: Content): Array<[label: string, value: number]> {
-    return [
-        ...(row === undefined ? [] : [['Row mean', row.mean], ['Row max', row.max]] as Array<[string, number]>),
-        ...(column === undefined ? [] : [['Column mean', column.mean], ['Column max', column.max]] as Array<[string, number]>),
-    ]
-}
-
-/**
- * @return The mean and highest of the finite values, or `undefined` when there are none
- */
-function summaryOf(data: Array<OrdinalDatum>): Summary | undefined {
-    const values = data.map(({value}) => value).filter(value => Number.isFinite(value))
-    if (values.length === 0) return undefined
-    return {
-        mean: values.reduce((sum, value) => sum + value, 0) / values.length,
-        max: values.reduce((max, value) => Math.max(max, value), -Infinity)
-    }
-}
 
 function captureContent(
     seriesName: string,
@@ -125,13 +68,10 @@ function captureContent(
     return {
         x: selected.ordinal,
         y: seriesName,
-        value: selected.value,
-        row: summaryOf(row),
-        column: summaryOf(column),
-        // (the sparkline runs along the x-axis' categories, so their places stand in for the times)
-        sparkline: sparklineFor(
-            row.map(({value}, index) => ({time: index, value})),
-            SPARKLINE_WIDTH, SPARKLINE_HEIGHT, 2, undefined,
+        summary: cellSummaryOf(
+            selected.value,
+            row.map(({value}, index) => ({place: index, value})),
+            column.map(({value}) => value),
             row.findIndex(({ordinal}) => ordinal === selected.ordinal)
         ),
     }

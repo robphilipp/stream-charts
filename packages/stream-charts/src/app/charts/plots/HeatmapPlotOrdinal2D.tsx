@@ -16,7 +16,7 @@ import {
 import type {OrdinalAxisRange} from "../axes/OrdinalAxisRange";
 import type {CanvasContext} from "../d3types";
 import {canvasLocalPoint} from "./plot-utils/hitTesting";
-import {ordinal2DViewDriverFor} from "../subscriptions/viewDrivers";
+import {latestTimeViewDriverFor} from "../subscriptions/viewDrivers";
 import {useDataSource, useDataSourceRunning, useInitialData, useStreamingSettings} from "../hooks/useDataSource";
 import type {Ordinal2DChartData} from "../observables/ordinals2d";
 import type {OrdinalDatum, OrdinalSeries} from "../series/ordinalSeries";
@@ -331,7 +331,7 @@ export function HeatmapPlotOrdinal2D(props: Props): null {
     // while the data source runs, redraw as its data arrives, using the current settings (as in the
     // other plots, see `useStreamingTimeAxes`)
     const createViewDriver = useEffectEvent(
-        (source: NonNullable<typeof dataSource>) => ordinal2DViewDriverFor(
+        (source: NonNullable<typeof dataSource>) => latestTimeViewDriverFor(
             source,
             windowingTime,
             redraw,

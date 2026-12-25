@@ -84,6 +84,7 @@ Each plot needs particular kinds of axes:
 | `<RasterPlot>` | `<ContinuousAxis>` | `<OrdinalAxis>` |
 | `<HeatmapPlot>` | `<ContinuousAxis>` | `<OrdinalAxis>` |
 | `<HeatmapPlotOrdinal2D>` | `<OrdinalAxis>` | `<OrdinalAxis>` |
+| `<HeatmapPlotContinuous2D>` | `<ContinuousAxis>` | `<ContinuousAxis>` |
 | `<PoincarePlot>` | `<ContinuousAxis>` | `<ContinuousAxis>` |
 | `<BarPlot>` | `<OrdinalAxis>` | `<ContinuousAxis>` |
 | `<OutlierPlot>` | `<ContinuousAxis>` | `<ContinuousAxis>` |
