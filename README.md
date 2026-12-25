@@ -8,16 +8,19 @@
 
 <picture>
     <source media="(prefers-color-scheme: dark)" srcset="packages/examples/public/images/charts-collage-dark.gif">
-    <img src="packages/examples/public/images/charts-collage-light.gif" alt="the six stream-charts plots: a scatter chart streaming live, scrolling smoothly with cadence, with two x-axes, a linear and a logarithmic y-axis, and a legend whose hovered entry highlights its series; a raster chart of neuron spikes with a legend and a tooltip; a bar chart with windowed statistics and a tooltip; a Poincaré plot of an iterated map with a tooltip; an outlier chart with confidence bands, flagged outliers, and a tooltip; and a geo chart of cell-tower pings and phones' locations flashing on a turning globe">
+    <img src="packages/examples/public/images/charts-collage-light.gif" alt="the nine stream-charts plots, in two rows. Top row: a scatter chart streaming live, scrolling smoothly with cadence, with two x-axes, a linear and a logarithmic y-axis, and a legend whose hovered entry highlights its series; a raster chart of neuron spikes with a legend and a tooltip; a bar chart with windowed statistics and a tooltip; a Poincaré plot of an iterated map with a tooltip; an outlier chart with confidence bands, flagged outliers, and a tooltip; and a geo chart of cell-tower pings and phones' locations flashing on a turning globe. Bottom row: three heatmaps, streaming live, each with a color bar and a key for missing data: the firing rates of neurons scrolling over time, one row for each neuron; waves moving over a grid of rows and columns; and waves on a surface with numeric axes, smoothed into bands of color like a contour plot">
 </picture>
 
-*Scatter, streaming (two x-axes, linear and log y-axes, hovering the legend highlights a series, cadence) · raster (legend, tooltip) · bar (running and windowed statistics, tooltip) · Poincaré (tooltip) · outlier (confidence bands, flagged outliers, tooltip) · geo (sensor events on a turning globe)*
+*Top: scatter, streaming (two x-axes, linear and log y-axes, hovering the legend highlights a series, cadence) · raster (legend, tooltip) · bar (running and windowed statistics, tooltip) · Poincaré (tooltip) · outlier (confidence bands, flagged outliers, tooltip) · geo (sensor events on a turning globe)*
+
+*Bottom, all streaming: heatmap over time (a row per series, time bins, cadence) · 2D heatmap (categories on both axes) · XY heatmap (points on a surface, with smooth interpolation and color bands). Hatched cells have no data.*
 
 **The library** charts data that never stops arriving. You hand it an [RxJS](https://rxjs.dev) observable of new data, and it buffers the updates, scrolls the time axes, and redraws – on a single canvas, so plotting new data for about 100 series every 25 ms isn't generally a problem. Along the way:
 
 - **The data lives in a data source that your application owns**, not in the chart, so it keeps streaming while the chart is off screen, and the chart picks up where it left off when it comes back.
 - **The charts stay usable while the data streams**: zoom and pan without losing "now", filter the series with a regular expression, and hover for tooltips (with statistics and sparklines), trackers, and legends that highlight the hovered series.
 - **The charts are built from React components** – axes, a plot, and the extras you want – with up to two x-axes and two y-axes per chart, linear or logarithmic scales, and y-axes that can grow to fit the data.
+- **The heatmaps condense the points for you**: send them the raw points, and they collect them into cells and time bins, and color each cell by its points' count, mean, variance, or your own function. They mark the cells without data, or fill them in from their neighbors.
 
 **The demo app** (in [`packages/examples`](#run-demo)) has a tab for each chart type, each with a control bar for trying out the chart's options while the data streams – buffering, update rates, markers, interpolation, legends, and so on. Its intro walks through the charts and the library's design, with tutorials on adding your own data source, writing your own tooltips, building a scatter chart from sensor data, and building a geo chart of sensor events.
 
