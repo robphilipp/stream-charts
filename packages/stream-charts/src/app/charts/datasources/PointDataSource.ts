@@ -1,5 +1,5 @@
 import type {ChartData} from "../observables/ChartData";
-import type {BaseSeries} from "../series/baseSeries";
+import {type BaseSeries, removeUntimed} from "../series/baseSeries";
 import {BaseStreamingDataSource, type DataGenerator} from "./StreamingDataSource";
 
 /**
@@ -55,9 +55,7 @@ export abstract class PointDataSource<CD extends PointChartData<D>, D extends {r
         super(options.initialData, options.generator)
         this.dropDataAfter = options.dropDataAfter ?? Infinity
         this.onUpdateData = options.onUpdateData
-        options.initialData.forEach(({data}) => {
-            for (let i = data.length - 1; i >= 0; i--) if (!Number.isFinite(data[i].time)) data.splice(i, 1)
-        })
+        options.initialData.forEach(series => removeUntimed(series, ({time}) => time))
         this.currentTime = options.initialData.reduce(
             (latest, series) => Math.max(latest, series.last().map(({time}) => time).getOrElse(latest)),
             -Infinity

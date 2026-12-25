@@ -266,7 +266,8 @@ export function timeSeriesAxisTimes(
         const times = new Map<string, number>()
         data.newPoints.forEach((_, name) => {
             const axisId = groupFor(name)
-            times.set(axisId, groupTimes.get(axisId) || data.maxTime)
+            const time = groupTimes.get(axisId) || data.maxTime
+            if (Number.isFinite(time)) times.set(axisId, time)
         })
         return times
     }

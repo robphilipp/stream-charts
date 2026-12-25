@@ -4,6 +4,8 @@
 
 **Fixed**
 1. On a continuous y-axis, the value that the `<Tracker>` hands to `onTrackerUpdate` was the one at a point below the mouse, by the height of the chart's bottom margin, so it differed from the value in the tracker's label. They're now the same.
+2. The `TimeSeriesDataSource` only dropped old points (`dropDataAfter`) from a series when that series had new ones, so a series that went quiet kept its old points for good. It now drops them from every series whose clock moves on (see `timeGroupFor`), which can leave a quiet series empty.
+3. A point whose time isn't a finite number (e.g. `NaN`) kept the `TimeSeriesDataSource` from dropping the points behind it, and could stop the time axis from scrolling. Such points are now left out.
 
 **New**
 1. Added the `<HeatmapPlot>`: many series over time, a row per series and a cell per time bin (`TimeSeriesDataSource`, an `<OrdinalAxis>` of the series names). It puts the points into bins of the `timeBinSize`, and colors each cell by the `aggregation` of its points: `count`, `sum`, `mean`, `median`, `min`, `max`, `variance`, `stdDev`, `latest`, or a function of the points. The colors span a fixed `valueDomain`, or run from 0 to a percentile of the visible values (`autoScalePercentile`, default 0.99) that moves up at once and eases down. It reports the range they span (`onValueRangeChange`), draws the visible cells in one batch per color (`colorLevels`), and takes the time plots' cadence, zoom, pan and hover settings.

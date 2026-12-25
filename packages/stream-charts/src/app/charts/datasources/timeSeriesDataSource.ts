@@ -1,6 +1,6 @@
 import type {Datum, TimeSeries} from "../series/timeSeries";
 import type {TimeSeriesChartData} from "../series/timeSeriesChartData";
-import {emptySeries} from "../series/baseSeries";
+import {removeUntimed} from "../series/baseSeries";
 import {BaseStreamingDataSource, type DataGenerator} from "./StreamingDataSource";
 
 /**
@@ -23,14 +23,15 @@ const SINGLE_TIME_GROUP: TimeGroupFor = () => ""
  * x-axis), so both agree on what "now" is for each axis.
  * @param data The chart data
  * @param timeGroupFor Maps each series to its time group
- * @return A map(group -> current_time)
+ * @return A map(group -> current_time), without the groups that have no (finite) time
  */
 export function currentTimesByGroup(data: TimeSeriesChartData, timeGroupFor: TimeGroupFor): Map<string, number> {
     const times = new Map<string, number>()
     data.seriesNames.forEach(name => {
         const group = timeGroupFor(name)
         const seriesTime = data.maxTimes.get(name) || data.maxTime
-        times.set(group, Math.max(times.get(group) ?? -Infinity, seriesTime))
+        // (a point without a valid time can make these times invalid, too)
+        if (Number.isFinite(seriesTime)) times.set(group, Math.max(times.get(group) ?? -Infinity, seriesTime))
     })
     return times
 }
@@ -46,7 +47,7 @@ export interface TimeSeriesDataSourceOptions {
     generator: DataGenerator<TimeSeriesChartData, TimeSeries>
     /**
      * Data older than this (ms), relative to its time group's current time, is dropped as new
-     * data arrives. Defaults to `Infinity` (never drop).
+     * data arrives, also from the series that have no new data. Defaults to `Infinity` (never drop).
      */
     dropDataAfter?: number
     /**
@@ -61,7 +62,7 @@ export interface TimeSeriesDataSourceOptions {
 }
 
 /**
- * A data source for time-series charts (e.g. the scatter and raster plots)
+ * A data source for time-series charts (e.g. the scatter and raster plots, and the heatmap over time)
  */
 export class TimeSeriesDataSource extends BaseStreamingDataSource<TimeSeriesChartData, Datum, TimeSeries> {
     private dropDataAfter: number
@@ -74,6 +75,7 @@ export class TimeSeriesDataSource extends BaseStreamingDataSource<TimeSeriesChar
      */
     constructor(options: TimeSeriesDataSourceOptions) {
         super(options.initialData, options.generator)
+        options.initialData.forEach(series => removeUntimed(series, ({x}) => x))
         this.dropDataAfter = options.dropDataAfter ?? Infinity
         this.timeGroupFor = options.timeGroupFor ?? SINGLE_TIME_GROUP
         this.onUpdateData = options.onUpdateData
@@ -99,35 +101,31 @@ export class TimeSeriesDataSource extends BaseStreamingDataSource<TimeSeriesChar
     }
 
     /**
-     * Adds each series' new points to it, and drops the points that are older than
+     * Adds each series' new points to it, and drops the points of *every* series that are older than
      * `dropDataAfter` relative to the current time of the series' time group (see
-     * `currentTimesByGroup`). New points for a series that isn't in the source are ignored
-     * (time-series charts have a fixed set of series). Calls `onUpdateData` with each series' new
-     * points.
+     * `currentTimesByGroup`), so that those of a series that has gone quiet don't linger. (Nothing is
+     * dropped from the series of a time group that isn't in the chunk, as its clock hasn't moved.) New
+     * points for a series that isn't in the source are ignored (time-series charts have a fixed set of
+     * series), and so are points whose time isn't a finite number. Calls `onUpdateData` with each
+     * series' new points.
      * @param data The chunk of chart data emitted by the generator
      */
     protected ingest(data: TimeSeriesChartData): void {
-        const groupTimes = currentTimesByGroup(data, this.timeGroupFor)
-
-        // add each new point to its corresponding series, the new points is a
-        // map(series_name -> new_point[])
         data.newPoints.forEach((newData, name) => {
-            // note: as in the original subscription code, data for a series that isn't already in
-            // the source is accepted but not kept (time-series charts have a fixed set of series)
-            const series = this.seriesMap.get(name) || emptySeries<Datum>(name)
-
             if (this.onUpdateData) this.onUpdateData(name, newData)
+            const series = this.seriesMap.get(name)
+            // (one at a time: spreading a very large chunk into one call would overflow the stack)
+            if (series !== undefined) newData.forEach(datum => {
+                if (Number.isFinite(datum.x)) series.data.push(datum)
+            })
+        })
 
-            series.data.push(...newData)
-
-            // drop data that is older than the max time-window -- guarded on series.data.length so
-            // a sibling series in the same time group advancing the group's time past every point
-            // this series holds (e.g. this series stalls/updates slower) can't shift it down to
-            // empty and then throw on series.data[0].x
-            const currentTime = groupTimes.get(this.timeGroupFor(name)) || data.maxTime
-            while (series.data.length > 0 && currentTime - series.data[0].x > this.dropDataAfter) {
-                series.data.shift()
-            }
+        const groupTimes = currentTimesByGroup(data, this.timeGroupFor)
+        this.seriesMap.forEach(({data: points}, name) => {
+            const currentTime = groupTimes.get(this.timeGroupFor(name))
+            if (currentTime === undefined) return
+            // (a series that has fallen far behind its group can be left without any points)
+            while (points.length > 0 && currentTime - points[0].x > this.dropDataAfter) points.shift()
         })
     }
 }
