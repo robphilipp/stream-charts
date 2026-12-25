@@ -78,7 +78,11 @@ function summaryOf(data: Array<number>): Summary | undefined {
 /**
  * What a tooltip says about where a cell's value is from
  * @param cell The cell
- * @return The number of its points, or that the value is interpolated
+ * @return The number of its points, and whether the value is interpolated (a cell can have points, but no value of
+ * its own, such as the variance of a single point)
  */
-export const sourceOf = ({count, interpolated}: {count: number, interpolated?: boolean}): string =>
-    interpolated ? 'no data (interpolated)' : `${formatNumber(count, ",")} ${count === 1 ? 'point' : 'points'}`
+export function sourceOf({count, interpolated = false}: {count: number, interpolated?: boolean}): string {
+    if (interpolated && count === 0) return 'no data (interpolated)'
+    const points = `${formatNumber(count, ",")} ${count === 1 ? 'point' : 'points'}`
+    return interpolated ? `${points} (interpolated)` : points
+}

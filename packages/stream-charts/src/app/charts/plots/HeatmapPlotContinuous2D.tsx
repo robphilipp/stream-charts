@@ -2,7 +2,7 @@ import {useCallback, useEffect, useEffectEvent, useMemo, useRef} from "react";
 import {interpolateMagma} from "d3";
 import {type AxesAssignment, clipToArea} from "./plot-utils/plot";
 import {type ContinuousZoomState, useContinuousZoomPan} from "./hooks/useContinuousZoomPan";
-import {noop} from "../utils";
+import {noop, sameItems} from "../utils";
 import {useChart} from "../hooks/useChart";
 import type {HeatmapContinuous2DTooltipMetadata} from "../tooltips/HeatmapContinuous2DTooltipContent";
 import {
@@ -111,6 +111,9 @@ export interface Props {
      * nearest cells with data in their row and in their column (see {@link MissingDataPolicy}). Cells that aren't
      * between cells with data are hatched either way. So are all of them when there are more
      * than 100,000 cells in view.
+     *
+     * Don't interpolate a `'count'` or `'sum'` of events: a cell without points then means that nothing happened, and
+     * interpolating would make up events.
      */
     missingData?: MissingDataPolicy
     /**
@@ -336,12 +339,29 @@ export function HeatmapPlotContinuous2D(props: Props): null {
         ]
     )
 
+    // ends the hover, if there is one: hides the tooltip, and the cell's and axes' highlights
+    const endHover = useCallback(
+        (): void => {
+            const hovered = hoveredRef.current
+            if (hovered === undefined) return
+            hoveredRef.current = undefined
+            mouseLeaveHandlerFor(`tooltip-${chartId}`)?.(namesOf(hovered.drawn))
+            hovered.drawn.xAxis.setHighlighted(false)
+            hovered.drawn.yAxis.setHighlighted(false)
+            canvasContext?.requestRedraw()
+        },
+        [canvasContext, chartId, mouseLeaveHandlerFor]
+    )
+
+    const endCurrentHover = useEffectEvent(() => endHover())
+
     // new data, or values of another kind, start the automatic color range afresh (declared before the
     // effect that draws them)
     useEffect(
         () => {
             autoRangeRef.current = undefined
-            hoveredRef.current = undefined
+            // (the tooltip would show the old cell)
+            endCurrentHover()
         },
         [initialData, aggregation, xBinSize, yBinSize, timeBinSize]
     )
@@ -358,20 +378,6 @@ export function HeatmapPlotContinuous2D(props: Props): null {
     )
 
     useEffect(() => setAxisAssignments(axisAssignments), [axisAssignments, setAxisAssignments])
-
-    // ends the hover, if there is one: hides the tooltip, and the cell's and axes' highlights
-    const endHover = useCallback(
-        (): void => {
-            const hovered = hoveredRef.current
-            if (hovered === undefined) return
-            hoveredRef.current = undefined
-            mouseLeaveHandlerFor(`tooltip-${chartId}`)?.(namesOf(hovered.drawn))
-            hovered.drawn.xAxis.setHighlighted(false)
-            hovered.drawn.yAxis.setHighlighted(false)
-            canvasContext?.requestRedraw()
-        },
-        [canvasContext, chartId, mouseLeaveHandlerFor]
-    )
 
     const redraw = useCallback((): void => canvasContext?.requestRedraw(), [canvasContext])
 
@@ -418,12 +424,11 @@ export function HeatmapPlotContinuous2D(props: Props): null {
             dataUpdatePeriod
         )
     )
-    const endHoverForRun = useEffectEvent(() => endHover())
     useEffect(
         () => {
             if (dataSource === undefined || !running || canvasContext === null) return
             allowTooltipRef.current = false
-            endHoverForRun()
+            endCurrentHover()
             const driver = createViewDriver(dataSource)
             return (): void => {
                 driver.unsubscribe()
@@ -564,9 +569,6 @@ interface HoveredCell {
  */
 const stampOf = (series: Array<Continuous2DSeries>): Array<unknown> =>
     series.flatMap(({data}) => [data, data.length, data[0], data[data.length - 1]])
-
-const sameItems = (a: Array<unknown>, b: Array<unknown>): boolean =>
-    a.length === b.length && a.every((item, i) => item === b[i])
 
 /**
  * The grids of the series' points: one for each pair of axes. A grid that's still up to date is used again.

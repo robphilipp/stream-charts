@@ -20,6 +20,9 @@ export interface HeatmapContinuous2DTooltipMetadata {
     column: Array<GridCell>
 }
 
+/**
+ * The properties of the {@link HeatmapContinuous2DTooltipContent}
+ */
 export interface Props {
     /** Formats the ends of the cell's x-bin (default: up to three decimals) */
     xFormatter?: (x: number) => string
@@ -27,6 +30,7 @@ export interface Props {
     yFormatter?: (y: number) => string
     /** Formats a cell's value (default: the library's value format) */
     valueFormatter?: (value: number) => string
+    /** Overrides parts of the {@link Tooltip}'s style */
     style?: Partial<TooltipStyle>
 }
 

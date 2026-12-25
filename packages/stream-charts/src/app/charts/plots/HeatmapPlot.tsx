@@ -3,7 +3,7 @@ import {interpolateMagma} from "d3";
 import {type AxesAssignment, clipToArea} from "./plot-utils/plot";
 import {useStreamingTimeAxes} from "./hooks/useStreamingTimeAxes";
 import {useHoveredSeries} from "../hooks/useHoveredSeries";
-import {noop} from "../utils";
+import {noop, sameItems} from "../utils";
 import {useChart} from "../hooks/useChart";
 import type {HeatmapTooltipMetadata} from "../tooltips/HeatmapTooltipContent";
 import type {Datum, TimeSeries} from "../series/timeSeries";
@@ -38,8 +38,10 @@ import {
     type BinnedRow,
     binnedRowOf,
     dropCellsBefore,
+    heldTimesOf,
     interpolatedRowsOf,
     pointsInBin,
+    type VisibleRow,
     visibleRowOf,
 } from "./plot-utils/timeCells";
 import type {MissingDataPolicy} from "./plot-utils/missingData";
@@ -105,7 +107,10 @@ export interface Props {
      * What to do about cells without data: `'hatch'` them (the default), or `'interpolate'` their value from the
      * nearest cells with data in their row and in their column (see {@link MissingDataPolicy}). Cells that aren't
      * between cells with data are hatched either way. So are all of them when there are more
-     * than a million cells in view.
+     * than 400,000 cells in view.
+     *
+     * Don't interpolate a `'count'` or `'sum'` of events: a cell without points then means that nothing happened, and
+     * interpolating would make up events.
      */
     missingData?: MissingDataPolicy
     /**
@@ -126,13 +131,14 @@ export interface Props {
 
 /**
  * Renders a streaming heatmap over time: one row for each series held by the {@link StreamingDataSource}
- * handed to the {@link Chart}. Time is cut into bins of the `timeBinSize`, and each bin is a cell, colored by the aggregate of the
- * row's points in it (each a {@link Datum}, `x` its time and `y` its value): e.g. their number, or the mean of
- * their values.
+ * handed to the {@link Chart}. Time is cut into bins of the `timeBinSize`, and each bin is a cell,
+ * colored by the aggregate of the row's points in it (each a {@link Datum}, `x` its time and `y` its value): e.g.
+ * their number, or the mean of their values.
  *
  * A bin without points, or whose aggregate isn't finite, has no value, and is hatched (see `emptyCellColor`).
  * That goes for the bins between the first and the latest point of all the rows, so a row that has gone quiet
- * is hatched, too. (To fill in the gaps instead, see `missingData`.) The latest bin is drawn as it fills up, so its count or sum starts low.
+ * is hatched, too. (To fill in the gaps instead, see
+ * `missingData`.) The latest bin is drawn as it fills up, so its count or sum starts low.
  *
  * Like the {@link RasterPlot}, it plots against a continuous (time) x-axis and an ordinal y-axis
  * whose categories are the series' names, and it must be a child of the {@link Chart}. It never
@@ -198,6 +204,8 @@ export function HeatmapPlot(props: Props): null {
     const rowsRef = useRef<Array<DrawnRow>>([])
     // the cells of each series, kept from one repaint to the next
     const binnedRef = useRef<Map<string, BinnedRow>>(new Map())
+    // the rows with their gaps filled in, for each pair of axes, with what they were made from
+    const filledRef = useRef<Array<{madeFrom: Array<unknown>, rows: Array<VisibleRow>}>>([])
     // the automatic top of the colors (smoothed from repaint to repaint), and the range last reported
     const autoTopRef = useRef<number | undefined>(undefined)
     const reportedRef = useRef<[number, number] | undefined>(undefined)
@@ -243,9 +251,10 @@ export function HeatmapPlot(props: Props): null {
                 }) : []
                 const heldByAxis = new Map<ContinuousNumericAxis, [first: number, latest: number]>()
                 placed.forEach(({series: {data}, xAxis}) => {
-                    if (data.length === 0) return
+                    const times = heldTimesOf(data)
+                    if (times === undefined) return
                     const [first, latest] = heldByAxis.get(xAxis) ?? [Infinity, -Infinity]
-                    heldByAxis.set(xAxis, [Math.min(first, data[0].x), Math.max(latest, data[data.length - 1].x)])
+                    heldByAxis.set(xAxis, [Math.min(first, times[0]), Math.max(latest, times[1])])
                 })
 
                 // the rows to draw, with their places and visible cells
@@ -257,7 +266,8 @@ export function HeatmapPlot(props: Props): null {
                     if (y === undefined) return
                     const binned = binnedRowOf(binnedRef.current.get(series.name), series.data, timeBinSize, aggregation)
                     binnedRef.current.set(series.name, binned)
-                    dropCellsBefore(binned, held[0])
+                    // (its own points: another row that has gone quiet can hold on to much older ones)
+                    dropCellsBefore(binned, heldTimesOf(series.data)?.[0] ?? Infinity)
                     const [start, end] = xAxis.scale.domain()
                     rows.push({
                         name: series.name,
@@ -270,6 +280,7 @@ export function HeatmapPlot(props: Props): null {
                     })
                 })
                 // the gaps are filled in from all the rows with the same axes
+                const filled: typeof filledRef.current = []
                 if (missingData === 'interpolate') {
                     const groups = new Map<OrdinalStringAxis, Map<ContinuousNumericAxis, Array<DrawnRow>>>()
                     rows.forEach(row => {
@@ -284,14 +295,21 @@ export function HeatmapPlot(props: Props): null {
                         const categories = yAxis.scale.domain()
                         const indexes = new Map(categories.map((category, i) => [category, i]))
                         const [start, end] = xAxis.scale.domain()
-                        interpolatedRowsOf(
-                            group.map(({name, binned, visible}) => ({index: indexes.get(name) ?? 0, binned, visible})),
-                            categories.length, [start, end], held
-                        ).forEach((visible, i) => {
+                        const placedRows = group.map(({name, binned, visible}) => ({index: indexes.get(name) ?? 0, binned, visible}))
+                        // (it takes a while for a great many cells, so only when there are other cells in view)
+                        const madeFrom = [
+                            xAxis, yAxis, categories.length, ...held, binIndexOf(start, timeBinSize), binIndexOf(end, timeBinSize),
+                            ...placedRows.flatMap(({index, binned}) => [index, binned, binned.latest]),
+                        ]
+                        const current = filledRef.current.find(known => sameItems(known.madeFrom, madeFrom)) ??
+                            {madeFrom, rows: interpolatedRowsOf(placedRows, categories.length, [start, end], held)}
+                        filled.push(current)
+                        current.rows.forEach((visible, i) => {
                             group[i].visible = visible
                         })
                     }))
                 }
+                filledRef.current = filled
                 rowsRef.current = rows
 
                 // the colors' range: given, or 0 to a percentile of the visible values

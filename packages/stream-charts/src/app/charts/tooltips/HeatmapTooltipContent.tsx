@@ -20,11 +20,15 @@ export interface HeatmapTooltipMetadata {
     cells: Array<TimeCell>
 }
 
+/**
+ * The properties of the {@link HeatmapTooltipContent}
+ */
 export interface Props {
     /** Formats a time (default: the library's time format) */
     xFormatter?: (value: number) => string
     /** Formats a cell's value (default: the library's value format) */
     yFormatter?: (value: number) => string
+    /** Overrides parts of the {@link Tooltip}'s style */
     style?: Partial<TooltipStyle>
 }
 

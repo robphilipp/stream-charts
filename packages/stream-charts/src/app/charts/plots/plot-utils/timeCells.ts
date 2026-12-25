@@ -1,6 +1,6 @@
 import type {Datum} from "../../series/timeSeries";
-import {addTo, type Aggregation, aggregateOf, binIndexOf, newTally, type Tally} from "./aggregation";
-import {FILL_MARGIN, interpolatedValuesOf} from "./missingData";
+import {addTo, type Aggregation, aggregateOf, binIndexOf, binTolerance, newTally, type Tally} from "./aggregation";
+import {interpolatedValuesOf, type ValueBeyond, type ValuesBeyond} from "./missingData";
 import type {Series} from "./plot";
 
 /*
@@ -21,7 +21,7 @@ export interface TimeCell {
     readonly value: number
     /** The number of points in the cell */
     readonly count: number
-    /** `true` when the value is interpolated from the cells around it, because the cell has no data */
+    /** `true` when the value is interpolated from the cells around it, because the cell has no value of its own */
     readonly interpolated?: boolean
 }
 
@@ -64,7 +64,7 @@ function pointsFrom(data: Series<Datum>, index: number): Array<Datum> {
 }
 
 // the time from which to look for a bin's points: a hair before its start (see the rounding in `binIndexOf`)
-const searchStart = (bin: number, binSize: number): number => (bin - 1e-6 * Math.max(1, Math.abs(bin) * 1e-3)) * binSize
+const searchStart = (bin: number, binSize: number): number => (bin - 2 * binTolerance(bin)) * binSize
 
 /**
  * Brings a row's cells up to date with its points. Points are only ever added after the latest one, so the only
@@ -112,10 +112,24 @@ export function binnedRowOf(
 }
 
 /**
+ * The times of the first and latest points of a row, leaving out points whose time isn't a (finite) number
+ * @param data The row's points, in time order
+ * @return The times, or `undefined` when there are none
+ */
+export function heldTimesOf(data: Series<Datum>): [first: number, latest: number] | undefined {
+    let first = 0
+    while (first < data.length && !Number.isFinite(data[first].x)) first++
+    if (first === data.length) return undefined
+    let latest = data.length - 1
+    while (!Number.isFinite(data[latest].x)) latest--
+    return [data[first].x, data[latest].x]
+}
+
+/**
  * Forgets the cells before a time (those whose points have been dropped). The cell that holds the time stays as
  * it is, rather than changing its value as its points are dropped one by one.
  * @param row The row's cells
- * @param time The time of the oldest point that the chart holds
+ * @param time The time of the row's oldest point (`Infinity` when it has none)
  */
 export function dropCellsBefore({cells, binSize}: BinnedRow, time: number): void {
     const oldest = binIndexOf(time, binSize)
@@ -200,7 +214,7 @@ export function pointsInBin(data: Series<Datum>, bin: number, binSize: number): 
 }
 
 // with more cells than this in view, they aren't filled in (it would take too long)
-const MAX_FILLED_CELLS = 1_000_000
+const MAX_FILLED_CELLS = 400_000
 
 /**
  * A row, with its place among the rows
@@ -212,9 +226,35 @@ export interface PlacedRow {
     visible: VisibleRow
 }
 
+// the nearest cell with a value that's before a bin, or after one (`undefined` when there's none)
+function nearestCell(
+    {cells}: BinnedRow,
+    bin: number,
+    direction: -1 | 1,
+    [first, last]: [first: number, last: number]
+): ValueBeyond | undefined {
+    const beyondEnd = direction < 0 ? bin - first : last - bin
+    // (whichever is less work: looking up the bins one by one, or going through the row's cells)
+    if (beyondEnd <= cells.size) {
+        for (let distance = 1; distance <= beyondEnd; distance++) {
+            const value = cells.get(bin + direction * distance)?.value
+            if (value !== undefined && Number.isFinite(value)) return {value, distance}
+        }
+        return undefined
+    }
+    let nearest: ValueBeyond | undefined
+    cells.forEach(({value}, index) => {
+        const distance = direction * (index - bin)
+        if (distance < 1 || distance > beyondEnd || !Number.isFinite(value)) return
+        if (nearest === undefined || distance < nearest.distance) nearest = {value, distance}
+    })
+    return nearest
+}
+
 /**
  * Interpolates the missing values of rows that share their axes and bins (see `interpolatedValuesOf`). The latest
- * bin, which is still filling up, doesn't count.
+ * bin, which is still filling up, doesn't count. The nearest cell with a value does, however far out of view it is,
+ * so a cell keeps its value when the plot is zoomed or panned.
  * @param rows The rows
  * @param numRows The number of categories on the y-axis
  * @param interval The visible time interval
@@ -232,19 +272,25 @@ export function interpolatedRowsOf(
     if (unchanged.every(({missing}) => missing.length === 0)) return unchanged
 
     const {binSize} = rows[0].binned
-    const from = Math.max(binIndexOf(start, binSize) - FILL_MARGIN, binIndexOf(first, binSize))
-    const to = Math.min(binIndexOf(end, binSize) + FILL_MARGIN, binIndexOf(latest, binSize) - 1)
+    const firstBin = binIndexOf(first, binSize)
+    const lastBin = binIndexOf(latest, binSize) - 1
+    const from = Math.max(binIndexOf(start, binSize), firstBin)
+    const to = Math.min(binIndexOf(end, binSize), lastBin)
     const columns = to - from + 1
     if (columns < 1 || columns * numRows > MAX_FILLED_CELLS) return unchanged
 
     const values = new Float64Array(columns * numRows).fill(NaN)
-    rows.forEach(({index, binned: {cells}}) => {
-        for (let column = 0; column < columns; column++) {
-            const cell = cells.get(from + column)
-            if (cell !== undefined) values[index * columns + column] = cell.value
-        }
+    const beyond: ValuesBeyond = {left: [], right: [], above: [], below: []}
+    rows.forEach(({index, binned, visible}) => {
+        visible.cells.forEach(cell => {
+            const column = Math.round(cell.start / binSize) - from
+            if (column < columns) values[index * columns + column] = cell.value
+        })
+        if (visible.missing.length === 0) return
+        beyond.left[index] = nearestCell(binned, from, -1, [firstBin, lastBin])
+        beyond.right[index] = nearestCell(binned, to, 1, [firstBin, lastBin])
     })
-    const interpolated = interpolatedValuesOf(values, columns)
+    const interpolated = interpolatedValuesOf(values, columns, beyond)
 
     return rows.map(({index, binned, visible}) => {
         const cells = visible.cells.slice()

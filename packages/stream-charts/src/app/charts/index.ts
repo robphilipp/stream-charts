@@ -220,7 +220,7 @@ export {
     type BaseSeries,
 } from "./series/baseSeries"
 
-// time series (scatter and raster)
+// time series (scatter, raster, and heatmap)
 export {datumOf, timeSeriesFromTuples, type Datum, type TimeSeries} from "./series/timeSeries"
 export {
     initialTimeSeriesChartData,

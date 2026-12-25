@@ -21,7 +21,7 @@ export interface OrdinalCell {
     readonly count: number
     /** The time of the cell's latest point (for an interpolated one, the end of the time bin) */
     readonly time: number
-    /** `true` when the value is interpolated from the cells around it, because the cell has no data */
+    /** `true` when the value is interpolated from the cells around it, because the cell has no value of its own */
     readonly interpolated?: boolean
 }
 

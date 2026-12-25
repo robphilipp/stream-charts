@@ -2,6 +2,9 @@ import type {Continuous2DChartData} from "../observables/continuous2d";
 import type {Continuous2DDatum} from "../series/continuous2DSeries";
 import {PointDataSource, type PointDataSourceOptions} from "./PointDataSource";
 
+/**
+ * The options for creating a {@link Continuous2DDataSource}
+ */
 export type Continuous2DDataSourceOptions = PointDataSourceOptions<Continuous2DChartData, Continuous2DDatum>
 
 /**

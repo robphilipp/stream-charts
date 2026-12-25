@@ -1,4 +1,4 @@
-import {Subject} from "rxjs";
+import {from, map, Subject} from "rxjs";
 import {ordinal2DChartDataOf, type Ordinal2DChartData} from "../observables/ordinals2d";
 import {type OrdinalDatum, ordinalDatumOf} from "../series/ordinalSeries";
 import {seriesFrom} from "../series/baseSeries";
@@ -66,4 +66,20 @@ describe('ordinal2DChartDataOf', () => {
 
 it('makes a point that is only an event count as 1', () => {
     expect(ordinalDatumOf(5, 'a')).toEqual({time: 5, ordinal: 'a', value: 1})
+})
+
+describe('points without a time', () => {
+    it('are left out, so that they do not keep the older points from being dropped', () => {
+        const source = new Ordinal2DDataSource({
+            initialData: [seriesFrom('row', [ordinalDatumOf(3, 'a'), ordinalDatumOf(NaN, 'a')])],
+            generator: () => from([[NaN, 4], [20, 25]]).pipe(
+                map(times => ordinal2DChartDataOf(new Map([['row', times.map(time => ordinalDatumOf(time, 'a'))]])))
+            ),
+            dropDataAfter: 10,
+        })
+        expect(source.latestTime()).toBe(3)
+        source.start()
+        expect(source.latestTime()).toBe(25)
+        expect(source.seriesList()[0].data.map(({time}) => time).toArray()).toEqual([20, 25])
+    })
 })

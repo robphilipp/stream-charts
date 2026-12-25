@@ -34,4 +34,21 @@ describe('interpolating missing values', () => {
             expect(value).toBeLessThanOrEqual(9)
         })
     })
+
+    it('gives a part of a grid the same values as the whole, with the nearest values beyond its edges', () => {
+        const rows = [[1, _, _, _, _, 7], [_, _, _, _, _, _], [_, _, _, 5, _, _], [_, _, _, _, _, _], [3, _, 8, _, 2, _]]
+        const whole = fill(...rows)
+        // rows 1 to 3 of columns 1 to 4
+        const part = Float64Array.from(rows.slice(1, 4).flatMap(row => row.slice(1, 5)))
+        const filled = Array.from(interpolatedValuesOf(part, 4, {
+            left: [], right: [],
+            above: [],
+            below: [undefined, {value: 8, distance: 1}, undefined, {value: 2, distance: 1}],
+        }))
+        expect(filled).toEqual(whole.slice(1, 4).flatMap(row => row.slice(1, 5)))
+        const across = Array.from(interpolatedValuesOf(Float64Array.of(_, _), 2, {
+            left: [{value: 1, distance: 2}], right: [{value: 7, distance: 2}], above: [], below: [],
+        }))
+        expect(across).toEqual(whole[0].slice(2, 4))
+    })
 })

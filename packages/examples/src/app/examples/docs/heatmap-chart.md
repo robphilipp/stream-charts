@@ -68,6 +68,7 @@ It's an educated guess, though, and not a measurement:
 
 - **It only fills in what's between cells with data.** A cell needs data on both sides of it, in its row or in its column. The others, such as those of the top row's probe while it's still out of contact, stay hatched.
 - **The tooltip tells you.** Hover over a cell that's been filled in, and it says "no data (interpolated)". Such cells don't count for the row's mean and highest value.
+- **Don't use it to count events.** When the aggregation is a count or a sum of events, a cell without points means that nothing happened there. Filling it in would make up events.
 - **The order of the rows has to mean something.** The neurons here are next to each other, and so are their rates. If your rows are in no particular order, the ones above and below say nothing about a missing cell, and it's better to leave it hatched.
 
 #### things to know when you use your own data

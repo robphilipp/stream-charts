@@ -2,7 +2,7 @@ import type {ScaleContinuousNumeric} from "d3";
 import type {Continuous2DDatum} from "../../series/continuous2DSeries";
 import {addTo, type Aggregation, aggregateOf, binIndexOf, newTally, type Tally} from "./aggregation";
 import {colorLevel} from "./heatmapCells";
-import {FILL_MARGIN, interpolatedValuesOf} from "./missingData";
+import {interpolatedValuesOf, type ValueBeyond, type ValuesBeyond} from "./missingData";
 
 /*
     Puts points on a surface into the cells of a grid, and lays the cells out on the plot (see
@@ -23,7 +23,7 @@ export interface GridCell {
     readonly count: number
     /** The time of the cell's latest point (for an interpolated one, the end of the time bin) */
     readonly time: number
-    /** `true` when the value is interpolated from the cells around it, because the cell has no data */
+    /** `true` when the value is interpolated from the cells around it, because the cell has no value of its own */
     readonly interpolated?: boolean
 }
 
@@ -83,7 +83,9 @@ export function pointGridOf(
 const MAX_FILLED_CELLS = 100_000
 
 /**
- * Interpolates the missing values of a grid (see `interpolatedValuesOf`), for the part of it that's in view
+ * Interpolates the missing values of a grid (see `interpolatedValuesOf`), for the part of it that's in view. The
+ * nearest cell with a value counts, however far out of view it is, so a cell keeps its value when the plot is zoomed
+ * or panned.
  * @param grid The grid
  * @param xBinSize The width of the cells
  * @param yBinSize The height of the cells
@@ -106,18 +108,32 @@ export function interpolatedGridOf(
     const [firstRow, numRows] = binsOf(view.y, yBinSize)
     if (!(numColumns * numRows <= MAX_FILLED_CELLS)) return grid
 
-    const left = firstColumn - FILL_MARGIN
-    const top = firstRow - FILL_MARGIN
-    const columns = numColumns + 2 * FILL_MARGIN
-    const rows = numRows + 2 * FILL_MARGIN
+    // (one more cell on each side, because a smooth surface uses the ones next to the plot's edges, too)
+    const left = firstColumn - 1
+    const top = firstRow - 1
+    const columns = numColumns + 2
+    const rows = numRows + 2
     const values = new Float64Array(columns * rows).fill(NaN)
-    grid.forEach((cells, row) => {
-        if (row < top || row >= top + rows) return
-        cells.forEach(({value}, column) => {
-            if (column >= left && column < left + columns) values[(row - top) * columns + column - left] = value
+    const beyond: ValuesBeyond = {left: [], right: [], above: [], below: []}
+    const keepNearest = (nearest: Array<ValueBeyond | undefined>, index: number, value: number, distance: number): void => {
+        const known = nearest[index]
+        if (known === undefined || distance < known.distance) nearest[index] = {value, distance}
+    }
+    grid.forEach((cells, rowIndex) => {
+        const row = rowIndex - top
+        const rowInView = row >= 0 && row < rows
+        cells.forEach(({value}, columnIndex) => {
+            if (!Number.isFinite(value)) return
+            const column = columnIndex - left
+            const columnInView = column >= 0 && column < columns
+            if (rowInView && columnInView) values[row * columns + column] = value
+            else if (rowInView && column < 0) keepNearest(beyond.left, row, value, -column)
+            else if (rowInView) keepNearest(beyond.right, row, value, column - columns + 1)
+            else if (columnInView && row < 0) keepNearest(beyond.above, column, value, -row)
+            else if (columnInView) keepNearest(beyond.below, column, value, row - rows + 1)
         })
     })
-    const interpolated = interpolatedValuesOf(values, columns)
+    const interpolated = interpolatedValuesOf(values, columns, beyond)
 
     const filled: PointGrid = new Map(grid)
     for (let r = 0; r < rows; r++) {
@@ -175,22 +191,28 @@ export function placedCells(
     height: number,
     pixelRatio: number
 ): Array<PlacedCell> {
-    // where a bin is on its axis (`undefined` when it's off the screen, or has no place on it, such as a
-    // negative number on a log axis)
+    // where a bin is on its axis (`undefined` when it's off the screen, or has no place on it, such as
+    // negative numbers on a log axis)
     const placeOf = (
         scale: ScaleContinuousNumeric<number, number>,
         [start, end]: GridCell['x'],
         extent: number
     ): [start: number, size: number] | undefined => {
-        const a = scale(start)
-        const b = scale(end)
-        if (!Number.isFinite(a) || !Number.isFinite(b)) return undefined
+        // (an edge that has no place on the axis, such as 0 on a log axis, is at the end of the axis' domain)
+        const [first, last] = [Math.min(...scale.domain()), Math.max(...scale.domain())]
+        const edgeOf = (edge: number): number => {
+            const position = scale(edge)
+            return Number.isFinite(position) ? position : scale(Math.min(last, Math.max(first, edge)))
+        }
+        const a = edgeOf(start)
+        const b = edgeOf(end)
+        if (!Number.isFinite(a) || !Number.isFinite(b) || a === b) return undefined
         const low = Math.min(a, b)
         const high = Math.max(a, b)
         if (high <= 0 || low >= extent) return undefined
-        const first = Math.round(low * pixelRatio)
-        const last = Math.max(first + 1, Math.round(high * pixelRatio))
-        return [first / pixelRatio, (last - first) / pixelRatio]
+        const from = Math.round(low * pixelRatio)
+        const to = Math.max(from + 1, Math.round(high * pixelRatio))
+        return [from / pixelRatio, (to - from) / pixelRatio]
     }
 
     const columns = new Map<number, [start: number, size: number] | undefined>()

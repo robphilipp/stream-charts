@@ -66,3 +66,12 @@ describe('filling in the missing cells', () => {
         expect(rows.get('r2')!.cells.some(({interpolated}) => interpolated)).toBe(false)
     })
 })
+
+describe('with times since 1970', () => {
+    it.each([1, 10, 100, 1000])('leaves out the points that are a bin size old (%d ms)', binSize => {
+        const now = 1_790_000_000_000
+        const data = dataOf(...[0, 1, 2].map(i => ordinalDatumOf(now + i * binSize, 'a')))
+        expect(pointsInTimeBin(data, {latest: now + 2 * binSize, binSize})).toHaveLength(1)
+        expect(pointsInTimeBin(data, {latest: now + 2 * binSize, binSize: Infinity})).toHaveLength(3)
+    })
+})

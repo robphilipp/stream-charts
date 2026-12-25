@@ -1,7 +1,7 @@
 import {FastShiftArray} from "fast-shift-array";
 import type {Datum} from "../../series/timeSeries";
 import type {Aggregation} from "./aggregation";
-import {type BinnedRow, binnedRowOf, dropCellsBefore, firstIndexFrom, interpolatedRowsOf, pointsInBin, visibleRowOf} from "./timeCells";
+import {type BinnedRow, binnedRowOf, dropCellsBefore, firstIndexFrom, heldTimesOf, interpolatedRowsOf, pointsInBin, visibleRowOf} from "./timeCells";
 
 const at = (x: number, y = 1): Datum => ({x, y})
 const dataOf = (...points: Array<Datum>): FastShiftArray<Datum> => FastShiftArray.fromArray(points)
@@ -144,8 +144,37 @@ describe('filling in the gaps between rows', () => {
         expect(row.missing).toEqual([[0, 10], [40, 50]])
     })
 
+    it('gives a cell the same value, however far it is zoomed in', () => {
+        const values = [0, ...Array.from({length: 98}, () => NaN), 99, 99]
+        const [far] = fill([0, 1010], values)
+        const [near] = fill([500, 505], values)
+        expect(interpolated(near)).toEqual([[500, expect.closeTo(50)]])
+        expect(interpolated(far)[49]).toEqual(interpolated(near)[0])
+    })
+
     it('counts the cells just outside of the view', () => {
         const [row] = fill([12, 18], [2, NaN, 4, 4])
         expect(interpolated(row)).toEqual([[10, 3]])
+    })
+})
+
+describe('with times since 1970', () => {
+    const now = 1_790_000_000_000
+
+    it.each([25, 100, 1000, 60_000])('puts the points in the bins they are in (%d ms)', binSize => {
+        const first = binSize * Math.ceil(now / binSize)
+        const times = [0, 0.4, 0.6, 0.99].map(place => first + Math.floor(place * binSize))
+        const data = dataOf(...times.map(time => at(time, 1)), at(first + binSize, 1))
+        const {cells} = binnedRowOf(undefined, data, binSize, 'count')
+        expect(Array.from(cells.values(), ({start, count}) => [start - first, count])).toEqual([[0, 4], [binSize, 1]])
+        expect(pointsInBin(data, first / binSize, binSize)).toHaveLength(4)
+    })
+})
+
+describe('heldTimesOf', () => {
+    it('leaves out points without a time', () => {
+        expect(heldTimesOf(dataOf(at(NaN, 1), at(3, 1), at(NaN, 1), at(7, 1), at(NaN, 1)))).toEqual([3, 7])
+        expect(heldTimesOf(dataOf(at(NaN, 1)))).toBeUndefined()
+        expect(heldTimesOf(dataOf())).toBeUndefined()
     })
 })

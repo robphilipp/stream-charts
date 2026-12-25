@@ -130,7 +130,23 @@ describe('interpolatedGridOf', () => {
         expect(grid.get(0)!.size).toBe(2)
     })
 
+    it('gives a cell the same value, however far it is zoomed in', () => {
+        const wide = pointGridOf([[point(0.5, 50.5, 0), point(100.5, 50.5, 100), point(50.5, 0.5, 20), point(50.5, 100.5, 40)]], 1, 1, 'mean')
+        const valueIn = (x: [number, number], y: [number, number]) => interpolatedGridOf(wide, 1, 1, {x, y}, 7).get(50)?.get(50)?.value
+        expect(valueIn([0, 101], [0, 101])).toBeCloseTo(40)
+        expect(valueIn([49, 52], [49, 52])).toBeCloseTo(40)
+    })
+
     it('leaves a grid with a huge number of cells in view alone', () => {
         expect(interpolatedGridOf(grid, 1, 1, {x: [0, 1000], y: [0, 1000]}, 7)).toBe(grid)
+    })
+})
+
+describe('placedCells on a log axis', () => {
+    it('shows the part of a cell that is on the axis', () => {
+        const grid = pointGridOf([[5, 15, -5].map(x => ({x, y: 5, time: 0, value: x}))], 10, 10, 'mean')
+        const x = scaleLog().domain([1, 1000]).range([0, 300])
+        const placed = placedCells(grid, x, scaleLinear().domain([0, 10]).range([100, 0]), 300, 100, 1)
+        expect(placed.map(({cell, x, width}) => [cell.value, x, width])).toEqual([[5, 0, 100], [15, 100, 30]])
     })
 })

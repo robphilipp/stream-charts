@@ -32,6 +32,18 @@ export type AggregationFunction<P = Continuous2DDatum> = (points: ReadonlyArray<
 export type Aggregation<P = Continuous2DDatum> = AggregationName | AggregationFunction<P>
 
 /**
+ * How far (in bins) below a bin's start a coordinate can be, and still count as being at its start, to make up for
+ * the rounding of floating-point numbers. It's a tiny part of a bin, also for the great numbers of bins there are
+ * when the coordinates are times since 1970.
+ * @param bin The index of the bin
+ * @return The tolerance, as a fraction of a bin
+ */
+export const binTolerance = (bin: number): number => {
+    const bins = Math.max(1, Math.abs(bin))
+    return Math.min(0.25, Math.max(4 * Number.EPSILON * bins, Math.min(1e-9 * bins, 1e-6)))
+}
+
+/**
  * The bin a coordinate falls in. The bins are the multiples of the bin size: bin 0 starts at 0.
  * @param coordinate The coordinate
  * @param binSize The size of the bins
@@ -42,7 +54,7 @@ export function binIndexOf(coordinate: number, binSize: number): number {
     // (a coordinate that's meant to be on an edge belongs to the bin that starts there, but floating-point
     // division can put it just below: e.g. 0.3 / 0.1 is 2.9999999999999996)
     const nearest = Math.round(bins)
-    return Math.abs(bins - nearest) <= 1e-9 * Math.max(1, Math.abs(bins)) ? nearest : Math.floor(bins)
+    return Math.abs(bins - nearest) <= binTolerance(bins) ? nearest : Math.floor(bins)
 }
 
 /**

@@ -109,6 +109,9 @@ export interface Props {
      * What to do about cells without data: `'hatch'` them (the default), or `'interpolate'` their value from the
      * nearest cells with data in their row and in their column (see {@link MissingDataPolicy}). Cells that aren't
      * between cells with data are hatched either way.
+     *
+     * Don't interpolate a `'count'` or `'sum'` of events: a cell without points then means that nothing happened, and
+     * interpolating would make up events.
      */
     missingData?: MissingDataPolicy
     /**
@@ -363,12 +366,29 @@ export function HeatmapPlotOrdinal2D(props: Props): null {
         [validTimeBin]
     )
 
+    // ends the hover, if there is one: hides the tooltip, and the cell's and axes' highlights
+    const endHover = useCallback(
+        (): void => {
+            const hovered = hoveredRef.current
+            if (hovered === undefined) return
+            hoveredRef.current = undefined
+            mouseLeaveHandlerFor(`tooltip-${chartId}`)?.(hovered.y)
+            hovered.xAxis.setHighlighted(false)
+            hovered.yAxis.setHighlighted(false)
+            canvasContext?.requestRedraw()
+        },
+        [canvasContext, chartId, mouseLeaveHandlerFor]
+    )
+
+    const endCurrentHover = useEffectEvent(() => endHover())
+
     // new data, or values of another kind, start the automatic color range afresh (declared before the effect
     // that draws them)
     useEffect(
         () => {
             autoRangeRef.current = undefined
-            hoveredRef.current = undefined
+            // (the tooltip would show the old cell)
+            endCurrentHover()
         },
         [initialData, aggregation, timeBinSize]
     )
@@ -385,20 +405,6 @@ export function HeatmapPlotOrdinal2D(props: Props): null {
     )
 
     useEffect(() => setAxisAssignments(axisAssignments), [axisAssignments, setAxisAssignments])
-
-    // ends the hover, if there is one: hides the tooltip, and the cell's and axes' highlights
-    const endHover = useCallback(
-        (): void => {
-            const hovered = hoveredRef.current
-            if (hovered === undefined) return
-            hoveredRef.current = undefined
-            mouseLeaveHandlerFor(`tooltip-${chartId}`)?.(hovered.y)
-            hovered.xAxis.setHighlighted(false)
-            hovered.yAxis.setHighlighted(false)
-            canvasContext?.requestRedraw()
-        },
-        [canvasContext, chartId, mouseLeaveHandlerFor]
-    )
 
     const redraw = useCallback((): void => canvasContext?.requestRedraw(), [canvasContext])
 
@@ -444,12 +450,11 @@ export function HeatmapPlotOrdinal2D(props: Props): null {
             dataUpdatePeriod
         )
     )
-    const endHoverForRun = useEffectEvent(() => endHover())
     useEffect(
         () => {
             if (dataSource === undefined || !running || canvasContext === null) return
             allowTooltipRef.current = false
-            endHoverForRun()
+            endCurrentHover()
             const driver = createViewDriver(dataSource)
             return (): void => {
                 driver.unsubscribe()

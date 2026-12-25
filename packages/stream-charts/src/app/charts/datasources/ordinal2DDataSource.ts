@@ -2,6 +2,9 @@ import type {Ordinal2DChartData} from "../observables/ordinals2d";
 import type {OrdinalDatum} from "../series/ordinalSeries";
 import {PointDataSource, type PointDataSourceOptions} from "./PointDataSource";
 
+/**
+ * The options for creating a {@link Ordinal2DDataSource}
+ */
 export type Ordinal2DDataSourceOptions = PointDataSourceOptions<Ordinal2DChartData, OrdinalDatum>
 
 /**

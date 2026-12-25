@@ -22,6 +22,9 @@ export interface HeatmapOrdinal2DTooltipMetadata {
     column: Array<OrdinalCell>
 }
 
+/**
+ * The properties of the {@link HeatmapOrdinal2DTooltipContent}
+ */
 export interface Props {
     /** Formats the x-category (default: as it is) */
     xFormatter?: (category: string) => string
@@ -29,6 +32,7 @@ export interface Props {
     yFormatter?: (category: string) => string
     /** Formats a cell's value (default: the library's value format) */
     valueFormatter?: (value: number) => string
+    /** Overrides parts of the {@link Tooltip}'s style */
     style?: Partial<TooltipStyle>
 }
 
@@ -41,7 +45,7 @@ interface Content {
 
 /**
  * The content of a {@link HeatmapPlotOrdinal2D}'s tooltip (a child of the {@link Tooltip}): the
- * hovered cell's y- and x-categories its value and number of points, the mean and highest value of its row and of its
+ * hovered cell's y- and x-categories, its value and number of points, the mean and highest value of its row and of its
  * column, and a sparkline of the row's values, along the x-axis, with the cell marked.
  */
 export function HeatmapOrdinal2DTooltipContent(props: Props): ReactElement | null {
