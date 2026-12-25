@@ -74,6 +74,10 @@ const X_AXIS_ID = 'x-axis-1'
 // the values at the bottom and top of the colors when they don't follow the data (Hz)
 const FIXED_RANGE: [number, number] = [0, TOP_RATE]
 
+// the format of the color bar's numbers: one decimal, and room for up to 999.9. They're padded to the same
+// width, so that the bar holds still while they change
+const COLOR_BAR_FORMAT = "5.1f"
+
 // the length of the initial data (ms)
 const INITIAL_DATA_MS = 2000
 
@@ -441,12 +445,16 @@ export function StreamingHeatmapChart(props: Props): JSX.Element {
                             colorInterpolator={colorInterpolator}
                             store={rangeStore}
                             label="Hz"
+                            format={COLOR_BAR_FORMAT}
+                            fixedWidthFont={true}
                             color={theme.color as string}
                         /> :
                         <ColorBar
                             colorInterpolator={colorInterpolator}
                             range={FIXED_RANGE}
                             label="Hz"
+                            format={COLOR_BAR_FORMAT}
+                            fixedWidthFont={true}
                             color={theme.color as string}
                         />
                     }

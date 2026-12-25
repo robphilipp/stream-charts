@@ -5,6 +5,7 @@ import {initialRandomSpikeData} from "./examples/dataproviders/randomSpikeData.t
 import {SPIKE_MEAN_VALUE, SPIKE_VALUE_SPREAD} from "./examples/appstate/rasterChartStore.ts";
 import {DEFAULT_BIN_SIZE, initialRateData} from "./examples/dataproviders/placeCellData.ts";
 import {initialTentMapData} from "./examples/dataproviders/randomIterateData.ts";
+import {COLUMNS, initialWaveData, ROWS} from "./examples/dataproviders/waveData.ts";
 import {initialBarDanceData} from "./examples/dataproviders/randomOrdinalData.ts";
 
 /*
@@ -25,6 +26,7 @@ for (let i = 0; i < 50; ++i) {
 }
 export const initialSpikeData = initialRandomSpikeData(spikeSeriesNames, 10, 200, 10, SPIKE_MEAN_VALUE, SPIKE_VALUE_SPREAD)
 export const initialHeatmapData = initialRateData(spikeSeriesNames.slice(0, 32), DEFAULT_BIN_SIZE, 2000)
+export const initialHeatmapOrdinal2DData = initialWaveData(ROWS, COLUMNS)
 export const initialBarData = initialBarDanceData(spikeSeriesNames.slice(), 1000, 4)
 
 /*
@@ -36,6 +38,7 @@ export const TABS: Array<TabDef> = [
     {name: "Scatter", path: "/scatter"},
     {name: "Raster", path: "/raster"},
     {name: "Heatmap", path: "/heatmap"},
+    {name: "Heatmap 2D", path: "/heatmap-2d"},
     {name: "Poincare", path: "/poincare"},
     {name: "Bar", path: "/bar"},
     {name: "Outlier", path: "/outlier"},

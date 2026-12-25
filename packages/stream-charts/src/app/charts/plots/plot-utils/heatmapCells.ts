@@ -10,6 +10,13 @@ import type {Series} from "./plot";
  */
 
 /**
+ * Where the heatmaps come in the chart's drawing order: just before the axes (which are at 0). Their
+ * cells fill the plot right up to its edges, which the axes' lines are centered on, so drawn after the
+ * axes, they would cover the inner half of the lines.
+ */
+export const HEATMAP_Z_INDEX = -1
+
+/**
  * The duration of a cell: the time since the row's previous datum
  * @param data The row's data, in time order
  * @param index The index of the cell's datum

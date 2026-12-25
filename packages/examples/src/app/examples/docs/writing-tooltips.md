@@ -201,6 +201,54 @@ export function MyHeatmapTooltip(): ReactElement {
 }
 ```
 
+#### the 2D heatmap chart
+
+The 2D heatmap plot hands the tooltip:
+
+- `series` – just one datum: the cell under the mouse (`series[0]`). Its `ordinal` is the column's category, and its `value` is the cell's value
+- `metadata.row` – all of the row's cells
+- `metadata.column` – all of the column's cells
+
+Our tooltip shows the cell's value, and its share of the row's total. (That's for values that aren't negative, such as counts.)
+
+```tsx
+import type {ReactElement} from "react";
+import {TooltipContent, type HeatmapOrdinal2DTooltipMetadata, type OrdinalDatum} from "stream-charts";
+
+type CellContent = {
+    row: string
+    column: string
+    value: number
+    total: number
+}
+
+export function MyHeatmap2DTooltip(): ReactElement {
+    return (
+        <TooltipContent<OrdinalDatum, HeatmapOrdinal2DTooltipMetadata, CellContent>
+            capture={(row, _time, {series, metadata}) => {
+                const cell = series[0]
+                if (cell === undefined) return undefined
+                const total = metadata.row.reduce(
+                    // (a missing value is NaN)
+                    (sum, {value}) => Number.isFinite(value) ? sum + value : sum,
+                    0
+                )
+                return {row, column: cell.ordinal, value: cell.value, total}
+            }}
+        >
+            {({row, column, value, total}) => (
+                <>
+                    <div style={{fontWeight: 600}}>{row} × {column}</div>
+                    <div>{value.toFixed(1)} ({(100 * value / total).toFixed(0)}% of the row)</div>
+                </>
+            )}
+        </TooltipContent>
+    )
+}
+```
+
+The plot updates a cell's datum in place when a new value arrives. So copy what you need from it in `capture`, as we do here, rather than holding on to the datum.
+
 #### the Poincaré chart
 
 The Poincaré plot hands the tooltip:
@@ -372,7 +420,7 @@ The library's `<GeoPlotTooltipContent>` takes formatters for the position, the t
 
 #### things to know
 
-- **Most tooltips only show while the chart is paused.** The scatter, raster, heatmap, Poincaré, and bar plots don't hit-test while their data source is running, so there's nothing for a tooltip to do. (Chasing a moving line with the mouse isn't much fun anyway.) The outlier plot is one exception: its bands can be hovered while it streams, too. The geo plot is the other: its places don't move, so its events and aggregates can be hovered while it streams, and an open tooltip keeps up with the aggregate under a resting mouse.
+- **Most tooltips only show while the chart is paused.** The scatter, raster, heatmap (both kinds), Poincaré, and bar plots don't hit-test while their data source is running, so there's nothing for a tooltip to do. (Chasing a moving line with the mouse isn't much fun anyway.) The outlier plot is one exception: its bands can be hovered while it streams, too. The geo plot is the other: its places don't move, so its events and aggregates can be hovered while it streams, and an open tooltip keeps up with the aggregate under a resting mouse.
 - **The capture function runs on every mouse move.** Keep it quick. The series can hold thousands of points, so a loop over them is fine, but anything slower adds up.
 - **Copy what you need out of the series.** The series is the data source's live data, which keeps changing as data arrives (and gets dropped). That's why the tooltips above pull out the values they show, rather than keeping the series around.
 - **One tooltip per chart.** A chart has one content provider at a time, so put one tooltip component inside the `<Tooltip>`. When you need different content for different elements, switch on `providerId` (or on the metadata), as the bar and outlier tooltips do.
