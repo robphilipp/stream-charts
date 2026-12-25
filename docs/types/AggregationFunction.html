@@ -9,27 +9,33 @@
 <div class="tsd-page-title">
 <ul class="tsd-breadcrumb" aria-label="Breadcrumb">
 <li><a href="" aria-current="page">AggregationFunction</a></li></ul>
-<h1>Type Alias AggregationFunction</h1></div>
-<div class="tsd-signature"><span class="tsd-kind-type-alias">AggregationFunction</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">points</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">ReadonlyArray</span><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/Continuous2DDatum.html" class="tsd-signature-type tsd-kind-interface">Continuous2DDatum</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">)</span> <span class="tsd-signature-symbol">=&gt;</span> <span class="tsd-signature-type">number</span></div>
+<h1>Type Alias AggregationFunction&lt;P&gt;</h1></div>
+<div class="tsd-signature"><span class="tsd-kind-type-alias">AggregationFunction</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">points</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">ReadonlyArray</span><span class="tsd-signature-symbol">&lt;</span><a class="tsd-signature-type tsd-kind-type-parameter" href="#p">P</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">)</span> <span class="tsd-signature-symbol">=&gt;</span> <span class="tsd-signature-type">number</span></div>
 <div class="tsd-comment tsd-typography"><p>Turns the points in a cell into the cell's value</p>
 </div>
+<section class="tsd-panel">
+<h4>Type Parameters</h4>
+<ul class="tsd-type-parameter-list">
+<li><span id="p"><span class="tsd-kind-type-parameter">P</span> = <a href="../interfaces/Continuous2DDatum.html" class="tsd-signature-type tsd-kind-interface">Continuous2DDatum</a></span>
+<div class="tsd-comment tsd-typography"><p>The type of the points</p>
+</div></li></ul></section>
 <div class="tsd-type-declaration">
 <h4>Type Declaration</h4>
 <ul class="tsd-parameters">
 <li class="tsd-parameter-signature">
 <ul class="tsd-signatures">
-<li class="tsd-signature" id="__type"><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">points</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">ReadonlyArray</span><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/Continuous2DDatum.html" class="tsd-signature-type tsd-kind-interface">Continuous2DDatum</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></li>
+<li class="tsd-signature" id="__type"><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">points</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">ReadonlyArray</span><span class="tsd-signature-symbol">&lt;</span><a class="tsd-signature-type tsd-kind-type-parameter" href="#p">P</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></li>
 <li class="tsd-description">
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
 <ul class="tsd-parameter-list">
-<li><span><span class="tsd-kind-parameter">points</span>: <span class="tsd-signature-type">ReadonlyArray</span><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/Continuous2DDatum.html" class="tsd-signature-type tsd-kind-interface">Continuous2DDatum</a><span class="tsd-signature-symbol">&gt;</span></span>
+<li><span><span class="tsd-kind-parameter">points</span>: <span class="tsd-signature-type">ReadonlyArray</span><span class="tsd-signature-symbol">&lt;</span><a class="tsd-signature-type tsd-kind-type-parameter" href="#p">P</a><span class="tsd-signature-symbol">&gt;</span></span>
 <div class="tsd-comment tsd-typography"><p>The points in the cell (at least one). Don't change the array.</p>
 </div></li></ul></div>
-<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">number</span></h4><p>The cell's value (<code>NaN</code> to leave the cell empty)</p>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">number</span></h4><p>The cell's value (<code>NaN</code> when it has none)</p>
 </li></ul></li></ul></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/de3e48e87954c69cca02ed2d4b08bf50a1c5a676/packages/stream-charts/src/app/charts/plots/plot-utils/pointGrid.ts#L27">plots/plot-utils/pointGrid.ts:27</a></li></ul></aside></div>
+<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/d99a1cc6c50268e68ffba0a8b6a0957ba026e621/packages/stream-charts/src/app/charts/plots/plot-utils/aggregation.ts#L26">plots/plot-utils/aggregation.ts:26</a></li></ul></aside></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">

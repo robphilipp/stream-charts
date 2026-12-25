@@ -11,11 +11,11 @@
 <li><a href="" aria-current="page">HeatmapOrdinal2DTooltipMetadata</a></li></ul>
 <h1>Interface HeatmapOrdinal2DTooltipMetadata</h1></div>
 <section class="tsd-panel tsd-comment">
-<div class="tsd-comment tsd-typography"><p>What the <a href="../functions/HeatmapPlotOrdinal2D.html" class="tsd-kind-function">HeatmapPlotOrdinal2D</a> hands its tooltip with the hovered cell</p>
+<div class="tsd-comment tsd-typography"><p>What the <a href="../functions/HeatmapPlotOrdinal2D.html" class="tsd-kind-function">HeatmapPlotOrdinal2D</a> hands its tooltip about the hovered cell (along with the points in it)</p>
 </div></section>
-<div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">HeatmapOrdinal2DTooltipMetadata</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#column">column</a><span class="tsd-signature-symbol">:</span> <a href="OrdinalDatum.html" class="tsd-signature-type tsd-kind-interface">OrdinalDatum</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#row">row</a><span class="tsd-signature-symbol">:</span> <a href="OrdinalDatum.html" class="tsd-signature-type tsd-kind-interface">OrdinalDatum</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div><aside class="tsd-sources">
+<div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">HeatmapOrdinal2DTooltipMetadata</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#cell">cell</a><span class="tsd-signature-symbol">:</span> <a href="OrdinalCell.html" class="tsd-signature-type tsd-kind-interface">OrdinalCell</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#column">column</a><span class="tsd-signature-symbol">:</span> <a href="OrdinalCell.html" class="tsd-signature-type tsd-kind-interface">OrdinalCell</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#row">row</a><span class="tsd-signature-symbol">:</span> <a href="OrdinalCell.html" class="tsd-signature-type tsd-kind-interface">OrdinalCell</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/de3e48e87954c69cca02ed2d4b08bf50a1c5a676/packages/stream-charts/src/app/charts/tooltips/HeatmapOrdinal2DTooltipContent.tsx#L12">tooltips/HeatmapOrdinal2DTooltipContent.tsx:12</a></li></ul></aside>
+<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/d99a1cc6c50268e68ffba0a8b6a0957ba026e621/packages/stream-charts/src/app/charts/tooltips/HeatmapOrdinal2DTooltipContent.tsx#L13">tooltips/HeatmapOrdinal2DTooltipContent.tsx:13</a></li></ul></aside>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -23,26 +23,35 @@
 <div class="tsd-accordion-details">
 <section class="tsd-index-section">
 <h3 class="tsd-index-heading tsd-anchor-link" id="properties">Properties<a href="#properties" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-index-list"><a href="#column" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>column</span></a>
+<div class="tsd-index-list"><a href="#cell" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>cell</span></a>
+<a href="#column" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>column</span></a>
 <a href="#row" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>row</span></a>
 </div></section></div></details></section></section>
 <details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Properties"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
 <h2 class="tsd-anchor-link" id="properties-1">Properties<a href="#properties-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
 <section>
 <section class="tsd-panel tsd-member">
-<h3 class="tsd-anchor-link" id="column"><span>column</span><a href="#column" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">column</span><span class="tsd-signature-symbol">:</span> <a href="OrdinalDatum.html" class="tsd-signature-type tsd-kind-interface">OrdinalDatum</a><span class="tsd-signature-symbol">[]</span></div>
-<div class="tsd-comment tsd-typography"><p>The data of the hovered cell's column (its x-category), for the rows that the chart's filter lets through</p>
+<h3 class="tsd-anchor-link" id="cell"><span>cell</span><a href="#cell" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">cell</span><span class="tsd-signature-symbol">:</span> <a href="OrdinalCell.html" class="tsd-signature-type tsd-kind-interface">OrdinalCell</a></div>
+<div class="tsd-comment tsd-typography"><p>The hovered cell</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/de3e48e87954c69cca02ed2d4b08bf50a1c5a676/packages/stream-charts/src/app/charts/tooltips/HeatmapOrdinal2DTooltipContent.tsx#L16">tooltips/HeatmapOrdinal2DTooltipContent.tsx:16</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/d99a1cc6c50268e68ffba0a8b6a0957ba026e621/packages/stream-charts/src/app/charts/tooltips/HeatmapOrdinal2DTooltipContent.tsx#L15">tooltips/HeatmapOrdinal2DTooltipContent.tsx:15</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="column"><span>column</span><a href="#column" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">column</span><span class="tsd-signature-symbol">:</span> <a href="OrdinalCell.html" class="tsd-signature-type tsd-kind-interface">OrdinalCell</a><span class="tsd-signature-symbol">[]</span></div>
+<div class="tsd-comment tsd-typography"><p>The cells of the hovered cell's column (its x-category) that have points in them, for the rows that the
+chart's filter lets through</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/d99a1cc6c50268e68ffba0a8b6a0957ba026e621/packages/stream-charts/src/app/charts/tooltips/HeatmapOrdinal2DTooltipContent.tsx#L22">tooltips/HeatmapOrdinal2DTooltipContent.tsx:22</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="row"><span>row</span><a href="#row" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">row</span><span class="tsd-signature-symbol">:</span> <a href="OrdinalDatum.html" class="tsd-signature-type tsd-kind-interface">OrdinalDatum</a><span class="tsd-signature-symbol">[]</span></div>
-<div class="tsd-comment tsd-typography"><p>The data of the hovered cell's row, in the order of the x-axis' categories</p>
+<div class="tsd-signature"><span class="tsd-kind-property">row</span><span class="tsd-signature-symbol">:</span> <a href="OrdinalCell.html" class="tsd-signature-type tsd-kind-interface">OrdinalCell</a><span class="tsd-signature-symbol">[]</span></div>
+<div class="tsd-comment tsd-typography"><p>The cells of the hovered cell's row that have points in them, in the order of the x-axis' categories</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/de3e48e87954c69cca02ed2d4b08bf50a1c5a676/packages/stream-charts/src/app/charts/tooltips/HeatmapOrdinal2DTooltipContent.tsx#L14">tooltips/HeatmapOrdinal2DTooltipContent.tsx:14</a></li></ul></aside></section></section></details></div>
+<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/d99a1cc6c50268e68ffba0a8b6a0957ba026e621/packages/stream-charts/src/app/charts/tooltips/HeatmapOrdinal2DTooltipContent.tsx#L17">tooltips/HeatmapOrdinal2DTooltipContent.tsx:17</a></li></ul></aside></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">
@@ -59,7 +68,7 @@
 <h3>On This Page</h3></summary>
 <div class="tsd-accordion-details">
 <details open class="tsd-accordion tsd-page-navigation-section"><summary class="tsd-accordion-summary" data-key="section-Properties"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>Properties</summary>
-<div><a href="#column"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>column</span></a><a href="#row"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>row</span></a></div></details></div></details></div>
+<div><a href="#cell"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>cell</span></a><a href="#column"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>column</span></a><a href="#row"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>row</span></a></div></details></div></details></div>
 <div class="site-menu">
 <nav class="tsd-navigation"><a href="../index.html">stream-charts</a>
 <ul class="tsd-small-nested-navigation" id="tsd-nav-container">

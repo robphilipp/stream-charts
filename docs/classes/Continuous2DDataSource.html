@@ -12,17 +12,18 @@
 <h1>Class Continuous2DDataSource</h1></div>
 <section class="tsd-panel tsd-comment">
 <div class="tsd-comment tsd-typography"><p>A data source for charts of points on a surface with two numeric axes (see
-<a href="../functions/HeatmapPlotContinuous2D.html" class="tsd-kind-function">HeatmapPlotContinuous2D</a>). It holds the points themselves, and the plot puts them into cells.
-So <code>dropDataAfter</code> sets the stretch of time that each cell's value is for.</p>
+<a href="../functions/HeatmapPlotContinuous2D.html" class="tsd-kind-function">HeatmapPlotContinuous2D</a>). It holds the points themselves, and the plot puts them into cells.</p>
+<p>The plot only uses the points of its latest <code>timeBinSize</code>, so set <code>dropDataAfter</code> to that, or to something
+longer. Without it, the source keeps all the points.</p>
 </div></section>
-<section class="tsd-panel tsd-hierarchy" data-refl="2119">
-<h4>Hierarchy (<a href="../hierarchy.html#Continuous2DDataSource">View Summary</a>)</h4>
+<section class="tsd-panel tsd-hierarchy" data-refl="2136">
+<h4>Hierarchy</h4>
 <ul class="tsd-hierarchy">
-<li class="tsd-hierarchy-item"><a href="BaseStreamingDataSource.html" class="tsd-signature-type tsd-kind-class">BaseStreamingDataSource</a><span class="tsd-signature-symbol">&lt;</span><br/>    <a href="../interfaces/Continuous2DChartData.html" class="tsd-signature-type tsd-kind-interface">Continuous2DChartData</a><span class="tsd-signature-symbol">,</span><br/>    <a href="../interfaces/Continuous2DDatum.html" class="tsd-signature-type tsd-kind-interface">Continuous2DDatum</a><span class="tsd-signature-symbol">,</span><br/>    <a href="../types/Continuous2DSeries.html" class="tsd-signature-type tsd-kind-type-alias">Continuous2DSeries</a><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">&gt;</span>
+<li class="tsd-hierarchy-item"><span class="tsd-signature-type">PointDataSource</span><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/Continuous2DChartData.html" class="tsd-signature-type tsd-kind-interface">Continuous2DChartData</a><span class="tsd-signature-symbol">,</span> <a href="../interfaces/Continuous2DDatum.html" class="tsd-signature-type tsd-kind-interface">Continuous2DDatum</a><span class="tsd-signature-symbol">&gt;</span>
 <ul class="tsd-hierarchy">
 <li class="tsd-hierarchy-item"><span class="tsd-hierarchy-target">Continuous2DDataSource</span></li></ul></li></ul></section><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/de3e48e87954c69cca02ed2d4b08bf50a1c5a676/packages/stream-charts/src/app/charts/datasources/continuous2DDataSource.ts#L30">datasources/continuous2DDataSource.ts:30</a></li></ul></aside>
+<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/d99a1cc6c50268e68ffba0a8b6a0957ba026e621/packages/stream-charts/src/app/charts/datasources/continuous2DDataSource.ts#L14">datasources/continuous2DDataSource.ts:14</a></li></ul></aside>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -46,10 +47,10 @@ So <code>dropDataAfter</code> sets the stretch of time that each cell's value is
 <section class="tsd-index-section">
 <h3 class="tsd-index-heading tsd-anchor-link" id="methods">Methods<a href="#methods" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-index-list"><a href="#dispose" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>dispose</span></a>
-<a href="#ingest" class="tsd-index-link tsd-is-protected"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>ingest</span></a>
-<a href="#latesttime" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>latest<wbr/>Time</span></a>
+<a href="#ingest" class="tsd-index-link tsd-is-protected tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>ingest</span></a>
+<a href="#latesttime" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>latest<wbr/>Time</span></a>
 <a href="#serieslist" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>series<wbr/>List</span></a>
-<a href="#setdropdataafter" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>set<wbr/>Drop<wbr/>Data<wbr/>After</span></a>
+<a href="#setdropdataafter" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>set<wbr/>Drop<wbr/>Data<wbr/>After</span></a>
 <a href="#setgenerator" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>set<wbr/>Generator</span></a>
 <a href="#start" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>start</span></a>
 <a href="#stop" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>stop</span></a>
@@ -61,20 +62,20 @@ So <code>dropDataAfter</code> sets the stretch of time that each cell's value is
 <h3 class="tsd-anchor-link" id="constructor"><span>constructor</span><a href="#constructor" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
 <li class="">
-<div class="tsd-signature tsd-anchor-link" id="constructorcontinuous2ddatasource"><span class="tsd-signature-keyword">new</span> <span class="tsd-kind-constructor-signature">Continuous2DDataSource</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">options</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/Continuous2DDataSourceOptions.html" class="tsd-signature-type tsd-kind-interface">Continuous2DDataSourceOptions</a><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="" class="tsd-signature-type tsd-kind-class">Continuous2DDataSource</a><a href="#constructorcontinuous2ddatasource" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-signature tsd-anchor-link" id="constructorcontinuous2ddatasource"><span class="tsd-signature-keyword">new</span> <span class="tsd-kind-constructor-signature">Continuous2DDataSource</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">options</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">PointDataSourceOptions</span><span class="tsd-signature-symbol">&lt;</span><br/>        <a href="../interfaces/Continuous2DChartData.html" class="tsd-signature-type tsd-kind-interface">Continuous2DChartData</a><span class="tsd-signature-symbol">,</span><br/>        <a href="../interfaces/Continuous2DDatum.html" class="tsd-signature-type tsd-kind-interface">Continuous2DDatum</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="" class="tsd-signature-type tsd-kind-class">Continuous2DDataSource</a><a href="#constructorcontinuous2ddatasource" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Creates the data source (stopped: call <a href="#start" class="tsd-kind-method">start</a> to start it)</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
 <ul class="tsd-parameter-list">
-<li><span><span class="tsd-kind-parameter">options</span>: <a href="../interfaces/Continuous2DDataSourceOptions.html" class="tsd-signature-type tsd-kind-interface">Continuous2DDataSourceOptions</a></span>
+<li><span><span class="tsd-kind-parameter">options</span>: <span class="tsd-signature-type">PointDataSourceOptions</span><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/Continuous2DChartData.html" class="tsd-signature-type tsd-kind-interface">Continuous2DChartData</a><span class="tsd-signature-symbol">,</span> <a href="../interfaces/Continuous2DDatum.html" class="tsd-signature-type tsd-kind-interface">Continuous2DDatum</a><span class="tsd-signature-symbol">&gt;</span></span>
 <div class="tsd-comment tsd-typography"><p>The initial data, the generator, and how long to keep the points</p>
 </div></li></ul></div>
 <h4 class="tsd-returns-title">Returns <a href="" class="tsd-signature-type tsd-kind-class">Continuous2DDataSource</a></h4><aside class="tsd-sources">
-<p>Overrides <a href="BaseStreamingDataSource.html">BaseStreamingDataSource</a>.<a href="BaseStreamingDataSource.html#constructor">constructor</a></p>
+<p>Inherited from PointDataSource&lt;Continuous2DChartData, Continuous2DDatum&gt;.constructor</p>
 <ul>
-<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/de3e48e87954c69cca02ed2d4b08bf50a1c5a676/packages/stream-charts/src/app/charts/datasources/continuous2DDataSource.ts#L39">datasources/continuous2DDataSource.ts:39</a></li></ul></aside></div></li></ul></section></section></details>
+<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/d99a1cc6c50268e68ffba0a8b6a0957ba026e621/packages/stream-charts/src/app/charts/datasources/PointDataSource.ts#L50">datasources/PointDataSource.ts:50</a></li></ul></aside></div></li></ul></section></section></details>
 <details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Properties"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
 <h2 class="tsd-anchor-link" id="properties-1">Properties<a href="#properties-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
 <section>
@@ -85,23 +86,23 @@ So <code>dropDataAfter</code> sets the stretch of time that each cell's value is
 subscriber only sees data that arrives after it subscribes (everything before that is
 already in <a href="../interfaces/StreamingDataSource.html#series" class="tsd-kind-property">series</a>).</p>
 </div><aside class="tsd-sources">
-<p>Inherited from <a href="BaseStreamingDataSource.html">BaseStreamingDataSource</a>.<a href="BaseStreamingDataSource.html#chartdataupdatesobservable">chartDataUpdatesObservable</a></p>
+<p>Inherited from PointDataSource.chartDataUpdatesObservable</p>
 <ul>
-<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/de3e48e87954c69cca02ed2d4b08bf50a1c5a676/packages/stream-charts/src/app/charts/datasources/StreamingDataSource.ts#L96">datasources/StreamingDataSource.ts:96</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/d99a1cc6c50268e68ffba0a8b6a0957ba026e621/packages/stream-charts/src/app/charts/datasources/StreamingDataSource.ts#L96">datasources/StreamingDataSource.ts:96</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="isrunningobservable"><code class="tsd-tag">Readonly</code><span>is<wbr/>Running<wbr/>Observable</span><a href="#isrunningobservable" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">isRunningObservable</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Observable</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol"> = ...</span></div>
 <div class="tsd-comment tsd-typography"><p>Emits whether the source is running, starting with the current value</p>
 </div><aside class="tsd-sources">
-<p>Inherited from <a href="BaseStreamingDataSource.html">BaseStreamingDataSource</a>.<a href="BaseStreamingDataSource.html#isrunningobservable">isRunningObservable</a></p>
+<p>Inherited from PointDataSource.isRunningObservable</p>
 <ul>
-<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/de3e48e87954c69cca02ed2d4b08bf50a1c5a676/packages/stream-charts/src/app/charts/datasources/StreamingDataSource.ts#L97">datasources/StreamingDataSource.ts:97</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/d99a1cc6c50268e68ffba0a8b6a0957ba026e621/packages/stream-charts/src/app/charts/datasources/StreamingDataSource.ts#L97">datasources/StreamingDataSource.ts:97</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-protected tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="seriesmap"><code class="tsd-tag">Protected</code> <code class="tsd-tag">Readonly</code><span>series<wbr/>Map</span><a href="#seriesmap" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">seriesMap</span><span class="tsd-signature-symbol">:</span> <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map" class="tsd-signature-type external" target="_blank">Map</a><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <a href="../types/Continuous2DSeries.html" class="tsd-signature-type tsd-kind-type-alias">Continuous2DSeries</a><span class="tsd-signature-symbol">&gt;</span></div><aside class="tsd-sources">
-<p>Inherited from <a href="BaseStreamingDataSource.html">BaseStreamingDataSource</a>.<a href="BaseStreamingDataSource.html#seriesmap">seriesMap</a></p>
+<div class="tsd-signature"><span class="tsd-kind-property">seriesMap</span><span class="tsd-signature-symbol">:</span> <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map" class="tsd-signature-type external" target="_blank">Map</a><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <a href="../interfaces/BaseSeries.html" class="tsd-signature-type tsd-kind-interface">BaseSeries</a><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/Continuous2DDatum.html" class="tsd-signature-type tsd-kind-interface">Continuous2DDatum</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span></div><aside class="tsd-sources">
+<p>Inherited from PointDataSource.seriesMap</p>
 <ul>
-<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/de3e48e87954c69cca02ed2d4b08bf50a1c5a676/packages/stream-charts/src/app/charts/datasources/StreamingDataSource.ts#L87">datasources/StreamingDataSource.ts:87</a></li></ul></aside></section></section></details>
+<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/d99a1cc6c50268e68ffba0a8b6a0957ba026e621/packages/stream-charts/src/app/charts/datasources/StreamingDataSource.ts#L87">datasources/StreamingDataSource.ts:87</a></li></ul></aside></section></section></details>
 <details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Accessors"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
 <h2 class="tsd-anchor-link" id="accessors-1">Accessors<a href="#accessors-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
 <section>
@@ -115,9 +116,9 @@ already in <a href="../interfaces/StreamingDataSource.html#series" class="tsd-ki
 </div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">boolean</span></h4><p><code>true</code> while the source is running; <code>false</code> otherwise</p>
 <aside class="tsd-sources">
-<p>Inherited from BaseStreamingDataSource.running</p>
+<p>Inherited from PointDataSource.running</p>
 <ul>
-<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/de3e48e87954c69cca02ed2d4b08bf50a1c5a676/packages/stream-charts/src/app/charts/datasources/StreamingDataSource.ts#L121">datasources/StreamingDataSource.ts:121</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/d99a1cc6c50268e68ffba0a8b6a0957ba026e621/packages/stream-charts/src/app/charts/datasources/StreamingDataSource.ts#L121">datasources/StreamingDataSource.ts:121</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="series"><span>series</span><a href="#series" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -128,9 +129,9 @@ already in <a href="../interfaces/StreamingDataSource.html#series" class="tsd-ki
 </div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">ReadonlyMap</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <a class="tsd-signature-type tsd-kind-type-parameter" href="BaseStreamingDataSource.html#s">S</a><span class="tsd-signature-symbol">&gt;</span></h4><p>The series map (mutated in place as data arrives)</p>
 <aside class="tsd-sources">
-<p>Inherited from BaseStreamingDataSource.series</p>
+<p>Inherited from PointDataSource.series</p>
 <ul>
-<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/de3e48e87954c69cca02ed2d4b08bf50a1c5a676/packages/stream-charts/src/app/charts/datasources/StreamingDataSource.ts#L113">datasources/StreamingDataSource.ts:113</a></li></ul></aside></div></li></ul></section></section></details>
+<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/d99a1cc6c50268e68ffba0a8b6a0957ba026e621/packages/stream-charts/src/app/charts/datasources/StreamingDataSource.ts#L113">datasources/StreamingDataSource.ts:113</a></li></ul></aside></div></li></ul></section></section></details>
 <details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Methods"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
 <h2 class="tsd-anchor-link" id="methods-1">Methods<a href="#methods-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
 <section>
@@ -143,13 +144,13 @@ already in <a href="../interfaces/StreamingDataSource.html#series" class="tsd-ki
 <div class="tsd-comment tsd-typography"><p>Stops the source and completes its observables. A disposed source can't be started again.</p>
 </div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
-<p>Inherited from <a href="BaseStreamingDataSource.html">BaseStreamingDataSource</a>.<a href="BaseStreamingDataSource.html#dispose">dispose</a></p>
+<p>Inherited from PointDataSource.dispose</p>
 <ul>
-<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/de3e48e87954c69cca02ed2d4b08bf50a1c5a676/packages/stream-charts/src/app/charts/datasources/StreamingDataSource.ts#L188">datasources/StreamingDataSource.ts:188</a></li></ul></aside></div></li></ul></section>
-<section class="tsd-panel tsd-member tsd-is-protected">
+<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/d99a1cc6c50268e68ffba0a8b6a0957ba026e621/packages/stream-charts/src/app/charts/datasources/StreamingDataSource.ts#L188">datasources/StreamingDataSource.ts:188</a></li></ul></aside></div></li></ul></section>
+<section class="tsd-panel tsd-member tsd-is-protected tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="ingest"><code class="tsd-tag">Protected</code><span>ingest</span><a href="#ingest" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<ul class="tsd-signatures tsd-is-protected">
-<li class="">
+<ul class="tsd-signatures tsd-is-protected tsd-is-inherited">
+<li class="tsd-is-inherited">
 <div class="tsd-signature tsd-anchor-link" id="ingest-1"><span class="tsd-kind-call-signature">ingest</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">data</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/Continuous2DChartData.html" class="tsd-signature-type tsd-kind-interface">Continuous2DChartData</a><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span><a href="#ingest-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Adds the new points to their series, and drops the old points of <em>every</em> series, so that those of a
@@ -163,35 +164,35 @@ ignored (as in the other data sources). Calls <code>onUpdateData</code> with eac
 <div class="tsd-comment tsd-typography"><p>The chunk of chart data emitted by the generator</p>
 </div></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
-<p>Overrides <a href="BaseStreamingDataSource.html">BaseStreamingDataSource</a>.<a href="BaseStreamingDataSource.html#ingest">ingest</a></p>
+<p>Inherited from PointDataSource.ingest</p>
 <ul>
-<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/de3e48e87954c69cca02ed2d4b08bf50a1c5a676/packages/stream-charts/src/app/charts/datasources/continuous2DDataSource.ts#L70">datasources/continuous2DDataSource.ts:70</a></li></ul></aside></div></li></ul></section>
-<section class="tsd-panel tsd-member">
+<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/d99a1cc6c50268e68ffba0a8b6a0957ba026e621/packages/stream-charts/src/app/charts/datasources/PointDataSource.ts#L81">datasources/PointDataSource.ts:81</a></li></ul></aside></div></li></ul></section>
+<section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="latesttime"><span>latest<wbr/>Time</span><a href="#latesttime" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<ul class="tsd-signatures">
-<li class="">
+<ul class="tsd-signatures tsd-is-inherited">
+<li class="tsd-is-inherited">
 <div class="tsd-signature tsd-anchor-link" id="latesttime-1"><span class="tsd-kind-call-signature">latestTime</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><a href="#latesttime-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">number</span></h4><p>The latest time of any point the source has been given, or <code>-Infinity</code> when there are none</p>
 <aside class="tsd-sources">
-<p>Overrides <a href="BaseStreamingDataSource.html">BaseStreamingDataSource</a>.<a href="BaseStreamingDataSource.html#latesttime">latestTime</a></p>
+<p>Inherited from PointDataSource.latestTime</p>
 <ul>
-<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/de3e48e87954c69cca02ed2d4b08bf50a1c5a676/packages/stream-charts/src/app/charts/datasources/continuous2DDataSource.ts#L60">datasources/continuous2DDataSource.ts:60</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/d99a1cc6c50268e68ffba0a8b6a0957ba026e621/packages/stream-charts/src/app/charts/datasources/PointDataSource.ts#L71">datasources/PointDataSource.ts:71</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="serieslist"><span>series<wbr/>List</span><a href="#serieslist" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
 <li class="tsd-is-inherited">
-<div class="tsd-signature tsd-anchor-link" id="serieslist-1"><span class="tsd-kind-call-signature">seriesList</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <a href="../types/Continuous2DSeries.html" class="tsd-signature-type tsd-kind-type-alias">Continuous2DSeries</a><span class="tsd-signature-symbol">[]</span><a href="#serieslist-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-signature tsd-anchor-link" id="serieslist-1"><span class="tsd-kind-call-signature">seriesList</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/BaseSeries.html" class="tsd-signature-type tsd-kind-interface">BaseSeries</a><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/Continuous2DDatum.html" class="tsd-signature-type tsd-kind-interface">Continuous2DDatum</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">[]</span><a href="#serieslist-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
-<h4 class="tsd-returns-title">Returns <a href="../types/Continuous2DSeries.html" class="tsd-signature-type tsd-kind-type-alias">Continuous2DSeries</a><span class="tsd-signature-symbol">[]</span></h4><p>The series, as an array, in insertion order</p>
+<h4 class="tsd-returns-title">Returns <a href="../interfaces/BaseSeries.html" class="tsd-signature-type tsd-kind-interface">BaseSeries</a><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/Continuous2DDatum.html" class="tsd-signature-type tsd-kind-interface">Continuous2DDatum</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">[]</span></h4><p>The series, as an array, in insertion order</p>
 <aside class="tsd-sources">
-<p>Inherited from <a href="BaseStreamingDataSource.html">BaseStreamingDataSource</a>.<a href="BaseStreamingDataSource.html#serieslist">seriesList</a></p>
+<p>Inherited from PointDataSource.seriesList</p>
 <ul>
-<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/de3e48e87954c69cca02ed2d4b08bf50a1c5a676/packages/stream-charts/src/app/charts/datasources/StreamingDataSource.ts#L128">datasources/StreamingDataSource.ts:128</a></li></ul></aside></div></li></ul></section>
-<section class="tsd-panel tsd-member">
+<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/d99a1cc6c50268e68ffba0a8b6a0957ba026e621/packages/stream-charts/src/app/charts/datasources/StreamingDataSource.ts#L128">datasources/StreamingDataSource.ts:128</a></li></ul></aside></div></li></ul></section>
+<section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="setdropdataafter"><span>set<wbr/>Drop<wbr/>Data<wbr/>After</span><a href="#setdropdataafter" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<ul class="tsd-signatures">
-<li class="">
+<ul class="tsd-signatures tsd-is-inherited">
+<li class="tsd-is-inherited">
 <div class="tsd-signature tsd-anchor-link" id="setdropdataafter-1"><span class="tsd-kind-call-signature">setDropDataAfter</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">dropDataAfter</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span><a href="#setdropdataafter-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Changes how long the points are kept; takes effect as the next points arrive</p>
@@ -203,13 +204,14 @@ ignored (as in the other data sources). Calls <code>onUpdateData</code> with eac
 <div class="tsd-comment tsd-typography"><p>Points older than this (ms) are dropped</p>
 </div></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
+<p>Inherited from PointDataSource.setDropDataAfter</p>
 <ul>
-<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/de3e48e87954c69cca02ed2d4b08bf50a1c5a676/packages/stream-charts/src/app/charts/datasources/continuous2DDataSource.ts#L53">datasources/continuous2DDataSource.ts:53</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/d99a1cc6c50268e68ffba0a8b6a0957ba026e621/packages/stream-charts/src/app/charts/datasources/PointDataSource.ts#L64">datasources/PointDataSource.ts:64</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="setgenerator"><span>set<wbr/>Generator</span><a href="#setgenerator" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
 <li class="tsd-is-inherited">
-<div class="tsd-signature tsd-anchor-link" id="setgenerator-1"><span class="tsd-kind-call-signature">setGenerator</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">generator</span><span class="tsd-signature-symbol">:</span> <a href="../types/DataGenerator.html" class="tsd-signature-type tsd-kind-type-alias">DataGenerator</a><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/Continuous2DChartData.html" class="tsd-signature-type tsd-kind-interface">Continuous2DChartData</a><span class="tsd-signature-symbol">,</span> <a href="../types/Continuous2DSeries.html" class="tsd-signature-type tsd-kind-type-alias">Continuous2DSeries</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span><a href="#setgenerator-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-signature tsd-anchor-link" id="setgenerator-1"><span class="tsd-kind-call-signature">setGenerator</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">generator</span><span class="tsd-signature-symbol">:</span> <a href="../types/DataGenerator.html" class="tsd-signature-type tsd-kind-type-alias">DataGenerator</a><span class="tsd-signature-symbol">&lt;</span><br/>        <a href="../interfaces/Continuous2DChartData.html" class="tsd-signature-type tsd-kind-interface">Continuous2DChartData</a><span class="tsd-signature-symbol">,</span><br/>        <a href="../interfaces/BaseSeries.html" class="tsd-signature-type tsd-kind-interface">BaseSeries</a><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/Continuous2DDatum.html" class="tsd-signature-type tsd-kind-interface">Continuous2DDatum</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span><a href="#setgenerator-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Replaces the generator, e.g. when the data-update period changes. The new generator is used
 by the next <a href="#start" class="tsd-kind-method">start</a>.</p>
@@ -217,7 +219,7 @@ by the next <a href="#start" class="tsd-kind-method">start</a>.</p>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
 <ul class="tsd-parameter-list">
-<li><span><span class="tsd-kind-parameter">generator</span>: <a href="../types/DataGenerator.html" class="tsd-signature-type tsd-kind-type-alias">DataGenerator</a><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/Continuous2DChartData.html" class="tsd-signature-type tsd-kind-interface">Continuous2DChartData</a><span class="tsd-signature-symbol">,</span> <a href="../types/Continuous2DSeries.html" class="tsd-signature-type tsd-kind-type-alias">Continuous2DSeries</a><span class="tsd-signature-symbol">&gt;</span></span>
+<li><span><span class="tsd-kind-parameter">generator</span>: <a href="../types/DataGenerator.html" class="tsd-signature-type tsd-kind-type-alias">DataGenerator</a><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/Continuous2DChartData.html" class="tsd-signature-type tsd-kind-interface">Continuous2DChartData</a><span class="tsd-signature-symbol">,</span> <a href="../interfaces/BaseSeries.html" class="tsd-signature-type tsd-kind-interface">BaseSeries</a><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/Continuous2DDatum.html" class="tsd-signature-type tsd-kind-interface">Continuous2DDatum</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span></span>
 <div class="tsd-comment tsd-typography"><p>The new generator</p>
 </div></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4>
@@ -225,9 +227,9 @@ by the next <a href="#start" class="tsd-kind-method">start</a>.</p>
 <div class="tsd-tag-throws">
 <h4 class="tsd-anchor-link" id="throws">Throws<a href="#throws" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>Error when the source is running (the generator can only be replaced while stopped)</p>
 </div></div><aside class="tsd-sources">
-<p>Inherited from <a href="BaseStreamingDataSource.html">BaseStreamingDataSource</a>.<a href="BaseStreamingDataSource.html#setgenerator">setGenerator</a></p>
+<p>Inherited from PointDataSource.setGenerator</p>
 <ul>
-<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/de3e48e87954c69cca02ed2d4b08bf50a1c5a676/packages/stream-charts/src/app/charts/datasources/StreamingDataSource.ts#L178">datasources/StreamingDataSource.ts:178</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/d99a1cc6c50268e68ffba0a8b6a0957ba026e621/packages/stream-charts/src/app/charts/datasources/StreamingDataSource.ts#L178">datasources/StreamingDataSource.ts:178</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="start"><span>start</span><a href="#start" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -241,9 +243,9 @@ generator fails or completes, the source stops. A no-op when the source is alrea
 or has been disposed.</p>
 </div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
-<p>Inherited from <a href="BaseStreamingDataSource.html">BaseStreamingDataSource</a>.<a href="BaseStreamingDataSource.html#start">start</a></p>
+<p>Inherited from PointDataSource.start</p>
 <ul>
-<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/de3e48e87954c69cca02ed2d4b08bf50a1c5a676/packages/stream-charts/src/app/charts/datasources/StreamingDataSource.ts#L139">datasources/StreamingDataSource.ts:139</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/d99a1cc6c50268e68ffba0a8b6a0957ba026e621/packages/stream-charts/src/app/charts/datasources/StreamingDataSource.ts#L139">datasources/StreamingDataSource.ts:139</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="stop"><span>stop</span><a href="#stop" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -254,9 +256,9 @@ or has been disposed.</p>
 in the background once this returns.</p>
 </div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
-<p>Inherited from <a href="BaseStreamingDataSource.html">BaseStreamingDataSource</a>.<a href="BaseStreamingDataSource.html#stop">stop</a></p>
+<p>Inherited from PointDataSource.stop</p>
 <ul>
-<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/de3e48e87954c69cca02ed2d4b08bf50a1c5a676/packages/stream-charts/src/app/charts/datasources/StreamingDataSource.ts#L166">datasources/StreamingDataSource.ts:166</a></li></ul></aside></div></li></ul></section></section></details></div>
+<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/d99a1cc6c50268e68ffba0a8b6a0957ba026e621/packages/stream-charts/src/app/charts/datasources/StreamingDataSource.ts#L166">datasources/StreamingDataSource.ts:166</a></li></ul></aside></div></li></ul></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">
@@ -279,7 +281,7 @@ in the background once this returns.</p>
 <details open class="tsd-accordion tsd-page-navigation-section"><summary class="tsd-accordion-summary" data-key="section-Accessors"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>Accessors</summary>
 <div><a href="#running" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>running</span></a><a href="#series" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>series</span></a></div></details>
 <details open class="tsd-accordion tsd-page-navigation-section"><summary class="tsd-accordion-summary" data-key="section-Methods"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>Methods</summary>
-<div><a href="#dispose" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>dispose</span></a><a href="#ingest" class="tsd-is-protected"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>ingest</span></a><a href="#latesttime"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>latest<wbr/>Time</span></a><a href="#serieslist" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>series<wbr/>List</span></a><a href="#setdropdataafter"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>set<wbr/>Drop<wbr/>Data<wbr/>After</span></a><a href="#setgenerator" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>set<wbr/>Generator</span></a><a href="#start" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>start</span></a><a href="#stop" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>stop</span></a></div></details></div></details></div>
+<div><a href="#dispose" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>dispose</span></a><a href="#ingest" class="tsd-is-protected tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>ingest</span></a><a href="#latesttime" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>latest<wbr/>Time</span></a><a href="#serieslist" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>series<wbr/>List</span></a><a href="#setdropdataafter" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>set<wbr/>Drop<wbr/>Data<wbr/>After</span></a><a href="#setgenerator" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>set<wbr/>Generator</span></a><a href="#start" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>start</span></a><a href="#stop" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>stop</span></a></div></details></div></details></div>
 <div class="site-menu">
 <nav class="tsd-navigation"><a href="../index.html">stream-charts</a>
 <ul class="tsd-small-nested-navigation" id="tsd-nav-container">
