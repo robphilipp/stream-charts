@@ -202,6 +202,7 @@ export {
     type OrdinalDataSourceOptions,
     type WindowedOrdinalStats,
 } from "./datasources/ordinalDataSource"
+export {type PointDataSourceOptions} from "./datasources/PointDataSource"
 export {Continuous2DDataSource, type Continuous2DDataSourceOptions} from "./datasources/continuous2DDataSource"
 export {Ordinal2DDataSource, type Ordinal2DDataSourceOptions} from "./datasources/ordinal2DDataSource"
 export {OutlierDataSource, type OutlierDataSourceOptions} from "./datasources/outlierDataSource"
