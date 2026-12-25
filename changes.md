@@ -2,6 +2,9 @@
 
 ## version 2.2.0 (heatmap plots), unreleased
 
+**Fixed**
+1. On a continuous y-axis, the value that the `<Tracker>` hands to `onTrackerUpdate` was the one at a point below the mouse, by the height of the chart's bottom margin, so it differed from the value in the tracker's label. They're now the same.
+
 **New**
 1. Added the `<HeatmapPlot>`: binned values over time, a row per series and a cell per datum, colored by its value (`TimeSeriesDataSource`, an `<OrdinalAxis>` of the series names). A datum is a bin ending at its time, so rates, counts and means plot directly. The colors span a fixed `valueDomain`, or run from 0 to a percentile of the visible values (`autoScalePercentile`, default 0.99) that moves up at once and eases down. It reports the range they span (`onValueRangeChange`), draws the visible cells in one batch per color (`colorLevels`), and takes the time plots' cadence, zoom, pan and hover settings. A cell whose value isn't finite (e.g. `NaN`) is left empty.
 2. Added `<HeatmapTooltipContent>`: the hovered cell's row, time bin and value, and the row's mean, highest value, and a sparkline of its values.

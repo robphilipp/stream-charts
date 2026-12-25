@@ -313,6 +313,8 @@ function horizontalTrackerControlInstance(
 
         type AxisAndLabelInfo = {
             axis: TrackedAxis
+            value: number
+            category?: string
             text: string
             labelWidth: number
             labelHeight: number
@@ -331,7 +333,7 @@ function horizontalTrackerControlInstance(
                 const {value, category} = axisValueAt(axis, mouseY! - margin.top)
                 const text = category ?? trackerLabel(value)
                 const {width: labelWidth, height: labelHeight} = textDimensions(context2D, text)
-                return [axis.location, {axis, text, labelWidth, labelHeight}]
+                return [axis.location, {axis, value, category, text, labelWidth, labelHeight}]
             }))
 
         // place the labels so that they remain in the plot area
@@ -339,7 +341,7 @@ function horizontalTrackerControlInstance(
         const rightLabelWidth = (boundingBoxes.get(AxisLocation.Right)?.labelWidth || -space) + space
 
         const updateInfo: Array<[string, TrackerAxisInfo]> = Array.from(boundingBoxes.entries())
-            .map(([location, {axis, text, labelWidth, labelHeight}]) => {
+            .map(([location, {axis, value, category, text, labelWidth, labelHeight}]) => {
                 if (labelStyle === TrackerLabelLocation.ByAxis) {
                     const labelX = location === AxisLocation.Left ?
                         margin.left + space :
@@ -372,8 +374,6 @@ function horizontalTrackerControlInstance(
                     context2D.restore()
                 }
 
-                const position = mouseY! - margin.top + (isOrdinal(axis) ? 0 : margin.bottom)
-                const {value, category} = axisValueAt(axis, position)
                 const trackerInfo: TrackerAxisInfo = {
                     x: value,
                     axisLocation: axis.location,
