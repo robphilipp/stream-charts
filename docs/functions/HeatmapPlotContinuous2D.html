@@ -22,7 +22,7 @@ categories, see <a href="HeatmapPlotOrdinal2D.html" class="tsd-kind-function">He
 <p>The points are <a href="../interfaces/Continuous2DDatum.html" class="tsd-kind-interface">Continuous2DDatum</a>s, held by a <a href="../classes/Continuous2DDataSource.html" class="tsd-kind-class">Continuous2DDataSource</a>. A cell holds
 the points of the latest <code>timeBinSize</code>. The points of all the series that the chart's filter lets through (and
 that have the same axes) go into the same cells. A cell without points, or whose aggregate isn't finite,
-is hatched (see <code>emptyCellColor</code>).</p>
+is hatched, or filled in (see <code>missingData</code>).</p>
 <p>It needs a <a href="ContinuousAxis.html" class="tsd-kind-function">ContinuousAxis</a> for x and one for y, and must be a child of the <a href="Chart.html" class="tsd-kind-function">Chart</a>.
 Zooming and panning change both axes, within their domains; the cells keep their size, in the axes'
 units. Hovering a cell, while the data source is paused, outlines it and shows it in the tooltip (see
@@ -43,7 +43,7 @@ units. Hovering a cell, while the data source is paused, outlines it and shows i
 
 </div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/16b37d6780460baa620d6ad00919752ad2af2e48/packages/stream-charts/src/app/charts/plots/HeatmapPlotContinuous2D.tsx#L156">plots/HeatmapPlotContinuous2D.tsx:156</a></li></ul></aside></div></li></ul></section></div>
+<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/20b6f22a20ea907bc96970a0d405bac6bfcd8c91/packages/stream-charts/src/app/charts/plots/HeatmapPlotContinuous2D.tsx#L165">plots/HeatmapPlotContinuous2D.tsx:165</a></li></ul></aside></div></li></ul></section></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">
