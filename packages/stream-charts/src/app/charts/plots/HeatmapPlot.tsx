@@ -30,11 +30,13 @@ import {
     finiteValuesOf,
     HEATMAP_Z_INDEX,
     type HeatmapRow,
+    missingAreas,
     percentile,
     smoothedTop,
     snappedRow,
     visibleCells,
 } from "./plot-utils/heatmapCells";
+import {drawEmptyCells, EMPTY_CELL_COLOR} from "./plot-utils/emptyCells";
 
 // (one map, rather than a new one for each render, so that the plot isn't updated for each render)
 const NO_ASSIGNMENTS = new Map<string, AxesAssignment>()
@@ -80,6 +82,13 @@ export interface Props {
      * data scrolls.
      */
     autoScalePercentile?: number
+    /**
+     * The color of the diagonal lines (and the faint tint behind them) that mark the cells without a value
+     * (default: gray). The lines set missing data apart from low values, whatever the color scale. Use
+     * `'transparent'` to leave the cells empty. (The cells with a value are drawn over the lines, so they
+     * show through a translucent color.)
+     */
+    emptyCellColor?: string
     /** The number of distinct colors (default 64): cells are drawn in batches, one per color */
     colorLevels?: number
     /**
@@ -105,7 +114,7 @@ export interface Props {
  * whose categories are the series' names, and it must be a child of the {@link Chart}. It never
  * subscribes to the data itself (see {@link ScatterPlot}): its time axes follow the data source
  * through the same view driver as the other time plots. Each repaint draws the visible cells,
- * batched by color; a cell whose value isn't finite (e.g. `NaN`) is left empty. Hovering a cell, while
+ * batched by color; a cell whose value isn't finite (e.g. `NaN`) is hatched. Hovering a cell, while
  * the data source is paused, shows it in the tooltip (see {@link HeatmapTooltipContent}).
  *
  * @param props The properties of the heatmap
@@ -147,6 +156,7 @@ export function HeatmapPlot(props: Props): null {
         valueDomain,
         autoScalePercentile = 0.99,
         colorLevels: requestedColorLevels = 64,
+        emptyCellColor = EMPTY_CELL_COLOR,
         onValueRangeChange = noop,
         cellDuration,
     } = props
@@ -225,6 +235,8 @@ export function HeatmapPlot(props: Props): null {
                 context2D.save()
                 clipToArea(context, plotDimensions, {x: margin.left, y: margin.top})
                 context2D.translate(margin.left, margin.top)
+                // (the lines scroll along with the cells: they're anchored at time 0)
+                drawEmptyCells(context2D, missingAreas(rows), emptyCellColor, rows[0]?.xOf(0))
                 cellRectangles(rows, [bottom, top], colorLevels).forEach((rectangles, level) => {
                     if (rectangles.length === 0) return
                     context2D.fillStyle = colors[level]
@@ -249,7 +261,7 @@ export function HeatmapPlot(props: Props): null {
         [
             axisAssignments, chartId, plotDimensions, seriesFilter, seriesStyles, xAxesState, yAxesState,
             hoveredSeriesName, margin.left, margin.top, domainBottom, domainTop, autoScalePercentile, colors,
-            colorLevels, onValueRangeChange, cellDuration, running,
+            colorLevels, emptyCellColor, onValueRangeChange, cellDuration, running,
         ]
     )
 

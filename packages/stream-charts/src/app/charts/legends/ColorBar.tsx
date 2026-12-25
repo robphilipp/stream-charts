@@ -46,7 +46,7 @@ export interface Props {
      */
     colorLevels?: number
     /**
-     * When given (e.g. "no data"), adds a key, with this label, for the cells without a value, which the 2D
+     * When given (e.g. "no data"), adds a key, with this label, for the cells without a value, which the
      * heatmaps hatch
      */
     emptyLabel?: string

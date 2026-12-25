@@ -1,6 +1,7 @@
 import {quantile} from "d3";
 import type {Datum} from "../../series/timeSeries";
 import type {Series} from "./plot";
+import type {Area} from "./emptyCells";
 
 /*
     The heatmap's cell arithmetic (see `HeatmapPlot`), apart from React and the canvas.
@@ -163,6 +164,32 @@ export function cellRectangles(
         }
     }
     return rectangles
+}
+
+/**
+ * Lays out the cells whose value isn't finite (e.g. `NaN`, for a missing value). Neighboring ones in a row share
+ * a single area.
+ * @param rows The rows to draw
+ * @return The areas
+ */
+export function missingAreas(rows: Array<HeatmapRow>): Array<Area> {
+    const areas: Array<Area> = []
+    for (const {cells, xOf, y, height} of rows) {
+        let x0 = xOf(cells.start)
+        // where the current stretch of missing cells starts
+        let from: number | undefined
+        const endStretch = (): void => {
+            if (from !== undefined) areas.push([from, y, Math.max(1, x0 - from), height])
+            from = undefined
+        }
+        for (const datum of cells.data) {
+            if (Number.isFinite(datum.y)) endStretch()
+            else from ??= x0
+            x0 = xOf(datum.x)
+        }
+        endStretch()
+    }
+    return areas
 }
 
 /**

@@ -1,5 +1,5 @@
 /*
-    How the 2D heatmaps show cells without a value: as a faint tint with diagonal lines. Lines, because any
+    How the heatmaps show cells without a value: as a faint tint with diagonal lines. Lines, because any
     plain color could be mistaken for one of the color scale's (white, for example, for its lowest value).
  */
 
@@ -43,13 +43,20 @@ export function hatchLines(
  * @param context2D The canvas' context, with its origin at the plot's top-left corner
  * @param areas The areas
  * @param color The color of the tint and the lines
+ * @param [offset=0] Moves the lines to the right by this much (px), so that they can scroll along with the cells
  */
-export function drawEmptyCells(context2D: CanvasRenderingContext2D, areas: Array<Area>, color: string): void {
+export function drawEmptyCells(context2D: CanvasRenderingContext2D, areas: Array<Area>, color: string, offset: number = 0): void {
     if (areas.length === 0 || color === 'transparent') return
-    const left = Math.min(...areas.map(([x]) => x))
-    const top = Math.min(...areas.map(([, y]) => y))
-    const right = Math.max(...areas.map(([x, , width]) => x + width))
-    const bottom = Math.max(...areas.map(([, y, , height]) => y + height))
+    // (not `Math.min(...)`, which can't take the great number of areas that there can be)
+    let [left, top, right, bottom] = [Infinity, Infinity, -Infinity, -Infinity]
+    areas.forEach(([x, y, width, height]) => {
+        left = Math.min(left, x)
+        top = Math.min(top, y)
+        right = Math.max(right, x + width)
+        bottom = Math.max(bottom, y + height)
+    })
+    // (moving the lines by the distance between them changes nothing)
+    const shift = Number.isFinite(offset) ? offset % EMPTY_CELL_LINE_SPACING : 0
 
     context2D.save()
     context2D.beginPath()
@@ -62,9 +69,9 @@ export function drawEmptyCells(context2D: CanvasRenderingContext2D, areas: Array
     context2D.strokeStyle = color
     context2D.lineWidth = 1
     context2D.beginPath()
-    hatchLines([left, top, right - left, bottom - top], EMPTY_CELL_LINE_SPACING).forEach(([x1, y1, x2, y2]) => {
-        context2D.moveTo(x1, y1)
-        context2D.lineTo(x2, y2)
+    hatchLines([left - shift, top, right - left, bottom - top], EMPTY_CELL_LINE_SPACING).forEach(([x1, y1, x2, y2]) => {
+        context2D.moveTo(x1 + shift, y1)
+        context2D.lineTo(x2 + shift, y2)
     })
     context2D.stroke()
     context2D.restore()

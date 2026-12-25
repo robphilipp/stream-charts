@@ -59,7 +59,7 @@ So a bin should be a good deal shorter than the fastest thing you want to see. H
 
 #### things to know when you use your own data
 
-- **A missing bin isn't a gap.** A cell starts where the one before it ends, so if you leave a bin out, the next cell stretches back over it. To leave a hole, send the bin with `NaN` as its value.
+- **A missing bin isn't a gap.** A cell starts where the one before it ends, so if you leave a bin out, the next cell stretches back over it. To mark a bin as missing, send it with `NaN` as its value. The plot hatches it with gray lines, so that you can tell it from a low value, and the color bar's `emptyLabel` adds the key for that ("no data"). The plot's `emptyCellColor` sets the color of the lines (`'transparent'` turns them off).
 - **The automatic range starts at 0.** For values that can be negative, set the `valueDomain`, and pick a diverging color scale (one with a neutral color in the middle).
 - **The first cell of each row** has no previous one to tell where it starts, so the plot assumes it's as long as the second one. If you know better, set `cellDuration`.
 - **The color bar isn't part of the chart.** `<ColorBar>` is a plain element that you put wherever you like, outside the `<Chart>`. To have it follow the automatic range, use a `<LiveColorBar>`: hand the same `RangeStore` to it and to the plot (its `report` function goes to the plot's `onValueRangeChange`), and only the color bar re-renders when the range changes. To keep it from moving as the numbers change, give the bar a `format` with a fixed number of decimals and a width (a [d3 format specifier](https://d3js.org/d3-format), such as `"6.2f"`), and set its `fixedWidthFont`, as the example does.

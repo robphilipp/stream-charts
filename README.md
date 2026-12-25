@@ -764,9 +764,10 @@ Binned values over time: each series is a row, and each datum is a cell colored 
 | `autoScalePercentile` | `number` (0 to 1) | Without a `valueDomain`, the top of the colors is this percentile of the visible values (default 0.99), so a few very high cells don't wash out the rest. It moves up at once and eases down. |
 | `colorLevels` | `number` | The number of distinct colors (default 64); cells are drawn in one batch per color. |
 | `onValueRangeChange` | `(range: [min, max]) => void` | Called with the range the colors span whenever it changes, e.g. to draw a `<ColorBar>`. |
+| `emptyCellColor` | `string` | The color of the diagonal lines (on a faint tint) that mark the cells whose value is `NaN`, to set missing data apart from low values (default gray). `'transparent'` leaves them blank. |
 | `cellDuration` | `number` | The first cell's duration in each row, where the data can't tell it (default: the gap between the row's first two values). |
 
-A cell starts where the row's previous one ends, so a bin left out of the data isn't a gap: the next cell stretches back over it. To leave a hole, send the bin with a value of `NaN`. The `colorInterpolator` and `onValueRangeChange` should keep the same identity from one render to the next (e.g. a d3 function, or a `RangeStore`'s `report`).
+A cell starts where the row's previous one ends, so a bin left out of the data isn't a gap: the next cell stretches back over it. To mark a bin as missing, send it with a value of `NaN`: the plot hatches it. (The time before a row's first bin, and after its latest one, is blank.) The `colorInterpolator` and `onValueRangeChange` should keep the same identity from one render to the next (e.g. a d3 function, or a `RangeStore`'s `report`).
 
 It also takes the time plots' `withCadence`, `panEnabled`, `zoomEnabled`, `zoomKeyModifiersRequired`, `highlightAxesOnMouseOver`, `onZoomReset` and `axisAssignments`. Its tooltip content, `<HeatmapTooltipContent>`, shows the hovered cell's row, time bin and value, and the row's mean, highest value, and a sparkline of its values.
 
@@ -781,7 +782,7 @@ It also takes the time plots' `withCadence`, `panEnabled`, `zoomEnabled`, `zoomK
 | `formatter` | `(value: number) => string` | Formats the values, for what a `format` can't do. Used instead of the `format`. |
 | `fixedWidthFont` | `boolean` | Whether the values are in a fixed-width (monospace) font (default `false`). |
 | `colorLevels` | `number` | Shows the bar in this many steps, to match a plot with only a few `colorLevels` (default: a smooth bar). |
-| `emptyLabel`, `emptyCellColor` | `string` | `emptyLabel` (e.g. `"no data"`) adds a key for the cells without a value, which the 2D and XY heatmaps hatch. Give it the plot's `emptyCellColor` if you changed that. |
+| `emptyLabel`, `emptyCellColor` | `string` | `emptyLabel` (e.g. `"no data"`) adds a key for the cells without a value, which the heatmaps hatch. Give it the plot's `emptyCellColor` if you changed that. |
 | `width`, `height`, `color`, `fontSize`, `style` | | The bar's size (px; default 160 × 10), the labels' color and font size (px; default 11), and CSS for the whole element. |
 
 With an automatic scale, the numbers change all the time, and a bar whose numbers change width moves. To hold it still, use a `format` with a fixed number of decimals and a width, along with the `fixedWidthFont`: `"6.2f"` always takes six characters, with shorter values padded with spaces. Pick a width that fits the longest value you expect, its minus sign included.

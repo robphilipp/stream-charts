@@ -366,6 +366,7 @@ export function StreamingHeatmapOrdinal2DChart(props: Props): JSX.Element {
                             store={rangeStore}
                             format={COLOR_BAR_FORMAT}
                             fixedWidthFont={true}
+                            emptyLabel="no data"
                             colorLevels={colorLevels < DEFAULT_COLOR_LEVELS ? colorLevels : undefined}
                             color={theme.color as string}
                         /> :
@@ -374,6 +375,7 @@ export function StreamingHeatmapOrdinal2DChart(props: Props): JSX.Element {
                             range={FIXED_RANGE}
                             format={COLOR_BAR_FORMAT}
                             fixedWidthFont={true}
+                            emptyLabel="no data"
                             colorLevels={colorLevels < DEFAULT_COLOR_LEVELS ? colorLevels : undefined}
                             color={theme.color as string}
                         />

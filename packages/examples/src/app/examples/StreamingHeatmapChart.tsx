@@ -447,6 +447,7 @@ export function StreamingHeatmapChart(props: Props): JSX.Element {
                             label="Hz"
                             format={COLOR_BAR_FORMAT}
                             fixedWidthFont={true}
+                            emptyLabel="no data"
                             color={theme.color as string}
                         /> :
                         <ColorBar
@@ -455,6 +456,7 @@ export function StreamingHeatmapChart(props: Props): JSX.Element {
                             label="Hz"
                             format={COLOR_BAR_FORMAT}
                             fixedWidthFont={true}
+                            emptyLabel="no data"
                             color={theme.color as string}
                         />
                     }

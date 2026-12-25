@@ -8,6 +8,7 @@ import {
     finiteValuesOf,
     firstVisibleIndex,
     type HeatmapRow,
+    missingAreas,
     percentile,
     smoothedTop,
     snappedRow,
@@ -89,6 +90,14 @@ describe("heatmap cells' rectangles", () => {
     it("leaves a gap for a missing value, without stretching the next cell over it", () => {
         const rectangles = cellRectangles([rowOf([{x: 50, y: 0}, {x: 100, y: NaN}, {x: 150, y: 0}])], [0, 1], 1)
         expect(rectangles).toEqual([[0, 0, 100.5, 10, 200, 0, 100.5, 10]])
+    })
+
+    it("finds the areas of the missing values, but not before the first cell or after the last", () => {
+        const cells = [1, NaN, NaN, 2, NaN, 3].map((y, i) => ({x: 10 * (i + 1), y}))
+        const row = {cells: {data: cells, start: 0}, xOf: (time: number) => 2 * time, y: 5, height: 8}
+        expect(missingAreas([row])).toEqual([[20, 5, 40, 8], [80, 5, 20, 8]])
+        expect(missingAreas([{...row, cells: {data: [{x: 10, y: NaN}], start: 0}}])).toEqual([[0, 5, 20, 8]])
+        expect(missingAreas([{...row, cells: {data: cells.slice(0, 1), start: 0}}])).toEqual([])
     })
 
     it("draws cells narrower than a pixel one pixel wide", () => {
