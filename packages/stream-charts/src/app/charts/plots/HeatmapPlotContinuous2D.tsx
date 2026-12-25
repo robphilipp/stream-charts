@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useEffectEvent, useMemo, useRef} from "react";
-import {interpolateMagma, rgb} from "d3";
+import {interpolateMagma} from "d3";
 import {type AxesAssignment, clipToArea} from "./plot-utils/plot";
 import {type ContinuousZoomState, useContinuousZoomPan} from "./hooks/useContinuousZoomPan";
 import {noop} from "../utils";
@@ -20,7 +20,6 @@ import {latestTimeViewDriverFor} from "../subscriptions/viewDrivers";
 import {useDataSource, useDataSourceRunning, useInitialData, useStreamingSettings} from "../hooks/useDataSource";
 import type {Continuous2DChartData} from "../observables/continuous2d";
 import type {Continuous2DDatum, Continuous2DSeries} from "../series/continuous2DSeries";
-import type {Dimensions} from "../styling/margins";
 import {usePlotDimensions} from "../hooks/usePlotDimensions";
 import {automaticRange} from "./plot-utils/ordinalCells";
 import {
@@ -33,7 +32,8 @@ import {
     type PointGrid,
     pointGridOf,
 } from "./plot-utils/pointGrid";
-import {canInterpolate, type CellInterpolation, paintSurface, type PixelBins, pixelBinsFor} from "./plot-utils/smoothGrid";
+import {binPlaces, type CellInterpolation} from "./plot-utils/smoothGrid";
+import {drawSurfaces, pixelColorsOf, surfacesOf} from "./plot-utils/surfaces";
 import {HEATMAP_Z_INDEX} from "./plot-utils/heatmapCells";
 import {drawEmptyCells, EMPTY_CELL_COLOR} from "./plot-utils/emptyCells";
 
@@ -261,7 +261,15 @@ export function HeatmapPlotContinuous2D(props: Props): null {
             clipToArea(context, plotDimensions, {x: margin.left, y: margin.top})
             context2D.translate(margin.left, margin.top)
             drawEmptyCells(context2D, [[0, 0, plotDimensions.width, plotDimensions.height]], emptyCellColor)
-            const surfaces = interpolation === 'none' ? undefined : surfacesOf(grids, plotDimensions, interpolation)
+            const surfaces = interpolation === 'none' ? undefined : surfacesOf(
+                grids.map(({grid, xAxis, yAxis, binning}) => ({
+                    grid,
+                    xPlaces: binPlaces(xAxis.scale, binning.xBinSize),
+                    yPlaces: binPlaces(yAxis.scale, binning.yBinSize),
+                })),
+                plotDimensions,
+                interpolation
+            )
             if (surfaces === undefined) {
                 placedCellRectangles(placed, [bottom, top], colorLevels).forEach((rectangles, level) => {
                     if (rectangles.length === 0) return
@@ -553,76 +561,6 @@ function gridsFor(
             grid: pointGridOf(group.series.map(({data}) => data.toArray()), xBinSize, yBinSize, aggregation),
         }
     })
-}
-
-/**
- * A grid to draw as a smooth surface, with the bins of the plot's pixels
- */
-interface Surface {
-    grid: PointGrid
-    columns: PixelBins
-    rows: PixelBins
-}
-
-/**
- * Prepares the grids to be drawn as smooth surfaces
- * @return The surfaces, or `undefined` when the cells are smaller than a pixel, so that there's nothing to
- * interpolate
- */
-function surfacesOf(
-    grids: Array<DrawnGrid>,
-    {width, height}: Dimensions,
-    interpolation: Exclude<CellInterpolation, 'none'>
-): Array<Surface> | undefined {
-    const surfaces = grids.map(({grid, xAxis, yAxis, binning}) => ({
-        grid,
-        columns: pixelBinsFor(xAxis.scale, Math.ceil(width), binning.xBinSize, interpolation),
-        rows: pixelBinsFor(yAxis.scale, Math.ceil(height), binning.yBinSize, interpolation),
-    }))
-    return surfaces.every(({columns, rows}) => canInterpolate(columns) && canInterpolate(rows)) ? surfaces : undefined
-}
-
-/**
- * Draws smooth surfaces, on top of each other
- * @param context2D The chart's canvas context, with its origin at the plot's top-left corner
- * @param canvas The canvas to put the pixels together on (the chart's own one is scaled and clipped, which
- * writing pixels to it would ignore)
- * @param surfaces The surfaces
- * @param plotDimensions The plot's size
- * @param range The values at the bottom and top of the colors
- * @param pixelColors The colors, one for each level
- */
-function drawSurfaces(
-    context2D: CanvasRenderingContext2D,
-    canvas: HTMLCanvasElement,
-    surfaces: Array<Surface>,
-    plotDimensions: Dimensions,
-    range: [bottom: number, top: number],
-    pixelColors: Uint32Array
-): void {
-    const width = Math.ceil(plotDimensions.width)
-    const height = Math.ceil(plotDimensions.height)
-    const surfaceContext = canvas.getContext('2d')
-    if (surfaceContext === null || width <= 0 || height <= 0) return
-    if (canvas.width !== width) canvas.width = width
-    if (canvas.height !== height) canvas.height = height
-
-    const image = surfaceContext.createImageData(width, height)
-    const pixels = new Uint32Array(image.data.buffer)
-    surfaces.forEach(({grid, columns, rows}) => paintSurface(grid, columns, rows, range, pixelColors, pixels))
-    surfaceContext.putImageData(image, 0, 0)
-    context2D.drawImage(canvas, 0, 0)
-}
-
-/**
- * The colors as the pixels of an image (whose bytes are red, green, blue, and opacity)
- */
-function pixelColorsOf(colors: Array<string>): Uint32Array {
-    const bytes = new Uint8ClampedArray(colors.flatMap(color => {
-        const {r, g, b, opacity} = rgb(color)
-        return [r, g, b, 255 * opacity]
-    }))
-    return new Uint32Array(bytes.buffer)
 }
 
 /**

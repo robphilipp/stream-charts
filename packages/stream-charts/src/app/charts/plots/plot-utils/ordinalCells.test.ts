@@ -1,6 +1,6 @@
 import {scaleBand} from "d3";
 import {ordinalDatumOf} from "../../series/ordinalSeries";
-import {automaticRange, type Band, bandAt, ordinalCellRectangles, visibleBands, visibleValuesOf} from "./ordinalCells";
+import {automaticRange, cellsByIndex, type Band, bandAt, ordinalCellRectangles, visibleBands, visibleValuesOf} from "./ordinalCells";
 
 const band = (category: string, start: number, size: number): Band => ({category, start, size})
 const columnsOf = (...bands: Array<Band>) => new Map(bands.map(b => [b.category, b]))
@@ -72,5 +72,18 @@ describe('the cells of a heatmap with two category axes', () => {
             expect(automaticRange(undefined, [], 0.99)).toEqual({range: [0, 1], settled: true})
             expect(automaticRange([-3, 3], [], 0.99)).toEqual({range: [-3, 3], settled: true})
         })
+    })
+})
+
+describe('cellsByIndex', () => {
+    it('finds the cells by the places of their categories on the axes', () => {
+        const cell = (ordinal: string, value: number) => ({time: 0, ordinal, value})
+        const cells = cellsByIndex(
+            [{category: 'r2', cells: [cell('c3', 5), cell('c1', 6), cell('other', 7)]}, {category: 'other', cells: [cell('c1', 8)]}],
+            ['c1', 'c2', 'c3'],
+            ['r1', 'r2']
+        )
+        expect(Array.from(cells.keys())).toEqual([1])
+        expect(cells.get(1)).toEqual(new Map([[2, cell('c3', 5)], [0, cell('c1', 6)]]))
     })
 })

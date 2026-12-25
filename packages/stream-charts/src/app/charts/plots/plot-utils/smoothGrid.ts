@@ -1,6 +1,5 @@
-import type {ScaleContinuousNumeric} from "d3";
+import type {ScaleBand, ScaleContinuousNumeric} from "d3";
 import {colorLevel} from "./heatmapCells";
-import type {PointGrid} from "./pointGrid";
 
 /*
     Draws a grid of cells as a smooth surface: each pixel's value is interpolated from the cells around it, and
@@ -18,6 +17,41 @@ import type {PointGrid} from "./pointGrid";
 export type CellInterpolation = 'none' | 'linear' | 'smooth'
 
 /**
+ * The values of the cells, by the index of their row, and then of their column. The columns' and rows' indexes
+ * are those of the {@link PixelBins}.
+ */
+export type CellValues = ReadonlyMap<number, ReadonlyMap<number, {readonly value: number}>>
+
+/**
+ * Finds a position's place on an axis, in cells: the first cell runs from 0 to 1, the second from 1 to 2, ...
+ */
+export type PlaceFinder = (position: number) => number
+
+/**
+ * The places on a numeric axis that's divided into bins
+ * @param scale The axis' scale
+ * @param binSize The size of the bins
+ * @return Finds the places
+ */
+export const binPlaces = (scale: ScaleContinuousNumeric<number, number>, binSize: number): PlaceFinder =>
+    position => scale.invert(position) / binSize
+
+/**
+ * The places on a category axis, whose cells are its categories
+ * @param scale The axis' scale
+ * @return Finds the places
+ */
+export function categoryPlaces(scale: ScaleBand<string>): PlaceFinder {
+    const [first, second] = scale.domain()
+    const start = scale(first) ?? 0
+    // (the center of the first category, and the distance to the next one, which the scale's `step` doesn't have
+    // the direction of)
+    const center = start + scale.bandwidth() / 2
+    const step = second === undefined ? scale.bandwidth() : (scale(second) ?? 0) - start
+    return position => (position - center) / step + 0.5
+}
+
+/**
  * For each pixel along an axis, the bin it's in, and how much the bin before it, the bin itself, and the bin
  * after it count (three weights for each pixel, which add up to 1)
  */
@@ -28,22 +62,20 @@ export interface PixelBins {
 
 /**
  * Finds the bins, and their weights, for the pixels along an axis
- * @param scale The axis' scale
+ * @param placeOf Finds a pixel's place on the axis
  * @param extent The number of pixels
- * @param binSize The size of the axis' bins
  * @param interpolation The kind of interpolation
  * @return The pixels' bins and weights
  */
 export function pixelBinsFor(
-    scale: ScaleContinuousNumeric<number, number>,
+    placeOf: PlaceFinder,
     extent: number,
-    binSize: number,
     interpolation: Exclude<CellInterpolation, 'none'>
 ): PixelBins {
     const bins: Array<number> = []
     const weights: Array<number> = []
     for (let pixel = 0; pixel < extent; pixel++) {
-        const place = scale.invert(pixel + 0.5) / binSize
+        const place = placeOf(pixel + 0.5)
         const bin = Math.floor(place)
         // the distance from the bin's center, in bins (-0.5 to 0.5)
         const offset = place - bin - 0.5
@@ -69,7 +101,7 @@ export const canInterpolate = ({bins}: PixelBins): boolean =>
 /**
  * Colors the pixels of a smooth surface. Cells without a value don't count for their neighbors, and the pixels
  * in them stay as they are, so missing data is still missing.
- * @param grid The grid
+ * @param grid The cells' values
  * @param columns The bins of the pixels along the x-axis
  * @param rows The bins of the pixels along the y-axis
  * @param range The values at the bottom and top of the colors
@@ -77,7 +109,7 @@ export const canInterpolate = ({bins}: PixelBins): boolean =>
  * @param pixels The pixels to color, row by row
  */
 export function paintSurface(
-    grid: PointGrid,
+    grid: CellValues,
     columns: PixelBins,
     rows: PixelBins,
     [bottom, top]: [bottom: number, top: number],

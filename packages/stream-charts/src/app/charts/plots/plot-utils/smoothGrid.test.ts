@@ -1,7 +1,7 @@
-import {scaleLinear} from "d3";
+import {scaleBand, scaleLinear} from "d3";
 import {continuous2DDatumOf} from "../../series/continuous2DSeries";
 import {pointGridOf} from "./pointGrid";
-import {canInterpolate, type CellInterpolation, paintSurface, pixelBinsFor} from "./smoothGrid";
+import {binPlaces, canInterpolate, categoryPlaces, type CellInterpolation, paintSurface, pixelBinsFor} from "./smoothGrid";
 
 // 5 columns of 10 pixels, and 1 row (or more) of 10 pixels
 const xScale = scaleLinear().domain([0, 5]).range([0, 50])
@@ -16,7 +16,7 @@ function surfaceOf(values: Array<Array<number>>, interpolation: Exclude<CellInte
     const pixels = new Uint32Array(50 * height)
     paintSurface(
         pointGridOf([points], 1, 1, 'mean'),
-        pixelBinsFor(xScale, 50, 1, interpolation), pixelBinsFor(yScale, height, 1, interpolation),
+        pixelBinsFor(binPlaces(xScale, 1), 50, interpolation), pixelBinsFor(binPlaces(yScale, 1), height, interpolation),
         [0, 1], colors, pixels
     )
     return (x, y) => pixels[y * 50 + x] === 0 ? undefined : pixels[y * 50 + x] / LEVELS
@@ -24,7 +24,7 @@ function surfaceOf(values: Array<Array<number>>, interpolation: Exclude<CellInte
 
 describe('pixelBinsFor', () => {
     it.each(['linear', 'smooth'] as const)('has weights that add up to 1 (%s)', interpolation => {
-        const {bins, weights} = pixelBinsFor(xScale, 50, 1, interpolation)
+        const {bins, weights} = pixelBinsFor(binPlaces(xScale, 1), 50, interpolation)
         expect(bins[0]).toBe(0)
         expect(bins[49]).toBe(4)
         bins.forEach((_, i) => {
@@ -35,8 +35,28 @@ describe('pixelBinsFor', () => {
     })
 
     it('tells whether the cells are large enough to interpolate between', () => {
-        expect(canInterpolate(pixelBinsFor(xScale, 50, 1, 'linear'))).toBe(true)
-        expect(canInterpolate(pixelBinsFor(xScale, 50, 0.01, 'linear'))).toBe(false)
+        expect(canInterpolate(pixelBinsFor(binPlaces(xScale, 1), 50, 'linear'))).toBe(true)
+        expect(canInterpolate(pixelBinsFor(binPlaces(xScale, 0.01), 50, 'linear'))).toBe(false)
+    })
+})
+
+describe('categoryPlaces', () => {
+    it('counts the categories from the start of the axis, also off the screen', () => {
+        // (zoomed and panned, so that the first category is off the screen)
+        const placeOf = categoryPlaces(scaleBand().domain(['a', 'b', 'c']).range([-10, 20]))
+        expect(placeOf(-10)).toBeCloseTo(0)
+        expect(placeOf(0)).toBeCloseTo(1)
+        expect(placeOf(15)).toBeCloseTo(2.5)
+    })
+
+    it('follows an axis that runs the other way', () => {
+        const placeOf = categoryPlaces(scaleBand().domain(['a', 'b', 'c']).range([30, 0]))
+        expect(placeOf(25)).toBeCloseTo(0.5)
+        expect(placeOf(5)).toBeCloseTo(2.5)
+    })
+
+    it('works for a single category', () => {
+        expect(categoryPlaces(scaleBand().domain(['a']).range([0, 10]))(5)).toBeCloseTo(0.5)
     })
 })
 

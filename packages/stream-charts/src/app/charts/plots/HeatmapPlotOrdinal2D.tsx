@@ -25,11 +25,14 @@ import {
     automaticRange,
     type Band,
     bandAt,
+    cellsByIndex,
     ordinalCellRectangles,
     type OrdinalRow,
     visibleBands,
     visibleValuesOf,
 } from "./plot-utils/ordinalCells";
+import {categoryPlaces, type CellInterpolation} from "./plot-utils/smoothGrid";
+import {drawSurfaces, pixelColorsOf, type PlacedGrid, surfacesOf} from "./plot-utils/surfaces";
 import {HEATMAP_Z_INDEX} from "./plot-utils/heatmapCells";
 import {type Area, drawEmptyCells, EMPTY_CELL_COLOR} from "./plot-utils/emptyCells";
 
@@ -87,7 +90,14 @@ export interface Props {
      * show through a translucent color.)
      */
     emptyCellColor?: string
-    /** The number of distinct colors (default 64): cells are drawn in batches, one per color */
+    /**
+     * Whether to fill in the values between the cells' centers, for a smooth surface rather than a grid of
+     * rectangles: `'none'` (the default), `'linear'`, or `'smooth'` (see {@link CellInterpolation}). With a
+     * small number of `colorLevels`, the surface has bands, like a filled contour plot. Hovering still shows the
+     * cells themselves, with their own values.
+     */
+    interpolation?: CellInterpolation
+    /** The number of distinct colors (default 64). A small number (e.g. 10) gives clearly separate bands. */
     colorLevels?: number
     /**
      * Called with the value range the colors span whenever it changes (e.g. to draw a color bar
@@ -149,6 +159,7 @@ export function HeatmapPlotOrdinal2D(props: Props): null {
         colorInterpolator = interpolateMagma,
         valueDomain,
         autoScalePercentile = 0.99,
+        interpolation = 'none',
         colorLevels: requestedColorLevels = 64,
         emptyCellColor = EMPTY_CELL_COLOR,
         onValueRangeChange = noop,
@@ -171,6 +182,10 @@ export function HeatmapPlotOrdinal2D(props: Props): null {
         () => Array.from({length: colorLevels}, (_, i) => colorInterpolator(colorLevels > 1 ? i / (colorLevels - 1) : 1)),
         [colorInterpolator, colorLevels]
     )
+
+    // the smooth surface's colors, as pixels, and the canvas its pixels are put together on
+    const pixelColors = useMemo(() => pixelColorsOf(colors), [colors])
+    const surfaceRef = useRef<HTMLCanvasElement | undefined>(undefined)
 
     const axesForSeries = useCallback(
         (seriesName: string) => axesFor(
@@ -243,21 +258,38 @@ export function HeatmapPlotOrdinal2D(props: Props): null {
             context2D.save()
             clipToArea(context, plotDimensions, {x: margin.left, y: margin.top})
             context2D.translate(margin.left, margin.top)
+            const surfaces = interpolation === 'none' ? undefined : surfacesOf(
+                gridsOf(initialData.filter(({name}) => name.match(seriesFilter)), axesForSeries),
+                plotDimensions,
+                interpolation
+            )
             // (the rows that are filtered out are hidden, rather than missing, so they stay blank)
+            // (the edges between two neighboring rows: where one starts, and the other ends)
+            const starts = new Set(rows.map(({band}) => band.start))
+            const edges = new Set(rows.map(({band}) => band.start + band.size).filter(edge => starts.has(edge)))
             drawEmptyCells(context2D, rows.flatMap(({band, columns}): Array<Area> => {
                 const bands = Array.from(columns.values())
                 if (bands.length === 0) return []
                 const start = Math.min(...bands.map(column => column.start))
                 const end = Math.max(...bands.map(column => column.start + column.size))
-                return [[start, band.start, end - start, band.size]]
+                // (a smooth surface is made of whole pixels, so its edges can be a fraction of a pixel inside
+                // the row's, and the lines would show there, next to a hidden row)
+                const above = surfaces === undefined || edges.has(band.start) ? 0 : 1
+                const below = surfaces === undefined || edges.has(band.start + band.size) ? 0 : 1
+                return [[start, band.start + above, end - start, band.size - above - below]]
             }), emptyCellColor)
-            ordinalCellRectangles(rows, [bottom, top], colorLevels).forEach((rectangles, level) => {
-                if (rectangles.length === 0) return
-                context2D.fillStyle = colors[level]
-                for (let i = 0; i < rectangles.length; i += 4) {
-                    context2D.fillRect(rectangles[i], rectangles[i + 1], rectangles[i + 2], rectangles[i + 3])
-                }
-            })
+            if (surfaces === undefined) {
+                ordinalCellRectangles(rows, [bottom, top], colorLevels).forEach((rectangles, level) => {
+                    if (rectangles.length === 0) return
+                    context2D.fillStyle = colors[level]
+                    for (let i = 0; i < rectangles.length; i += 4) {
+                        context2D.fillRect(rectangles[i], rectangles[i + 1], rectangles[i + 2], rectangles[i + 3])
+                    }
+                })
+            } else {
+                surfaceRef.current ??= document.createElement('canvas')
+                drawSurfaces(context2D, surfaceRef.current, surfaces, plotDimensions, [bottom, top], pixelColors)
+            }
             // the hovered cell, outlined in its series' highlight color
             const hovered = hoveredRef.current
             const hoveredRow = hovered === undefined ? undefined : rows.find(({band}) => band.category === hovered.y)
@@ -273,6 +305,7 @@ export function HeatmapPlotOrdinal2D(props: Props): null {
         [
             initialData, seriesFilter, seriesStyles, axesForSeries, plotDimensions, margin.left, margin.top,
             domainBottom, domainTop, autoScalePercentile, colors, colorLevels, emptyCellColor,
+            interpolation, pixelColors,
             onValueRangeChange, running,
         ]
     )
@@ -449,6 +482,35 @@ export function HeatmapPlotOrdinal2D(props: Props): null {
 interface DrawnRow extends OrdinalRow {
     xAxis: OrdinalStringAxis
     yAxis: OrdinalStringAxis
+}
+
+/**
+ * The cells of the series, to be drawn as smooth surfaces: a grid for each pair of axes
+ * @param series The series to show
+ * @param axesForSeries Finds a series' axes
+ * @return The grids
+ */
+function gridsOf(
+    series: Array<OrdinalSeries>,
+    axesForSeries: (seriesName: string) => [OrdinalStringAxis | undefined, OrdinalStringAxis | undefined]
+): Array<PlacedGrid> {
+    const groups: Array<{xAxis: OrdinalStringAxis, yAxis: OrdinalStringAxis, rows: Array<OrdinalSeries>}> = []
+    series.forEach(row => {
+        const [xAxis, yAxis] = axesForSeries(row.name)
+        if (xAxis === undefined || yAxis === undefined) return
+        const group = groups.find(other => other.xAxis === xAxis && other.yAxis === yAxis)
+        if (group === undefined) groups.push({xAxis, yAxis, rows: [row]})
+        else group.rows.push(row)
+    })
+    return groups.map(({xAxis, yAxis, rows}) => ({
+        grid: cellsByIndex(
+            rows.map(({name, data}) => ({category: name, cells: data.toArray()})),
+            xAxis.scale.domain(),
+            yAxis.scale.domain()
+        ),
+        xPlaces: categoryPlaces(xAxis.scale),
+        yPlaces: categoryPlaces(yAxis.scale),
+    }))
 }
 
 /**

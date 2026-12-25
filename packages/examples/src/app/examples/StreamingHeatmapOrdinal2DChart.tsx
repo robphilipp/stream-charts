@@ -39,13 +39,15 @@ import {ExpandableControlBar} from "../ui/ExpandableControlBar.tsx";
 import {CommonExecutionControls} from "./controls/CommonExecutionControls.tsx";
 import {CommonControls} from "./controls/CommonControls.tsx";
 import {ColorScaleControl} from "./controls/ColorScaleControl.tsx";
-import {COLOR_SCALES, defaultColorScaleFor} from "./options/colorScales.ts";
+import {COLOR_SCALES, DEFAULT_COLOR_LEVELS, defaultColorScaleFor} from "./options/colorScales.ts";
 import {FilterIcon, HighlightAxesIcon, LagIcon, TooltipIcon, TrackerIcon} from "../ui/Icons.tsx";
 import {SeriesFilter} from "./controls/SeriesFilter.tsx";
 import {LagDisplay} from "./controls/LagDisplay.tsx";
 import {Divider} from "../ui/Divider.tsx";
 import {BufferingControl} from "./controls/BufferingControl.tsx";
 import {DataUpdateRateControl} from "./controls/DataUpdateRateControl.tsx";
+import {CellInterpolationControl} from "./controls/CellInterpolationControl.tsx";
+import {NumberControl} from "./controls/NumberControl.tsx";
 import {COLUMNS, ROWS} from "./dataproviders/waveData.ts";
 import {useHeatmapOrdinal2DChartStore} from "./appstate/heatmapOrdinal2DChartStore.ts";
 
@@ -146,6 +148,10 @@ export function StreamingHeatmapOrdinal2DChart(props: Props): JSX.Element {
     const pickedColorScale = useHeatmapOrdinal2DChartStore(state => state.colorScale)
     const colorScale = pickedColorScale ?? defaultColorScaleFor(theme)
     const setColorScale = useHeatmapOrdinal2DChartStore(state => state.setColorScale)
+    const interpolation = useHeatmapOrdinal2DChartStore(state => state.interpolation)
+    const setInterpolation = useHeatmapOrdinal2DChartStore(state => state.setInterpolation)
+    const colorLevels = useHeatmapOrdinal2DChartStore(state => state.colorLevels)
+    const setColorLevels = useHeatmapOrdinal2DChartStore(state => state.setColorLevels)
     const colorInterpolator = COLOR_SCALES[colorScale][1]
 
     const autoScaleColors = useHeatmapOrdinal2DChartStore(state => state.autoScaleColors)
@@ -339,6 +345,8 @@ export function StreamingHeatmapOrdinal2DChart(props: Props): JSX.Element {
                                 onChange={() => setVisibility({...visibility, highlightAxes: !visibility.highlightAxes})}
                             />
                             <Divider theme={theme}/>
+                            <CellInterpolationControl theme={theme} interpolation={interpolation} setInterpolation={setInterpolation}/>
+                            <NumberControl theme={theme} label="Color Levels" value={colorLevels} onChange={setColorLevels} min={2} integer={true}/>
                             <ColorScaleControl
                                 theme={theme}
                                 colorScale={colorScale}
@@ -358,6 +366,7 @@ export function StreamingHeatmapOrdinal2DChart(props: Props): JSX.Element {
                             store={rangeStore}
                             format={COLOR_BAR_FORMAT}
                             fixedWidthFont={true}
+                            colorLevels={colorLevels < DEFAULT_COLOR_LEVELS ? colorLevels : undefined}
                             color={theme.color as string}
                         /> :
                         <ColorBar
@@ -365,6 +374,7 @@ export function StreamingHeatmapOrdinal2DChart(props: Props): JSX.Element {
                             range={FIXED_RANGE}
                             format={COLOR_BAR_FORMAT}
                             fixedWidthFont={true}
+                            colorLevels={colorLevels < DEFAULT_COLOR_LEVELS ? colorLevels : undefined}
                             color={theme.color as string}
                         />
                     }
@@ -423,6 +433,8 @@ export function StreamingHeatmapOrdinal2DChart(props: Props): JSX.Element {
                         <HeatmapOrdinal2DTooltipContent valueFormatter={formatHeight}/>
                     </Tooltip>
                     <HeatmapPlotOrdinal2D
+                        interpolation={interpolation}
+                        colorLevels={colorLevels}
                         colorInterpolator={colorInterpolator}
                         valueDomain={autoScaleColors ? undefined : FIXED_RANGE}
                         onValueRangeChange={rangeStore.report}

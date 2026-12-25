@@ -39,13 +39,15 @@ describe('the state of the heatmap example with two category axes', () => {
     it('goes back to the initial settings, stopped, and without data, when reset', () => {
         store().setColorScale('viridis')
         store().setAutoScaleColors(true)
+        store().setInterpolation('smooth')
+        store().setColorLevels(8)
         store().setZoomState({k: 2, ranges: {x: [-0.5, 1.5]}})
         store().setVisibility({...store().visibility, tooltip: true})
         store().setRunning(true)
         store().reset()
 
         expect(store()).toMatchObject({
-            colorScale: undefined, autoScaleColors: false, zoomState: undefined, dataUpdatePeriod: 25, running: false, visibility: {tooltip: false}
+            colorScale: undefined, interpolation: 'none', colorLevels: 64, autoScaleColors: false, zoomState: undefined, dataUpdatePeriod: 25, running: false, visibility: {tooltip: false}
         })
         expect(store().dataSource.seriesList()).toEqual([])
     })

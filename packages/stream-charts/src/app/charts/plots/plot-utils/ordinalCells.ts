@@ -78,6 +78,35 @@ export function visibleValuesOf(rows: Array<Pick<OrdinalRow, 'columns' | 'cells'
 }
 
 /**
+ * The rows' values, by the index of their y-category, and then of their x-category. It holds the cells that
+ * are off the screen, too, because those next to the plot's edges count for the ones on the edges.
+ * @param rows The rows: each with its y-category, and its cells
+ * @param xCategories The categories of the x-axis
+ * @param yCategories The categories of the y-axis
+ * @return The cells
+ */
+export function cellsByIndex(
+    rows: Array<{category: string, cells: Array<OrdinalDatum>}>,
+    xCategories: Array<string>,
+    yCategories: Array<string>
+): Map<number, Map<number, OrdinalDatum>> {
+    const columnIndexes = new Map(xCategories.map((category, i) => [category, i]))
+    const rowIndexes = new Map(yCategories.map((category, i) => [category, i]))
+    const indexed = new Map<number, Map<number, OrdinalDatum>>()
+    rows.forEach(({category, cells}) => {
+        const row = rowIndexes.get(category)
+        if (row === undefined) return
+        const columns = new Map<number, OrdinalDatum>()
+        cells.forEach(cell => {
+            const column = columnIndexes.get(cell.ordinal)
+            if (column !== undefined) columns.set(column, cell)
+        })
+        indexed.set(row, columns)
+    })
+    return indexed
+}
+
+/**
  * Lays out the visible cells' rectangles, grouped by color, so that the fill style is set only once
  * for each color. Cells whose value isn't finite (e.g. `NaN`, for a missing value) are left out.
  * @param rows The visible rows

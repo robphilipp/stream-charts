@@ -815,6 +815,7 @@ A heatmap with categories on both axes: each cell is colored by the latest value
 | `valueDomain` | `[min, max]` | The values at the bottom and top of the colors; values outside take the end colors. Without it, the range follows the visible values. |
 | `autoScalePercentile` | `number` (0 to 1) | Without a `valueDomain`, the colors run from 0 to this percentile of the visible values (default 0.99). When there are negative values, the bottom is the opposite percentile instead of 0. |
 | `emptyCellColor` | `string` | The color of the diagonal lines (on a faint tint) that mark the cells without a value, to set them apart from low values (default gray). `'transparent'` leaves them blank. |
+| `interpolation` | `'none'`, `'linear'`, or `'smooth'` | Fills in the values between the cells' centers, for a smooth surface rather than rectangles (default `'none'`). `'linear'` keeps each cell's value at its center. `'smooth'` has no kinks, and evens out noise a little. With few `colorLevels` (e.g. 10), the surface has bands, like a filled contour plot. It suits categories whose order means something, such as places in a row. |
 | `zoomState` | `OrdinalZoomState` | The zoom and pan to start from, so that they survive the chart being unmounted. Only read when the plot mounts. |
 | `onZoomStateChange` | `(zoomState: OrdinalZoomState) => void` | Called with the zoom and pan whenever the user changes them. |
 
@@ -851,8 +852,7 @@ A heatmap of points on a surface, with numbers on both axes: the plot divides th
 |---|---|---|
 | `xBinSize`, `yBinSize` | `number` | **Required.** The width and height of the cells, in the units of the axes. The cells' edges are at the multiples of the bin size. |
 | `aggregation` | `Aggregation` | **Required.** How the points in a cell are turned into its value: `'count'`, `'sum'`, `'mean'`, `'median'`, `'min'`, `'max'`, `'variance'`, `'stdDev'` (both of the sample, so they take at least two points), or `'latest'`; or a function, `(points: ReadonlyArray<Continuous2DDatum>) => number`. |
-| `interpolation` | `'none'`, `'linear'`, or `'smooth'` | Fills in the values between the cells' centers, for a smooth surface rather than rectangles (default `'none'`). `'linear'` keeps each cell's value at its center. `'smooth'` has no kinks, and evens out noise a little. With few `colorLevels` (e.g. 10), the surface has bands, like a filled contour plot. |
-| `colorInterpolator`, `colorLevels`, `valueDomain`, `autoScalePercentile`, `emptyCellColor`, `onValueRangeChange` | | As for the [2D heatmap](#heatmap-plot-ordinal-2d). |
+| `interpolation`, `colorInterpolator`, `colorLevels`, `valueDomain`, `autoScalePercentile`, `emptyCellColor`, `onValueRangeChange` | | As for the [2D heatmap](#heatmap-plot-ordinal-2d). |
 | `zoomState` | `ContinuousZoomState` | The zoom and pan to start from, so that they survive the chart being unmounted. Only read when the plot mounts. |
 | `onZoomStateChange` | `(zoomState: ContinuousZoomState) => void` | Called with the zoom and pan whenever the user changes them. |
 

@@ -38,7 +38,7 @@ import {ExpandableControlBar} from "../ui/ExpandableControlBar.tsx";
 import {CommonExecutionControls} from "./controls/CommonExecutionControls.tsx";
 import {CommonControls} from "./controls/CommonControls.tsx";
 import {ColorScaleControl} from "./controls/ColorScaleControl.tsx";
-import {COLOR_SCALES, defaultColorScaleFor} from "./options/colorScales.ts";
+import {COLOR_SCALES, DEFAULT_COLOR_LEVELS, defaultColorScaleFor} from "./options/colorScales.ts";
 import {FilterIcon, HighlightAxesIcon, LagIcon, TooltipIcon, TrackerIcon} from "../ui/Icons.tsx";
 import {SeriesFilter} from "./controls/SeriesFilter.tsx";
 import {LagDisplay} from "./controls/LagDisplay.tsx";
@@ -52,7 +52,7 @@ import {CellInterpolationControl} from "./controls/CellInterpolationControl.tsx"
 import {ChartControlsHeader} from "./controls/ChartControlHeader.tsx";
 import {ChartControls} from "./controls/ChartControls.tsx";
 import {NumberControl} from "./controls/NumberControl.tsx";
-import {DEFAULT_COLOR_LEVELS, useHeatmapContinuous2DChartStore} from "./appstate/heatmapContinuous2DChartStore.ts";
+import {useHeatmapContinuous2DChartStore} from "./appstate/heatmapContinuous2DChartStore.ts";
 
 /**
  * The properties of the example of a heatmap with two numeric axes

@@ -2,13 +2,14 @@ import type {UseBoundStore} from "zustand";
 import {create, type StoreApi} from 'zustand';
 import {
     Ordinal2DDataSource,
+    type CellInterpolation,
     type DataGenerator,
     type Ordinal2DChartData,
     type OrdinalSeries,
     type OrdinalZoomState,
 } from "stream-charts";
 import {COLUMNS, waveDataObservable} from "../dataproviders/waveData.ts";
-import type {ColorScaleName} from "../options/colorScales.ts";
+import {type ColorScaleName, DEFAULT_COLOR_LEVELS} from "../options/colorScales.ts";
 import {createInitialVisibility} from "../options/visibility.ts";
 import {devtools} from "zustand/middleware";
 import {type DataSourceSlice, dataSourceSlice} from "./stateslices/dataSourceStateSlice.ts";
@@ -60,6 +61,9 @@ type HeatmapOrdinal2DChartState = {
     colorScale: ColorScaleName | undefined
     // whether the range of the colors follows the data, or is fixed
     autoScaleColors: boolean
+    // how the values between the cells' centers are filled in, and the number of colors
+    interpolation: CellInterpolation
+    colorLevels: number
     // the plot's zoom and pan (undefined when never zoomed or panned), handed back to the plot when it
     // remounts so that navigating away and back doesn't reset the zoom
     zoomState: OrdinalZoomState | undefined
@@ -71,6 +75,8 @@ const initialState: HeatmapOrdinal2DChartState = {
     dataUpdatePeriod: DEFAULT_DATA_UPDATE_PERIOD,
     colorScale: undefined,
     autoScaleColors: false,
+    interpolation: 'none',
+    colorLevels: DEFAULT_COLOR_LEVELS,
     zoomState: undefined,
 }
 
@@ -80,6 +86,8 @@ type HeatmapOrdinal2DChartActions = {
     setDataUpdatePeriod: (dataUpdatePeriod: number) => void
     setColorScale: (colorScale: ColorScaleName) => void
     setAutoScaleColors: (autoScaleColors: boolean) => void
+    setInterpolation: (interpolation: CellInterpolation) => void
+    setColorLevels: (colorLevels: number) => void
     setZoomState: (zoomState: OrdinalZoomState) => void
     reset: () => void
 }
@@ -119,6 +127,10 @@ export const useHeatmapOrdinal2DChartStore: UseBoundStore<StoreApi<HeatmapOrdina
         setColorScale: (colorScale: ColorScaleName) => set({colorScale}),
 
         setAutoScaleColors: (autoScaleColors: boolean) => set({autoScaleColors}),
+
+        setInterpolation: (interpolation: CellInterpolation) => set({interpolation}),
+
+        setColorLevels: (colorLevels: number) => set({colorLevels}),
 
         setZoomState: (zoomState: OrdinalZoomState) => set({zoomState}),
 

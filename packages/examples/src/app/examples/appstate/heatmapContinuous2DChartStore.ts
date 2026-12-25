@@ -10,7 +10,7 @@ import {
     type ContinuousZoomState,
 } from "stream-charts";
 import {DEFAULT_KEEP_MS, pointDataObservable} from "../dataproviders/wavePointData.ts";
-import type {ColorScaleName} from "../options/colorScales.ts";
+import {type ColorScaleName, DEFAULT_COLOR_LEVELS} from "../options/colorScales.ts";
 import {createInitialVisibility} from "../options/visibility.ts";
 import {devtools} from "zustand/middleware";
 import {type DataSourceSlice, dataSourceSlice} from "./stateslices/dataSourceStateSlice.ts";
@@ -25,7 +25,6 @@ import {
  */
 const DEFAULT_DATA_UPDATE_PERIOD = 25
 const DEFAULT_CELL_SIZE = 0.25
-export const DEFAULT_COLOR_LEVELS = 64
 
 /**
  * Creates the generator of the sensors' points for the specified update period. The data source calls it with
