@@ -1,7 +1,7 @@
 import {FastShiftArray} from "fast-shift-array";
 import type {Datum} from "../../series/timeSeries";
 import type {Aggregation} from "./aggregation";
-import {type BinnedRow, binnedRowOf, dropCellsBefore, firstIndexFrom, pointsInBin, visibleRowOf} from "./timeCells";
+import {type BinnedRow, binnedRowOf, dropCellsBefore, firstIndexFrom, interpolatedRowsOf, pointsInBin, visibleRowOf} from "./timeCells";
 
 const at = (x: number, y = 1): Datum => ({x, y})
 const dataOf = (...points: Array<Datum>): FastShiftArray<Datum> => FastShiftArray.fromArray(points)
@@ -115,5 +115,37 @@ describe('the visible part of a row', () => {
     it('copes with bins that are far smaller than the interval', () => {
         const row = binnedRowOf(undefined, dataOf(at(1), at(1000)), 1e-6, 'count')
         expect(visibleRowOf(row, [0, 1e6], [1, 1000]).cells).toHaveLength(2)
+    })
+})
+
+describe('filling in the gaps between rows', () => {
+    // (one point for each bin of 10, from 0; NaN for none)
+    const placed = (index: number, values: Array<number>, interval: [number, number], held: [number, number]) => {
+        const binned = binnedRowOf(undefined, dataOf(...values.flatMap((y, i) => Number.isNaN(y) ? [] : [at(10 * i + 5, y)])), 10, 'mean')
+        return {index, binned, visible: visibleRowOf(binned, interval, held)}
+    }
+    const fill = (interval: [number, number], ...rows: Array<Array<number>>) => {
+        const held: [number, number] = [5, 10 * rows[0].length - 5]
+        return interpolatedRowsOf(rows.map((values, i) => placed(i, values, interval, held)), rows.length, interval, held)
+    }
+    const interpolated = ({cells}: {cells: Array<{start: number, value: number, interpolated?: boolean}>}) =>
+        cells.filter(cell => cell.interpolated).map(({start, value}) => [start, value])
+
+    it('uses the cells before and after, and those of the rows above and below', () => {
+        const [, row] = fill([0, 100], [2, 2, 2, 2], [4, NaN, 8, 8], [6, 6, 6, 6])
+        expect(interpolated(row)).toEqual([[10, 5]])
+        expect(row.missing).toEqual([])
+        expect(row.cells).toHaveLength(4)
+    })
+
+    it('leaves what isn\'t between cells with data, or is next to the bin that is still filling up', () => {
+        const [row] = fill([0, 100], [NaN, 1, NaN, 3, NaN, 9])
+        expect(interpolated(row)).toEqual([[20, 2]])
+        expect(row.missing).toEqual([[0, 10], [40, 50]])
+    })
+
+    it('counts the cells just outside of the view', () => {
+        const [row] = fill([12, 18], [2, NaN, 4, 4])
+        expect(interpolated(row)).toEqual([[10, 3]])
     })
 })

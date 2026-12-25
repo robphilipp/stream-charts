@@ -5,6 +5,7 @@ import {
     type AggregationName,
     type CellInterpolation,
     type DataGenerator,
+    type MissingDataPolicy,
     type Continuous2DChartData,
     type Continuous2DSeries,
     type ContinuousZoomState,
@@ -76,6 +77,8 @@ type HeatmapContinuous2DChartState = {
     yBinSize: number
     // how a cell's points are turned into its value
     aggregation: AggregationName
+    // what the plot does about cells without data
+    missingData: MissingDataPolicy
     // how the values between the cells' centers are filled in, and the number of colors
     interpolation: CellInterpolation
     colorLevels: number
@@ -97,6 +100,7 @@ const initialState: HeatmapContinuous2DChartState = {
     xBinSize: DEFAULT_CELL_SIZE,
     yBinSize: DEFAULT_CELL_SIZE,
     aggregation: 'mean',
+    missingData: 'hatch',
     interpolation: 'none',
     colorLevels: DEFAULT_COLOR_LEVELS,
     colorScale: undefined,
@@ -113,6 +117,7 @@ type HeatmapContinuous2DChartActions = {
     setXBinSize: (xBinSize: number) => void
     setYBinSize: (yBinSize: number) => void
     setAggregation: (aggregation: AggregationName) => void
+    setMissingData: (missingData: MissingDataPolicy) => void
     setInterpolation: (interpolation: CellInterpolation) => void
     setColorLevels: (colorLevels: number) => void
     setColorScale: (colorScale: ColorScaleName) => void
@@ -169,6 +174,8 @@ export const useHeatmapContinuous2DChartStore: UseBoundStore<StoreApi<HeatmapCon
         setYBinSize: (yBinSize: number) => set({yBinSize}),
 
         setAggregation: (aggregation: AggregationName) => set({aggregation}),
+
+        setMissingData: (missingData: MissingDataPolicy) => set({missingData}),
 
         setInterpolation: (interpolation: CellInterpolation) => set({interpolation}),
 

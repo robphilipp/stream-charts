@@ -44,6 +44,7 @@ describe('the heatmap example\'s state', () => {
     it('goes back to the initial settings, stopped, and without data, when reset', () => {
         store().setColorScale('viridis')
         store().setAutoScaleColors(true)
+        store().setMissingData('interpolate')
         store().setAggregation('max')
         store().setTimeBinSize(500)
         store().setNumberOfSeries(100)
@@ -52,7 +53,7 @@ describe('the heatmap example\'s state', () => {
         store().reset()
 
         expect(store()).toMatchObject({
-            colorScale: undefined, autoScaleColors: false, numberOfSeries: 32, dataUpdatePeriod: 25, timeBinSize: 25, aggregation: 'mean', running: false, visibility: {tooltip: false}
+            colorScale: undefined, autoScaleColors: false, numberOfSeries: 32, dataUpdatePeriod: 25, timeBinSize: 25, aggregation: 'mean', missingData: 'hatch', running: false, visibility: {tooltip: false}
         })
         expect(store().dataSource.seriesList()).toEqual([])
     })

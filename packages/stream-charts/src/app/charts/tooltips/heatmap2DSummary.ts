@@ -1,4 +1,5 @@
 import {type Sparkline, sparklineFor} from "./tooltipUtils";
+import {formatNumber} from "../utils";
 
 /*
     What the tooltips of the 2D heatmaps have in common: the hovered cell's place and value, how its row
@@ -31,14 +32,14 @@ export interface CellSummary {
  * @param value The cell's value
  * @param row The row's values, in the order of the x-axis, each with its place on it
  * @param column The column's values
- * @param place The cell's place on the x-axis
+ * @param place The cell's place on the x-axis (`undefined` when it isn't one of the row's values)
  * @return The summary
  */
 export function cellSummaryOf(
     value: number,
     row: Array<{place: number, value: number}>,
     column: Array<number>,
-    place: number
+    place: number | undefined
 ): CellSummary {
     return {
         value,
@@ -73,3 +74,11 @@ function summaryOf(data: Array<number>): Summary | undefined {
         max: values.reduce((max, value) => Math.max(max, value), -Infinity)
     }
 }
+
+/**
+ * What a tooltip says about where a cell's value is from
+ * @param cell The cell
+ * @return The number of its points, or that the value is interpolated
+ */
+export const sourceOf = ({count, interpolated}: {count: number, interpolated?: boolean}): string =>
+    interpolated ? 'no data (interpolated)' : `${formatNumber(count, ",")} ${count === 1 ? 'point' : 'points'}`

@@ -38,6 +38,7 @@ The zoom is still there when you switch to another tab and come back. **Reset** 
 - **x Bin Size** and **y Bin Size** (in meters) – The size of the cells. They work while the chart is running, too. Large cells hold more points, so their values are less noisy, but they show less detail. *Wired to:* the plot's `xBinSize` and `yBinSize` properties.
 - **Time Bin (ms)** – Which points count: those of the latest 750 ms, to start with. The bin moves along as new points arrive. Shorter, and the waves are sharper, but there are fewer points in each cell. Longer, and the waves smear out as they move. *Wired to:* the plot's `timeBinSize` property.
 - **Aggregation** – How the points in a cell are turned into its value. *Wired to:* the plot's `aggregation` property.
+- **Missing Data** – What to do about the cells without data: "Hatched" marks them with gray lines, and "Interpolated" fills them in from the cells around them (see the heatmap's page). It's handy for small cells and short time bins, which leave many cells without a point. *Wired to:* the plot's `missingData` property.
 - **Interpolation** – Whether to fill in the values between the cells' centers, for a smooth surface rather than rectangles. See below. *Wired to:* the plot's `interpolation` property.
 - **Color Levels** – The number of different colors. *Wired to:* the plot's `colorLevels` property (and the color bar's).
 - **Colors** and **colors follow the data** – As for the other heatmaps. The fixed range (-1 to 1) only makes sense for an aggregation whose values are heights, so for the count, the sum, the variance, and the standard deviation, the colors always follow the data.
@@ -64,7 +65,7 @@ There are three kinds of `interpolation`:
 - `'linear'` – The value runs in a straight line from the center of one cell to the center of the next, so at its center, each cell has exactly its own value. It shows all of the data's noise.
 - `'smooth'` – The value follows a curve without kinks, which also evens out some of the difference between neighboring cells. That makes it the better one for noisy data, and for contours, but the highest peaks come out a little lower.
 
-It only changes how the cells are drawn. The tooltip still shows the cell under the mouse, with its own value. A cell without data isn't filled in from its neighbors: it stays hatched. And when the cells are smaller than a pixel, there's nothing to fill in, so they're drawn as they are.
+It only changes how the cells are drawn. The tooltip still shows the cell under the mouse, with its own value. A cell without data isn't filled in from its neighbors: it stays hatched, unless you set the **Missing Data** to "Interpolated". And when the cells are smaller than a pixel, there's nothing to fill in, so they're drawn as they are.
 
 For smoother contours, use larger cells, or a longer time bin.
 
@@ -102,7 +103,7 @@ Define the function outside your component (or wrap it in `useCallback`). The pl
 - **The data source keeps the points, not the cells.** So set its `dropDataAfter` to the time bin, or longer. If it's shorter, the plot misses points, and without it, the source keeps every point.
 - **The cells' edges are at the multiples of the bin size**, wherever the axis starts. With a bin size of 0.25, there's a cell from 0 to 0.25, and one from 0.25 to 0.5. A point on an edge is in the cell above it (or to its right).
 - **Missing isn't low.** Cells without a value are hatched, rather than left blank, because a blank cell looks just like one with a low value when the color scale starts at the color of the background. The plot's `emptyCellColor` sets the color of the lines (`'transparent'` turns them off), and the color bar's `emptyLabel` adds the key.
-- **Every new batch of points recalculates the grid.** The example, with some twenty thousand points in the time bin, runs at a full 60 frames per second. With a great many points or tiny cells, buffer the data for longer. The median and your own functions take the most work, because they need all of a cell's points at once.
+- **Every new batch of points recalculates the grid.** The example, with some twenty thousand points in the time bin, runs at a full 60 frames per second. With a great many points or tiny cells, buffer the data for longer. The median and your own functions take the most work, because they need all of a cell's points at once. Filling in missing cells takes time, too, so with more than 100,000 cells in view, they stay hatched.
 
 #### where the code lives
 

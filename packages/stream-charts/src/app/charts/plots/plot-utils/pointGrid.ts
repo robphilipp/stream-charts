@@ -2,6 +2,7 @@ import type {ScaleContinuousNumeric} from "d3";
 import type {Continuous2DDatum} from "../../series/continuous2DSeries";
 import {addTo, type Aggregation, aggregateOf, binIndexOf, newTally, type Tally} from "./aggregation";
 import {colorLevel} from "./heatmapCells";
+import {FILL_MARGIN, interpolatedValuesOf} from "./missingData";
 
 /*
     Puts points on a surface into the cells of a grid, and lays the cells out on the plot (see
@@ -20,8 +21,10 @@ export interface GridCell {
     readonly value: number
     /** The number of points in the cell */
     readonly count: number
-    /** The time of the cell's latest point */
+    /** The time of the cell's latest point (for an interpolated one, the end of the time bin) */
     readonly time: number
+    /** `true` when the value is interpolated from the cells around it, because the cell has no data */
+    readonly interpolated?: boolean
 }
 
 /**
@@ -74,6 +77,72 @@ export function pointGridOf(
             time: tally.time,
         }]))
     ]))
+}
+
+// with more cells than this in view, they aren't filled in (it would take too long)
+const MAX_FILLED_CELLS = 100_000
+
+/**
+ * Interpolates the missing values of a grid (see `interpolatedValuesOf`), for the part of it that's in view
+ * @param grid The grid
+ * @param xBinSize The width of the cells
+ * @param yBinSize The height of the cells
+ * @param view The visible part of the grid: the x- and y-coordinates of its edges (in any order)
+ * @param time The time for the cells that are filled in
+ * @return The grid, with the cells that have an interpolated value
+ */
+export function interpolatedGridOf(
+    grid: PointGrid,
+    xBinSize: number,
+    yBinSize: number,
+    view: {x: [number, number], y: [number, number]},
+    time: number
+): PointGrid {
+    const binsOf = ([a, b]: [number, number], binSize: number): [first: number, count: number] => {
+        const first = binIndexOf(Math.min(a, b), binSize)
+        return [first, binIndexOf(Math.max(a, b), binSize) - first + 1]
+    }
+    const [firstColumn, numColumns] = binsOf(view.x, xBinSize)
+    const [firstRow, numRows] = binsOf(view.y, yBinSize)
+    if (!(numColumns * numRows <= MAX_FILLED_CELLS)) return grid
+
+    const left = firstColumn - FILL_MARGIN
+    const top = firstRow - FILL_MARGIN
+    const columns = numColumns + 2 * FILL_MARGIN
+    const rows = numRows + 2 * FILL_MARGIN
+    const values = new Float64Array(columns * rows).fill(NaN)
+    grid.forEach((cells, row) => {
+        if (row < top || row >= top + rows) return
+        cells.forEach(({value}, column) => {
+            if (column >= left && column < left + columns) values[(row - top) * columns + column - left] = value
+        })
+    })
+    const interpolated = interpolatedValuesOf(values, columns)
+
+    const filled: PointGrid = new Map(grid)
+    for (let r = 0; r < rows; r++) {
+        const row = top + r
+        let cells: Map<number, GridCell> | undefined
+        for (let c = 0; c < columns; c++) {
+            const value = interpolated[r * columns + c]
+            if (!Number.isFinite(value)) continue
+            if (cells === undefined) {
+                cells = new Map(grid.get(row))
+                filled.set(row, cells)
+            }
+            const column = left + c
+            cells.set(column, {
+                x: [column * xBinSize, (column + 1) * xBinSize],
+                y: [row * yBinSize, (row + 1) * yBinSize],
+                value,
+                // (a cell can have points, but no value)
+                count: cells.get(column)?.count ?? 0,
+                time,
+                interpolated: true,
+            })
+        }
+    }
+    return filled
 }
 
 /**

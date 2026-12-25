@@ -1,7 +1,7 @@
 import {scaleLinear, scaleLog, variance} from "d3";
 import {continuous2DDatumOf, type Continuous2DDatum} from "../../series/continuous2DSeries";
 import {type Aggregation, binIndexOf} from "./aggregation";
-import {placedCellRectangles, placedCells, pointGridOf} from "./pointGrid";
+import {interpolatedGridOf, placedCellRectangles, placedCells, pointGridOf} from "./pointGrid";
 
 const point = continuous2DDatumOf
 
@@ -114,5 +114,23 @@ describe('placedCells', () => {
     it('groups the rectangles by color', () => {
         const cells = placedCells(pointGridOf([[point(0, 0, 0, 0), point(1, 0, 0, 1)]], 1, 1, 'sum'), xScale, yScale, 100, 50, 1)
         expect(placedCellRectangles(cells, [0, 1], 2)).toEqual([[0, 45, 10, 5], [10, 45, 10, 5]])
+    })
+})
+
+describe('interpolatedGridOf', () => {
+    const point = (x: number, y: number, value: number) => ({x, y, time: 0, value})
+    const grid = pointGridOf([[point(-0.5, 0.5, 2), point(2.5, 0.5, 8), point(0.5, 3.5, 1)]], 1, 1, 'mean')
+
+    it('fills in the cells between those with a value', () => {
+        const filled = interpolatedGridOf(grid, 1, 1, {x: [0, 3], y: [4, 0]}, 7)
+        expect(Array.from(filled.get(0)!.keys()).sort()).toEqual([-1, 0, 1, 2])
+        expect(filled.get(0)!.get(0)).toEqual({x: [0, 1], y: [0, 1], value: 4, count: 0, time: 7, interpolated: true})
+        expect(filled.get(0)!.get(1)!.value).toBeCloseTo(6)
+        expect(filled.get(3)).toBe(grid.get(3))
+        expect(grid.get(0)!.size).toBe(2)
+    })
+
+    it('leaves a grid with a huge number of cells in view alone', () => {
+        expect(interpolatedGridOf(grid, 1, 1, {x: [0, 1000], y: [0, 1000]}, 7)).toBe(grid)
     })
 })

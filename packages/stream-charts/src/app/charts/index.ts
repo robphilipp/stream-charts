@@ -67,6 +67,7 @@ export {HeatmapPlotContinuous2D, type Props as HeatmapPlotContinuous2DProps} fro
 export {type ContinuousZoomState} from "./plots/hooks/useContinuousZoomPan"
 export {type Aggregation, type AggregationFunction, type AggregationName} from "./plots/plot-utils/aggregation"
 export {type GridCell} from "./plots/plot-utils/pointGrid"
+export {type MissingDataPolicy} from "./plots/plot-utils/missingData"
 export {type TimeCell} from "./plots/plot-utils/timeCells"
 export {type OrdinalCell} from "./plots/plot-utils/ordinalBins"
 export {type CellInterpolation} from "./plots/plot-utils/smoothGrid"

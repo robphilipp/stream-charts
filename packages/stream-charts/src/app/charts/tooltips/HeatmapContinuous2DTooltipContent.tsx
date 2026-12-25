@@ -1,6 +1,6 @@
 import type {ReactElement} from "react";
 import type {TooltipStyle} from "./tooltipUtils";
-import {type CellSummary, cellSummaryOf} from "./heatmap2DSummary";
+import {type CellSummary, cellSummaryOf, sourceOf} from "./heatmap2DSummary";
 import {CellSummaryView} from "./CellSummaryView";
 import {TooltipContent} from "./TooltipContent";
 import {formatNumber, formatValue} from "../utils";
@@ -50,14 +50,14 @@ export function HeatmapContinuous2DTooltipContent(props: Props): ReactElement | 
                     cell.value,
                     row.map(({x, value}) => ({place: x[0], value})),
                     column.map(({value}) => value),
-                    cell.x[0]
+                    cell.interpolated ? undefined : cell.x[0]
                 ),
             }}
         >
             {({cell, summary}, tooltipStyle) =>
                 <CellSummaryView
                     title={`x: ${cell.x.map(xFormatter).join(' to ')}, y: ${cell.y.map(yFormatter).join(' to ')}`}
-                    note={`${formatNumber(cell.count, ",")} ${cell.count === 1 ? 'point' : 'points'}`}
+                    note={sourceOf(cell)}
                     content={summary}
                     valueFormatter={valueFormatter}
                     tooltipStyle={tooltipStyle}

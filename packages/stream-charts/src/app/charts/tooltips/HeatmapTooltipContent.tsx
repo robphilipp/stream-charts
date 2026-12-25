@@ -1,7 +1,8 @@
 import type {ReactElement} from "react";
 import {categoryTooltipY, type Sparkline, sparklineFor, type TooltipStyle} from "./tooltipUtils";
+import {sourceOf} from "./heatmap2DSummary";
 import {TooltipContent} from "./TooltipContent";
-import {formatNumber, formatTime, formatValue} from "../utils";
+import {formatTime, formatValue} from "../utils";
 import {useChart} from "../hooks/useChart";
 import type {OrdinalStringAxis, SeriesLineStyle} from "../axes/axes";
 import {usePlotDimensions} from "../hooks/usePlotDimensions";
@@ -36,7 +37,7 @@ interface Content {
     start: number
     end: number
     value: number
-    count: number
+    source: string
     mean: number | undefined
     max: number | undefined
     sparkline: Sparkline | undefined
@@ -80,7 +81,7 @@ export function HeatmapTooltipContent(props: Props): ReactElement | null {
                     {xFormatter(content.start)} – {xFormatter(content.end)}
                 </div>
                 <div style={{fontSize: tooltipStyle.fontSize}}>
-                    {formatNumber(content.count, ",")} {content.count === 1 ? 'point' : 'points'}
+                    {content.source}
                 </div>
                 {content.mean !== undefined && content.max !== undefined &&
                     <table style={{fontSize: tooltipStyle.fontSize, borderCollapse: 'collapse', border: 'none', marginTop: 6, width: 'auto'}}>
@@ -126,12 +127,12 @@ function captureContent(
         start: cell.start,
         end: cell.end,
         value: cell.value,
-        count: cell.count,
+        source: sourceOf(cell),
         mean: values.length > 0 ? values.reduce((sum, value) => sum + value, 0) / values.length : undefined,
         max: values.length > 0 ? values.reduce((max, value) => Math.max(max, value), -Infinity) : undefined,
         sparkline: sparklineFor(
             cells.map(({start, value}) => ({time: start, value})),
-            SPARKLINE_WIDTH, SPARKLINE_HEIGHT, 2, undefined, cell.start
+            SPARKLINE_WIDTH, SPARKLINE_HEIGHT, 2, undefined, cell.interpolated ? undefined : cell.start
         ),
         axis,
     }

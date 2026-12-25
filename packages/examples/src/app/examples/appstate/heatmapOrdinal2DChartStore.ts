@@ -5,6 +5,7 @@ import {
     type AggregationName,
     type CellInterpolation,
     type DataGenerator,
+    type MissingDataPolicy,
     type Ordinal2DChartData,
     type OrdinalSeries,
     type OrdinalZoomState,
@@ -72,6 +73,8 @@ type HeatmapOrdinal2DChartState = {
     timeBinSize: number
     // how a cell's readings are turned into its value
     aggregation: AggregationName
+    // what the plot does about cells without data
+    missingData: MissingDataPolicy
     // the color scale the user picked, or `undefined` for the one that suits the theme
     colorScale: ColorScaleName | undefined
     // whether the range of the colors follows the data, or is fixed
@@ -91,6 +94,7 @@ const initialState: HeatmapOrdinal2DChartState = {
     dropAfterMs: 10_000,
     timeBinSize: DEFAULT_TIME_BIN_SIZE,
     aggregation: 'mean',
+    missingData: 'hatch',
     colorScale: undefined,
     autoScaleColors: false,
     interpolation: 'none',
@@ -105,6 +109,7 @@ type HeatmapOrdinal2DChartActions = {
     setDropAfterMs: (dropAfterMs: number) => void
     setTimeBinSize: (timeBinSize: number) => void
     setAggregation: (aggregation: AggregationName) => void
+    setMissingData: (missingData: MissingDataPolicy) => void
     setColorScale: (colorScale: ColorScaleName) => void
     setAutoScaleColors: (autoScaleColors: boolean) => void
     setInterpolation: (interpolation: CellInterpolation) => void
@@ -157,6 +162,8 @@ export const useHeatmapOrdinal2DChartStore: UseBoundStore<StoreApi<HeatmapOrdina
         },
 
         setAggregation: (aggregation: AggregationName) => set({aggregation}),
+
+        setMissingData: (missingData: MissingDataPolicy) => set({missingData}),
 
         setColorScale: (colorScale: ColorScaleName) => set({colorScale}),
 

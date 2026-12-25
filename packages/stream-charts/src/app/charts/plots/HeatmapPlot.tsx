@@ -38,9 +38,11 @@ import {
     type BinnedRow,
     binnedRowOf,
     dropCellsBefore,
+    interpolatedRowsOf,
     pointsInBin,
     visibleRowOf,
 } from "./plot-utils/timeCells";
+import type {MissingDataPolicy} from "./plot-utils/missingData";
 import {drawEmptyCells, EMPTY_CELL_COLOR} from "./plot-utils/emptyCells";
 
 // (one map, rather than a new one for each render, so that the plot isn't updated for each render)
@@ -100,6 +102,13 @@ export interface Props {
      */
     autoScalePercentile?: number
     /**
+     * What to do about cells without data: `'hatch'` them (the default), or `'interpolate'` their value from the
+     * nearest cells with data in their row and in their column (see {@link MissingDataPolicy}). Cells that aren't
+     * between cells with data are hatched either way. So are all of them when there are more
+     * than a million cells in view.
+     */
+    missingData?: MissingDataPolicy
+    /**
      * The color of the diagonal lines (and the faint tint behind them) that mark the cells without a value
      * (default: gray). The lines set missing data apart from low values, whatever the color scale. Use
      * `'transparent'` to leave the cells empty. (The cells with a value are drawn over the lines, so they
@@ -123,7 +132,7 @@ export interface Props {
  *
  * A bin without points, or whose aggregate isn't finite, has no value, and is hatched (see `emptyCellColor`).
  * That goes for the bins between the first and the latest point of all the rows, so a row that has gone quiet
- * is hatched, too. The latest bin is drawn as it fills up, so its count or sum starts low.
+ * is hatched, too. (To fill in the gaps instead, see `missingData`.) The latest bin is drawn as it fills up, so its count or sum starts low.
  *
  * Like the {@link RasterPlot}, it plots against a continuous (time) x-axis and an ordinal y-axis
  * whose categories are the series' names, and it must be a child of the {@link Chart}. It never
@@ -173,6 +182,7 @@ export function HeatmapPlot(props: Props): null {
         valueDomain,
         autoScalePercentile = 0.99,
         colorLevels: requestedColorLevels = 64,
+        missingData = 'hatch',
         emptyCellColor = EMPTY_CELL_COLOR,
         onValueRangeChange = noop,
     } = props
@@ -252,12 +262,36 @@ export function HeatmapPlot(props: Props): null {
                     rows.push({
                         name: series.name,
                         xAxis,
+                        yAxis,
                         xOf: time => xAxis.scale(time),
                         ...snappedRow(y, yAxis.scale.bandwidth(), window.devicePixelRatio || 1),
                         binned,
                         visible: visibleRowOf(binned, [start, end], held),
                     })
                 })
+                // the gaps are filled in from all the rows with the same axes
+                if (missingData === 'interpolate') {
+                    const groups = new Map<OrdinalStringAxis, Map<ContinuousNumericAxis, Array<DrawnRow>>>()
+                    rows.forEach(row => {
+                        const byXAxis = groups.get(row.yAxis) ?? new Map<ContinuousNumericAxis, Array<DrawnRow>>()
+                        const group = byXAxis.get(row.xAxis) ?? []
+                        group.push(row)
+                        groups.set(row.yAxis, byXAxis.set(row.xAxis, group))
+                    })
+                    groups.forEach((byXAxis, yAxis) => byXAxis.forEach((group, xAxis) => {
+                        const held = heldByAxis.get(xAxis)
+                        if (held === undefined) return
+                        const categories = yAxis.scale.domain()
+                        const indexes = new Map(categories.map((category, i) => [category, i]))
+                        const [start, end] = xAxis.scale.domain()
+                        interpolatedRowsOf(
+                            group.map(({name, binned, visible}) => ({index: indexes.get(name) ?? 0, binned, visible})),
+                            categories.length, [start, end], held
+                        ).forEach((visible, i) => {
+                            group[i].visible = visible
+                        })
+                    }))
+                }
                 rowsRef.current = rows
 
                 // the colors' range: given, or 0 to a percentile of the visible values
@@ -311,7 +345,7 @@ export function HeatmapPlot(props: Props): null {
         [
             axisAssignments, chartId, plotDimensions, seriesFilter, seriesStyles, xAxesState, yAxesState,
             hoveredSeriesName, margin.left, margin.top, domainBottom, domainTop, autoScalePercentile, colors,
-            colorLevels, emptyCellColor, onValueRangeChange, timeBinSize, aggregation, validBinSize, running,
+            colorLevels, missingData, emptyCellColor, onValueRangeChange, timeBinSize, aggregation, validBinSize, running,
         ]
     )
 
@@ -417,6 +451,7 @@ export function HeatmapPlot(props: Props): null {
 interface DrawnRow extends HeatmapRow {
     name: string
     xAxis: ContinuousNumericAxis
+    yAxis: OrdinalStringAxis
     binned: BinnedRow
 }
 

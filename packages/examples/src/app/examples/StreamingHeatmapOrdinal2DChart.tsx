@@ -54,6 +54,7 @@ import {DropDataControl} from "./controls/DropDataControl.tsx";
 import {DROP_AFTER_10_SEC, dropDataOptionForMs} from "./options/dropDataAfter.ts";
 import {ChartControlsHeader} from "./controls/ChartControlHeader.tsx";
 import {ChartControls} from "./controls/ChartControls.tsx";
+import {MissingDataControl} from "./controls/MissingDataControl.tsx";
 import {TimeBinControl} from "./controls/TimeBinControl.tsx";
 import {COLUMNS, ROWS} from "./dataproviders/waveData.ts";
 import {useHeatmapOrdinal2DChartStore} from "./appstate/heatmapOrdinal2DChartStore.ts";
@@ -163,6 +164,8 @@ export function StreamingHeatmapOrdinal2DChart(props: Props): JSX.Element {
 
     const timeBinSize = useHeatmapOrdinal2DChartStore(state => state.timeBinSize)
     const setTimeBinSize = useHeatmapOrdinal2DChartStore(state => state.setTimeBinSize)
+    const missingData = useHeatmapOrdinal2DChartStore(state => state.missingData)
+    const setMissingData = useHeatmapOrdinal2DChartStore(state => state.setMissingData)
     const aggregation = useHeatmapOrdinal2DChartStore(state => state.aggregation)
     const setAggregation = useHeatmapOrdinal2DChartStore(state => state.setAggregation)
     const {likeThePoints, format: valueFormat} = AGGREGATIONS[aggregation]
@@ -378,6 +381,7 @@ export function StreamingHeatmapOrdinal2DChart(props: Props): JSX.Element {
                         <ChartControls type="controls">
                             <TimeBinControl theme={theme} timeBinSize={timeBinSize} setTimeBinSize={setTimeBinSize}/>
                             <AggregationControl theme={theme} aggregation={aggregation} setAggregation={setAggregation}/>
+                            <MissingDataControl theme={theme} missingData={missingData} setMissingData={setMissingData}/>
                             <CellInterpolationControl theme={theme} interpolation={interpolation} setInterpolation={setInterpolation}/>
                             <NumberControl theme={theme} label="Color Levels" value={colorLevels} onChange={setColorLevels} min={2} integer={true}/>
                             <ColorScaleControl
@@ -473,6 +477,7 @@ export function StreamingHeatmapOrdinal2DChart(props: Props): JSX.Element {
                         colorInterpolator={colorInterpolator}
                         timeBinSize={timeBinSize}
                         aggregation={aggregation}
+                        missingData={missingData}
                         valueDomain={followData ? undefined : FIXED_RANGE}
                         onValueRangeChange={rangeStore.report}
                         panEnabled={true}

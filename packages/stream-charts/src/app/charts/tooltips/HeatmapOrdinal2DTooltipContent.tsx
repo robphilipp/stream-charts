@@ -1,9 +1,9 @@
 import type {ReactElement} from "react";
 import type {TooltipStyle} from "./tooltipUtils";
-import {type CellSummary, cellSummaryOf} from "./heatmap2DSummary";
+import {type CellSummary, cellSummaryOf, sourceOf} from "./heatmap2DSummary";
 import {CellSummaryView} from "./CellSummaryView";
 import {TooltipContent} from "./TooltipContent";
-import {formatNumber, formatValue} from "../utils";
+import {formatValue} from "../utils";
 import type {OrdinalDatum} from "../series/ordinalSeries";
 import type {OrdinalCell} from "../plots/plot-utils/ordinalBins";
 
@@ -34,7 +34,7 @@ export interface Props {
 
 interface Content {
     x: string
-    count: number
+    source: string
     y: string
     summary: CellSummary
 }
@@ -52,10 +52,10 @@ export function HeatmapOrdinal2DTooltipContent(props: Props): ReactElement | nul
             style={style}
             capture={(seriesName, _time, {metadata}) => captureContent(seriesName, metadata)}
         >
-            {({x, y, count, summary}, tooltipStyle) =>
+            {({x, y, source, summary}, tooltipStyle) =>
                 <CellSummaryView
                     title={`${yFormatter(y)} × ${xFormatter(x)}`}
-                    note={`${formatNumber(count, ",")} ${count === 1 ? 'point' : 'points'}`}
+                    note={source}
                     content={summary}
                     valueFormatter={valueFormatter}
                     tooltipStyle={tooltipStyle}
@@ -75,12 +75,12 @@ function captureContent(
     return {
         x: cell.ordinal,
         y: seriesName,
-        count: cell.count,
+        source: sourceOf(cell),
         summary: cellSummaryOf(
             cell.value,
             row.map(({value}, index) => ({place: index, value})),
             column.map(({value}) => value),
-            row.findIndex(({ordinal}) => ordinal === cell.ordinal)
+            cell.interpolated ? undefined : row.findIndex(({ordinal}) => ordinal === cell.ordinal)
         ),
     }
 }

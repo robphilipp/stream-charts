@@ -4,6 +4,7 @@ import {
     TimeSeriesDataSource,
     type AggregationName,
     type DataGenerator,
+    type MissingDataPolicy,
     type TimeSeries,
     type TimeSeriesChartData,
 } from "stream-charts";
@@ -73,6 +74,8 @@ type HeatmapChartState = {
     timeBinSize: number
     // how a cell's readings are turned into its value
     aggregation: AggregationName
+    // what the plot does about cells without data
+    missingData: MissingDataPolicy
     // the color scale the user picked, or `undefined` for the one that suits the theme
     colorScale: ColorScaleName | undefined
     // whether the top of the colors follows the data, or is fixed
@@ -89,6 +92,7 @@ const initialState: HeatmapChartState = {
     dataUpdatePeriod: DEFAULT_DATA_UPDATE_PERIOD,
     timeBinSize: 25,
     aggregation: 'mean',
+    missingData: 'hatch',
     colorScale: undefined,
     autoScaleColors: false,
 }
@@ -103,6 +107,7 @@ type HeatmapChartActions = {
     setDataUpdatePeriod: (dataUpdatePeriod: number) => void
     setTimeBinSize: (timeBinSize: number) => void
     setAggregation: (aggregation: AggregationName) => void
+    setMissingData: (missingData: MissingDataPolicy) => void
     setColorScale: (colorScale: ColorScaleName) => void
     setAutoScaleColors: (autoScaleColors: boolean) => void
     reset: () => void
@@ -159,6 +164,8 @@ export const useHeatmapChartStore: UseBoundStore<StoreApi<HeatmapChartStore>> = 
         setTimeBinSize: (timeBinSize: number) => set({timeBinSize}),
 
         setAggregation: (aggregation: AggregationName) => set({aggregation}),
+
+        setMissingData: (missingData: MissingDataPolicy) => set({missingData}),
 
         // resets the settings, and replaces the data source with an empty one (which disposes of,
         // and so stops, the current one) -- the chart re-seeds it with its initial data

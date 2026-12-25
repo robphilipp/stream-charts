@@ -50,6 +50,7 @@ import {AGGREGATIONS} from "./options/aggregations.ts";
 import {AggregationControl} from "./controls/AggregationControl.tsx";
 import {DropDataControl} from "./controls/DropDataControl.tsx";
 import {DROP_AFTER_10_SEC, dropDataOptionForMs} from "./options/dropDataAfter.ts";
+import {MissingDataControl} from "./controls/MissingDataControl.tsx";
 import {TimeBinControl} from "./controls/TimeBinControl.tsx";
 import {CellInterpolationControl} from "./controls/CellInterpolationControl.tsx";
 import {ChartControlsHeader} from "./controls/ChartControlHeader.tsx";
@@ -140,6 +141,8 @@ export function StreamingHeatmapContinuous2DChart(props: Props): JSX.Element {
     const yBinSize = useHeatmapContinuous2DChartStore(state => state.yBinSize)
     const setYBinSize = useHeatmapContinuous2DChartStore(state => state.setYBinSize)
 
+    const missingData = useHeatmapContinuous2DChartStore(state => state.missingData)
+    const setMissingData = useHeatmapContinuous2DChartStore(state => state.setMissingData)
     const aggregation = useHeatmapContinuous2DChartStore(state => state.aggregation)
     const setAggregation = useHeatmapContinuous2DChartStore(state => state.setAggregation)
     const interpolation = useHeatmapContinuous2DChartStore(state => state.interpolation)
@@ -386,6 +389,7 @@ export function StreamingHeatmapContinuous2DChart(props: Props): JSX.Element {
                             <NumberControl theme={theme} label="y Bin Size (m)" value={yBinSize} onChange={setYBinSize} min={MIN_BIN_SIZE}/>
                             <TimeBinControl theme={theme} timeBinSize={timeBinSize} setTimeBinSize={setTimeBinSize}/>
                             <AggregationControl theme={theme} aggregation={aggregation} setAggregation={setAggregation}/>
+                            <MissingDataControl theme={theme} missingData={missingData} setMissingData={setMissingData}/>
                             <CellInterpolationControl theme={theme} interpolation={interpolation} setInterpolation={setInterpolation}/>
                             <NumberControl theme={theme} label="Color Levels" value={colorLevels} onChange={setColorLevels} min={2} integer={true}/>
                             <ColorScaleControl
@@ -483,6 +487,7 @@ export function StreamingHeatmapContinuous2DChart(props: Props): JSX.Element {
                         yBinSize={yBinSize}
                         timeBinSize={timeBinSize}
                         aggregation={aggregation}
+                        missingData={missingData}
                         interpolation={interpolation}
                         colorLevels={colorLevels}
                         colorInterpolator={colorInterpolator}

@@ -32,7 +32,9 @@ import {
     visibleValuesOf,
 } from "./plot-utils/ordinalCells";
 import type {Aggregation} from "./plot-utils/aggregation";
+import type {MissingDataPolicy} from "./plot-utils/missingData";
 import {
+    interpolatedOrdinalRowsOf,
     type OrdinalBinnedRow,
     ordinalBinnedRowOf,
     type OrdinalCell,
@@ -104,6 +106,12 @@ export interface Props {
      */
     autoScalePercentile?: number
     /**
+     * What to do about cells without data: `'hatch'` them (the default), or `'interpolate'` their value from the
+     * nearest cells with data in their row and in their column (see {@link MissingDataPolicy}). Cells that aren't
+     * between cells with data are hatched either way.
+     */
+    missingData?: MissingDataPolicy
+    /**
      * The color of the diagonal lines (and the faint tint behind them) that mark the cells without a value
      * (default: gray). The lines set missing data apart from low values, whatever the color scale. Use
      * `'transparent'` to leave the cells empty. (The cells with a value are drawn over the lines, so they
@@ -136,7 +144,7 @@ export interface Props {
  * an {@link Ordinal2DDataSource}) has an x-category (its `ordinal`), a time, and a value. A
  * cell holds the points of the latest `timeBinSize`.
  *
- * A cell without points in that time, or whose aggregate isn't finite, is hatched (see `emptyCellColor`).
+ * A cell without points in that time, or whose aggregate isn't finite, is hatched, or filled in (see `missingData`).
  * Points for categories that aren't on the axes aren't shown.
  *
  * It needs an {@link OrdinalAxis} for x and one for y, and must be a child of the {@link Chart}.
@@ -187,6 +195,7 @@ export function HeatmapPlotOrdinal2D(props: Props): null {
         autoScalePercentile = 0.99,
         interpolation = 'none',
         colorLevels: requestedColorLevels = 64,
+        missingData = 'hatch',
         emptyCellColor = EMPTY_CELL_COLOR,
         onValueRangeChange = noop,
     } = props
@@ -252,6 +261,7 @@ export function HeatmapPlotOrdinal2D(props: Props): null {
                 [name, ordinalBinnedRowOf(binnedRef.current.get(name), data, bin, aggregation)]
             ))
             binnedRef.current = binned
+            const filled = missingData === 'interpolate' ? filledRowsOf(binned, axesForSeries) : binned
 
             const rows: Array<DrawnRow> = []
             shown.forEach(series => {
@@ -264,7 +274,7 @@ export function HeatmapPlotOrdinal2D(props: Props): null {
                     yAxis,
                     band,
                     columns: bandsFor(columnsByAxis, xAxis, plotDimensions.width),
-                    cells: binned.get(series.name)?.cells ?? [],
+                    cells: filled.get(series.name)?.cells ?? [],
                 })
             })
             rowsRef.current = rows
@@ -293,7 +303,7 @@ export function HeatmapPlotOrdinal2D(props: Props): null {
             clipToArea(context, plotDimensions, {x: margin.left, y: margin.top})
             context2D.translate(margin.left, margin.top)
             const surfaces = interpolation === 'none' ? undefined : surfacesOf(
-                gridsOf(binned, axesForSeries),
+                gridsOf(filled, axesForSeries),
                 plotDimensions,
                 interpolation
             )
@@ -339,7 +349,7 @@ export function HeatmapPlotOrdinal2D(props: Props): null {
         [
             initialData, dataSource, timeBinSize, aggregation,
             seriesFilter, seriesStyles, axesForSeries, plotDimensions, margin.left, margin.top,
-            domainBottom, domainTop, autoScalePercentile, colors, colorLevels, emptyCellColor,
+            domainBottom, domainTop, autoScalePercentile, colors, colorLevels, missingData, emptyCellColor,
             interpolation, pixelColors,
             onValueRangeChange, running,
         ]
@@ -486,7 +496,7 @@ export function HeatmapPlotOrdinal2D(props: Props): null {
                         series: pointsOf(binnedRef.current.get(row.band.category), column.category),
                         metadata: {
                             cell,
-                            row: inAxisOrder(row.cells, row.xAxis),
+                            row: inAxisOrder(binnedRef.current.get(row.band.category)?.cells ?? [], row.xAxis),
                             // (all the column's cells, including those that are off the screen, as for the row)
                             column: Array.from(binnedRef.current)
                                 .filter(([name]) => axesForSeries(name)[0] === row.xAxis)
@@ -567,6 +577,29 @@ interface HoveredCell {
     y: string
     xAxis: OrdinalStringAxis
     yAxis: OrdinalStringAxis
+}
+
+/**
+ * Fills in the missing values of the rows, from the rows with the same axes
+ * @param binned The rows' cells, by the name of their series
+ * @param axesForSeries Finds a series' axes
+ * @return The rows, with the cells that have an interpolated value
+ */
+function filledRowsOf(
+    binned: Map<string, OrdinalBinnedRow>,
+    axesForSeries: (seriesName: string) => [OrdinalStringAxis | undefined, OrdinalStringAxis | undefined]
+): Map<string, OrdinalBinnedRow> {
+    const groups: Array<{xAxis: OrdinalStringAxis, yAxis: OrdinalStringAxis, rows: Map<string, OrdinalBinnedRow>}> = []
+    binned.forEach((row, name) => {
+        const [xAxis, yAxis] = axesForSeries(name)
+        if (xAxis === undefined || yAxis === undefined) return
+        const group = groups.find(other => other.xAxis === xAxis && other.yAxis === yAxis)
+        if (group === undefined) groups.push({xAxis, yAxis, rows: new Map([[name, row]])})
+        else group.rows.set(name, row)
+    })
+    return new Map(groups.flatMap(({xAxis, yAxis, rows}) =>
+        Array.from(interpolatedOrdinalRowsOf(rows, xAxis.scale.domain(), yAxis.scale.domain()))
+    ))
 }
 
 /**

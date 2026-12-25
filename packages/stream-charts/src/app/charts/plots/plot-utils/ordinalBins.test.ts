@@ -1,6 +1,6 @@
 import {FastShiftArray} from "fast-shift-array";
 import {type OrdinalDatum, ordinalDatumOf} from "../../series/ordinalSeries";
-import {ordinalBinnedRowOf} from "./ordinalBins";
+import {interpolatedOrdinalRowsOf, ordinalBinnedRowOf} from "./ordinalBins";
 import {isTimeBinSize, pointsInTimeBin} from "./timeWindow";
 
 const dataOf = (...points: Array<OrdinalDatum>): FastShiftArray<OrdinalDatum> => FastShiftArray.fromArray(points)
@@ -47,5 +47,22 @@ describe('the cells of a row of a heatmap with two category axes', () => {
         expect(ordinalBinnedRowOf(row, data, bin(35), 'mean').cells.map(({value}) => value)).toEqual([5, 3])
         data.push(ordinalDatumOf(30, 'd', 7))
         expect(ordinalBinnedRowOf(row, data, bin(30), 'mean').cells).toHaveLength(3)
+    })
+})
+
+describe('filling in the missing cells', () => {
+    const rowOf = (values: Record<string, number>) => ordinalBinnedRowOf(
+        undefined, dataOf(...Object.entries(values).map(([ordinal, value]) => ordinalDatumOf(1, ordinal, value))), bin(9), 'mean'
+    )
+
+    it('interpolates them from their row and column, in the order of the axes', () => {
+        const rows = new Map([['r3', rowOf({a: 9, b: 6, c: 9})], ['r1', rowOf({a: 1, b: 2, c: 1})], ['r2', rowOf({c: 5, a: 3, b: NaN})]])
+        const filled = interpolatedOrdinalRowsOf(rows, ['a', 'b', 'c'], ['r1', 'r2', 'r3'])
+        expect(filled.get('r2')!.cells).toHaveLength(3)
+        expect(filled.get('r2')!.cells.find(({ordinal}) => ordinal === 'b'))
+            .toEqual({ordinal: 'b', value: 4, count: 1, time: 9, interpolated: true})
+        expect(filled.get('r1')).toBe(rows.get('r1'))
+        // (the row itself is left as it was)
+        expect(rows.get('r2')!.cells.some(({interpolated}) => interpolated)).toBe(false)
     })
 })

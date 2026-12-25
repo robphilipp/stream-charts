@@ -59,6 +59,7 @@ describe('the state of the heatmap example with two category axes', () => {
     it('goes back to the initial settings, stopped, and without data, when reset', () => {
         store().setColorScale('viridis')
         store().setAutoScaleColors(true)
+        store().setMissingData('interpolate')
         store().setAggregation('max')
         store().setTimeBinSize(500)
         store().setDropAfterMs(20_000)
@@ -70,7 +71,7 @@ describe('the state of the heatmap example with two category axes', () => {
         store().reset()
 
         expect(store()).toMatchObject({
-            colorScale: undefined, timeBinSize: 50, dropAfterMs: 10_000, aggregation: 'mean', interpolation: 'none', colorLevels: 64, autoScaleColors: false, zoomState: undefined, dataUpdatePeriod: 25, running: false, visibility: {tooltip: false}
+            colorScale: undefined, timeBinSize: 50, dropAfterMs: 10_000, aggregation: 'mean', missingData: 'hatch', interpolation: 'none', colorLevels: 64, autoScaleColors: false, zoomState: undefined, dataUpdatePeriod: 25, running: false, visibility: {tooltip: false}
         })
         expect(store().dataSource.seriesList()).toEqual([])
     })

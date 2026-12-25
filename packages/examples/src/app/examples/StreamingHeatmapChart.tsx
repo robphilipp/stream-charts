@@ -55,6 +55,7 @@ import {AGGREGATIONS} from "./options/aggregations.ts";
 import {AggregationControl} from "./controls/AggregationControl.tsx";
 import {ChartControlsHeader} from "./controls/ChartControlHeader.tsx";
 import {ChartControls} from "./controls/ChartControls.tsx";
+import {MissingDataControl} from "./controls/MissingDataControl.tsx";
 import {TimeBinControl} from "./controls/TimeBinControl.tsx";
 import {DataUpdateRateControl} from "./controls/DataUpdateRateControl.tsx";
 import {NumberOfSeriesControl} from "./controls/NumberOfSeriesControl.tsx";
@@ -190,6 +191,8 @@ export function StreamingHeatmapChart(props: Props): JSX.Element {
 
     const timeBinSize = useHeatmapChartStore(state => state.timeBinSize)
     const setTimeBinSize = useHeatmapChartStore(state => state.setTimeBinSize)
+    const missingData = useHeatmapChartStore(state => state.missingData)
+    const setMissingData = useHeatmapChartStore(state => state.setMissingData)
     const aggregation = useHeatmapChartStore(state => state.aggregation)
     const setAggregation = useHeatmapChartStore(state => state.setAggregation)
     const {likeThePoints} = AGGREGATIONS[aggregation]
@@ -449,6 +452,7 @@ export function StreamingHeatmapChart(props: Props): JSX.Element {
                         <ChartControls type="controls">
                             <TimeBinControl theme={theme} timeBinSize={timeBinSize} setTimeBinSize={setTimeBinSize}/>
                             <AggregationControl theme={theme} aggregation={aggregation} setAggregation={setAggregation}/>
+                            <MissingDataControl theme={theme} missingData={missingData} setMissingData={setMissingData}/>
                             <ColorScaleControl
                                 theme={theme}
                                 colorScale={colorScale}
@@ -540,6 +544,7 @@ export function StreamingHeatmapChart(props: Props): JSX.Element {
                         colorInterpolator={colorInterpolator}
                         timeBinSize={timeBinSize}
                         aggregation={aggregation}
+                        missingData={missingData}
                         valueDomain={followData ? undefined : FIXED_RANGE}
                         onValueRangeChange={rangeStore.report}
                         panEnabled={true}

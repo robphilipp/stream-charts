@@ -1,5 +1,6 @@
 import type {OrdinalDatum} from "../../series/ordinalSeries";
 import {addTo, type Aggregation, aggregateOf, newTally, type Tally} from "./aggregation";
+import {interpolatedValuesOf} from "./missingData";
 import type {Series} from "./plot";
 import {pointsInTimeBin, type TimeBin} from "./timeWindow";
 
@@ -18,8 +19,10 @@ export interface OrdinalCell {
     readonly value: number
     /** The number of points in the cell */
     readonly count: number
-    /** The time of the cell's latest point */
+    /** The time of the cell's latest point (for an interpolated one, the end of the time bin) */
     readonly time: number
+    /** `true` when the value is interpolated from the cells around it, because the cell has no data */
+    readonly interpolated?: boolean
 }
 
 /**
@@ -68,4 +71,46 @@ export function ordinalBinnedRowOf(
         ({ordinal, value: aggregateOf(tally, aggregation), count: tally.count, time: tally.time})
     )
     return {data, bin, aggregation, lastPoint, cells}
+}
+
+/**
+ * Interpolates the missing values of rows that share their axes (see `interpolatedValuesOf`)
+ * @param rows The rows, by their y-category
+ * @param xCategories The categories of the x-axis
+ * @param yCategories The categories of the y-axis
+ * @return The rows, with the cells that have an interpolated value
+ */
+export function interpolatedOrdinalRowsOf(
+    rows: Map<string, OrdinalBinnedRow>,
+    xCategories: Array<string>,
+    yCategories: Array<string>
+): Map<string, OrdinalBinnedRow> {
+    const columns = xCategories.length
+    const columnIndexes = new Map(xCategories.map((category, i) => [category, i]))
+    const values = new Float64Array(columns * yCategories.length).fill(NaN)
+    yCategories.forEach((category, row) => rows.get(category)?.cells.forEach(({ordinal, value}) => {
+        const column = columnIndexes.get(ordinal)
+        if (column !== undefined) values[row * columns + column] = value
+    }))
+    const interpolated = interpolatedValuesOf(values, columns)
+
+    const filled = new Map(rows)
+    yCategories.forEach((category, rowIndex) => {
+        const row = rows.get(category)
+        if (row === undefined) return
+        const added = new Map<string, OrdinalCell>()
+        xCategories.forEach((ordinal, column) => {
+            const value = interpolated[rowIndex * columns + column]
+            if (Number.isFinite(value)) added.set(ordinal, {ordinal, value, count: 0, time: row.bin.latest, interpolated: true})
+        })
+        if (added.size === 0) return
+        // (a cell can have points, but no value)
+        const cells = row.cells.map(cell => {
+            const replacement = added.get(cell.ordinal)
+            added.delete(cell.ordinal)
+            return replacement === undefined ? cell : {...replacement, count: cell.count}
+        })
+        filled.set(category, {...row, cells: [...cells, ...added.values()]})
+    })
+    return filled
 }

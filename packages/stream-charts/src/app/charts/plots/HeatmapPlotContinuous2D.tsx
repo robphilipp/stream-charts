@@ -25,6 +25,7 @@ import {automaticRange} from "./plot-utils/ordinalCells";
 import {type Aggregation, binIndexOf} from "./plot-utils/aggregation";
 import {
     type GridCell,
+    interpolatedGridOf,
     type PlacedCell,
     placedCellRectangles,
     placedCells,
@@ -33,6 +34,7 @@ import {
 } from "./plot-utils/pointGrid";
 import {binPlaces, type CellInterpolation} from "./plot-utils/smoothGrid";
 import {drawSurfaces, pixelColorsOf, surfacesOf} from "./plot-utils/surfaces";
+import type {MissingDataPolicy} from "./plot-utils/missingData";
 import {isTimeBinSize, pointsInTimeBin, type TimeBin} from "./plot-utils/timeWindow";
 import {HEATMAP_Z_INDEX} from "./plot-utils/heatmapCells";
 import {drawEmptyCells, EMPTY_CELL_COLOR} from "./plot-utils/emptyCells";
@@ -105,6 +107,13 @@ export interface Props {
      */
     autoScalePercentile?: number
     /**
+     * What to do about cells without data: `'hatch'` them (the default), or `'interpolate'` their value from the
+     * nearest cells with data in their row and in their column (see {@link MissingDataPolicy}). Cells that aren't
+     * between cells with data are hatched either way. So are all of them when there are more
+     * than 100,000 cells in view.
+     */
+    missingData?: MissingDataPolicy
+    /**
      * The color of the diagonal lines (and the faint tint behind them) that mark the cells without a value
      * (default: gray). The lines set missing data apart from low values, whatever the color scale. Use
      * `'transparent'` to leave the cells empty. (The cells with a value are drawn over the lines, so they
@@ -136,7 +145,7 @@ export interface Props {
  * The points are {@link Continuous2DDatum}s, held by a {@link Continuous2DDataSource}. A cell holds
  * the points of the latest `timeBinSize`. The points of all the series that the chart's filter lets through (and
  * that have the same axes) go into the same cells. A cell without points, or whose aggregate isn't finite,
- * is hatched (see `emptyCellColor`).
+ * is hatched, or filled in (see `missingData`).
  *
  * It needs a {@link ContinuousAxis} for x and one for y, and must be a child of the {@link Chart}.
  * Zooming and panning change both axes, within their domains; the cells keep their size, in the axes'
@@ -189,6 +198,7 @@ export function HeatmapPlotContinuous2D(props: Props): null {
         autoScalePercentile = 0.99,
         interpolation = 'none',
         colorLevels: requestedColorLevels = 64,
+        missingData = 'hatch',
         emptyCellColor = EMPTY_CELL_COLOR,
         onValueRangeChange = noop,
     } = props
@@ -238,8 +248,25 @@ export function HeatmapPlotContinuous2D(props: Props): null {
                 {xBinSize, yBinSize, aggregation, timeBin: {latest: dataSource?.latestTime() ?? -Infinity, binSize: timeBinSize}}
             )
             gridsRef.current = grids
-            const placed: Array<PlacedCell> = grids.flatMap(({grid, xAxis, yAxis}) =>
-                placedCells(grid, xAxis.scale, yAxis.scale, plotDimensions.width, plotDimensions.height, pixelRatio)
+            grids.forEach(drawn => {
+                const {grid, xAxis, yAxis, binning, filled} = drawn
+                if (missingData === 'hatch') {
+                    drawn.shown = grid
+                    return
+                }
+                const x: [number, number] = [xAxis.scale.invert(0), xAxis.scale.invert(plotDimensions.width)]
+                const y: [number, number] = [yAxis.scale.invert(0), yAxis.scale.invert(plotDimensions.height)]
+                // (it takes a while for a large grid, so only when the grid or the view changed)
+                if (filled === undefined || !sameItems(filled.view, [...x, ...y])) {
+                    drawn.filled = {
+                        view: [...x, ...y],
+                        grid: interpolatedGridOf(grid, binning.xBinSize, binning.yBinSize, {x, y}, binning.timeBin.latest),
+                    }
+                }
+                drawn.shown = drawn.filled?.grid ?? grid
+            })
+            const placed: Array<PlacedCell> = grids.flatMap(({shown, xAxis, yAxis}) =>
+                placedCells(shown, xAxis.scale, yAxis.scale, plotDimensions.width, plotDimensions.height, pixelRatio)
             )
 
             // the colors' range: given, or following the visible values
@@ -269,8 +296,8 @@ export function HeatmapPlotContinuous2D(props: Props): null {
             context2D.translate(margin.left, margin.top)
             drawEmptyCells(context2D, [[0, 0, plotDimensions.width, plotDimensions.height]], emptyCellColor)
             const surfaces = interpolation === 'none' ? undefined : surfacesOf(
-                grids.map(({grid, xAxis, yAxis, binning}) => ({
-                    grid,
+                grids.map(({shown, xAxis, yAxis, binning}) => ({
+                    grid: shown,
                     xPlaces: binPlaces(xAxis.scale, binning.xBinSize),
                     yPlaces: binPlaces(yAxis.scale, binning.yBinSize),
                 })),
@@ -291,7 +318,7 @@ export function HeatmapPlotContinuous2D(props: Props): null {
             }
             // the hovered cell, outlined in its series' highlight color
             const hovered = hoveredRef.current
-            const hoveredCell = hovered?.drawn.grid.get(hovered.row)?.get(hovered.column)
+            const hoveredCell = hovered?.drawn.shown.get(hovered.row)?.get(hovered.column)
             const hoveredPlace = placed.find(({cell}) => cell === hoveredCell)
             if (hovered !== undefined && hoveredPlace !== undefined) {
                 const style = seriesStyles.get(hovered.drawn.series[0].name)
@@ -303,7 +330,7 @@ export function HeatmapPlotContinuous2D(props: Props): null {
         },
         [
             initialData, dataSource, seriesFilter, seriesStyles, axesForSeries, plotDimensions, margin.left, margin.top,
-            xBinSize, yBinSize, timeBinSize, aggregation, domainBottom, domainTop, autoScalePercentile, colors, colorLevels, emptyCellColor,
+            xBinSize, yBinSize, timeBinSize, aggregation, domainBottom, domainTop, autoScalePercentile, colors, colorLevels, missingData, emptyCellColor,
             interpolation, pixelColors,
             onValueRangeChange, running,
         ]
@@ -516,6 +543,10 @@ interface DrawnGrid {
     /** What the series held when the grid was made (see {@link stampOf}) */
     stamp: Array<unknown>
     grid: PointGrid
+    /** The grid as it's shown: with the interpolated cells, if there are any */
+    shown: PointGrid
+    /** The grid with the interpolated cells, and the edges of the view it was made for */
+    filled?: {view: Array<number>, grid: PointGrid}
 }
 
 /**
@@ -570,12 +601,9 @@ function gridsFor(
             drawn.binning.timeBin.latest === timeBin.latest && drawn.binning.timeBin.binSize === timeBin.binSize &&
             drawn.binning.aggregation === aggregation && sameItems(drawn.stamp, stamp)
         )
-        return known ?? {
-            ...group,
-            binning,
-            stamp,
-            grid: pointGridOf(group.series.map(({data}) => pointsInTimeBin(data, timeBin)), xBinSize, yBinSize, aggregation),
-        }
+        if (known !== undefined) return known
+        const grid = pointGridOf(group.series.map(({data}) => pointsInTimeBin(data, timeBin)), xBinSize, yBinSize, aggregation)
+        return {...group, binning, stamp, grid, shown: grid}
     })
 }
 
@@ -590,10 +618,10 @@ const namesOf = ({series}: DrawnGrid): string => series.map(({name}) => name).jo
  */
 function cellAt(grids: Array<DrawnGrid>, x: number, y: number): HoveredCell & {cell: GridCell} | undefined {
     for (const drawn of grids.slice().reverse()) {
-        const {xAxis, yAxis, grid, binning} = drawn
+        const {xAxis, yAxis, shown, binning} = drawn
         const row = binIndexOf(yAxis.scale.invert(y), binning.yBinSize)
         const column = binIndexOf(xAxis.scale.invert(x), binning.xBinSize)
-        const cell = grid.get(row)?.get(column)
+        const cell = shown.get(row)?.get(column)
         if (cell !== undefined && Number.isFinite(cell.value)) return {drawn, row, column, cell}
     }
     return undefined

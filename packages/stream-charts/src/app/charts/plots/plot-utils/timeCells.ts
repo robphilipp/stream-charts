@@ -1,5 +1,6 @@
 import type {Datum} from "../../series/timeSeries";
 import {addTo, type Aggregation, aggregateOf, binIndexOf, newTally, type Tally} from "./aggregation";
+import {FILL_MARGIN, interpolatedValuesOf} from "./missingData";
 import type {Series} from "./plot";
 
 /*
@@ -20,6 +21,8 @@ export interface TimeCell {
     readonly value: number
     /** The number of points in the cell */
     readonly count: number
+    /** `true` when the value is interpolated from the cells around it, because the cell has no data */
+    readonly interpolated?: boolean
 }
 
 /**
@@ -194,4 +197,74 @@ export function pointsInBin(data: Series<Datum>, bin: number, binSize: number): 
         if (index === bin) points.push(data[i])
     }
     return points
+}
+
+// with more cells than this in view, they aren't filled in (it would take too long)
+const MAX_FILLED_CELLS = 1_000_000
+
+/**
+ * A row, with its place among the rows
+ */
+export interface PlacedRow {
+    /** The index of the row's category on the y-axis */
+    index: number
+    binned: BinnedRow
+    visible: VisibleRow
+}
+
+/**
+ * Interpolates the missing values of rows that share their axes and bins (see `interpolatedValuesOf`). The latest
+ * bin, which is still filling up, doesn't count.
+ * @param rows The rows
+ * @param numRows The number of categories on the y-axis
+ * @param interval The visible time interval
+ * @param held The times of the first and of the latest point of all the rows
+ * @return For each row, its cells, those with an interpolated value included, and the stretches that still don't
+ * have one
+ */
+export function interpolatedRowsOf(
+    rows: Array<PlacedRow>,
+    numRows: number,
+    [start, end]: [start: number, end: number],
+    [first, latest]: [first: number, latest: number]
+): Array<VisibleRow> {
+    const unchanged = rows.map(({visible}) => visible)
+    if (unchanged.every(({missing}) => missing.length === 0)) return unchanged
+
+    const {binSize} = rows[0].binned
+    const from = Math.max(binIndexOf(start, binSize) - FILL_MARGIN, binIndexOf(first, binSize))
+    const to = Math.min(binIndexOf(end, binSize) + FILL_MARGIN, binIndexOf(latest, binSize) - 1)
+    const columns = to - from + 1
+    if (columns < 1 || columns * numRows > MAX_FILLED_CELLS) return unchanged
+
+    const values = new Float64Array(columns * numRows).fill(NaN)
+    rows.forEach(({index, binned: {cells}}) => {
+        for (let column = 0; column < columns; column++) {
+            const cell = cells.get(from + column)
+            if (cell !== undefined) values[index * columns + column] = cell.value
+        }
+    })
+    const interpolated = interpolatedValuesOf(values, columns)
+
+    return rows.map(({index, binned, visible}) => {
+        const cells = visible.cells.slice()
+        const missing: VisibleRow['missing'] = []
+        visible.missing.forEach(([gapStart, gapEnd]) => {
+            // the first bin of the gap that hasn't been accounted for
+            const last = Math.round(gapEnd / binSize)
+            let next = Math.round(gapStart / binSize)
+            for (let bin = next; bin < last; bin++) {
+                const value = interpolated[index * columns + bin - from]
+                if (!Number.isFinite(value)) continue
+                if (bin > next) missing.push([next * binSize, bin * binSize])
+                cells.push({
+                    start: bin * binSize, end: (bin + 1) * binSize, value,
+                    count: binned.cells.get(bin)?.count ?? 0, interpolated: true,
+                })
+                next = bin + 1
+            }
+            if (last > next) missing.push([next * binSize, last * binSize])
+        })
+        return {cells, missing}
+    })
 }

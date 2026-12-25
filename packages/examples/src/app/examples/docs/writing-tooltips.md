@@ -158,6 +158,7 @@ The heatmap plot hands the tooltip:
 
 - `series` – the points in the cell under the mouse, each a `Datum`
 - `metadata.cell` – the cell: the `start` and `end` of its time bin, its `value`, and its `count` (the number of points)
+- `metadata.cell.interpolated` – `true` when the cell has no data, and its value was filled in (see the plot's `missingData`). The 2D and XY heatmaps' cells have it, too
 - `metadata.cells` – all of the row's cells that have points in them (that the chart holds)
 - `time` – the time under the mouse
 

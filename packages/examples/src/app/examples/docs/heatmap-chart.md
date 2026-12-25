@@ -41,6 +41,7 @@ The **color bar**, above the chart, says which colors stand for which values.
 
 - **Time Bin (ms)** – The length of the time bins, and so the width of the cells (25 ms to start with, and at least 5 ms). The chart holds the readings themselves, so changing it changes all the cells at once, also while the chart is running. It has nothing to do with the **Update Rate**, which is how often new readings arrive. *Wired to:* the plot's `timeBinSize` property.
 - **Aggregation** – How the readings in a cell are turned into its value: their mean, to start with. (The XY heatmap's page lists the choices.) The fixed range of the colors only makes sense for values that are like the readings, so for the count, the sum, the variance, and the standard deviation, the colors always follow the data. *Wired to:* the plot's `aggregation` property.
+- **Missing Data** – What to do about the cells without data: "Hatched" marks them with gray lines, and "Interpolated" fills them in from the cells around them. See below. *Wired to:* the plot's `missingData` property.
 - **Colors** – The color scale: how a low value fades into a high one. *Wired to:* the plot's `colorInterpolator` property (and the color bar's). The scales come from [d3](https://d3js.org/d3-scale-chromatic/sequential), and any function that turns a number from 0 to 1 into a color will do. "Daylight", which starts with white, is the example's own (see `src/app/examples/options/colorScales.ts`). Until you pick a scale, the example uses the one that suits the theme: Daylight for the light theme, and Magma for the dark one. That way, the low rates blend in with the background, and the high ones stand out.
 - **colors follow the data** – When unchecked, the colors span a fixed range (0 to 50 Hz), so a color always means the same value. When checked, the top of the range follows the data that's in view. That's handy when you don't know beforehand how high the values go. *Wired to:* the plot's `valueDomain` property, which is left out when the box is checked.
 
@@ -58,6 +59,16 @@ The example is a good place to try it. Let it run for a few seconds, and change 
 - With bins of **5 ms**, half of the cells have no data, because the probes are only read every 10 ms. (The cells are narrower than a pixel, so zoom in on the time axis to see the gaps.)
 
 So a bin should be a good deal shorter than the fastest thing you want to see, and long enough to have some points in it.
+
+#### filling in missing data
+
+Set **Missing Data** to "Interpolated", and the gaps disappear. All three heatmaps can do this. A cell without data gets a value from the nearest cells that do have data, before and after it in its row, and above and below it in its column. The closer a cell is, the more it counts.
+
+It's an educated guess, though, and not a measurement:
+
+- **It only fills in what's between cells with data.** A cell needs data on both sides of it, in its row or in its column. The others, such as those of the top row's probe while it's still out of contact, stay hatched.
+- **The tooltip tells you.** Hover over a cell that's been filled in, and it says "no data (interpolated)". Such cells don't count for the row's mean and highest value.
+- **The order of the rows has to mean something.** The neurons here are next to each other, and so are their rates. If your rows are in no particular order, the ones above and below say nothing about a missing cell, and it's better to leave it hatched.
 
 #### things to know when you use your own data
 
