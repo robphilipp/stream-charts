@@ -28,6 +28,7 @@ import {
     cellRectangles,
     cellSpan,
     finiteValuesOf,
+    HEATMAP_Z_INDEX,
     type HeatmapRow,
     percentile,
     smoothedTop,
@@ -242,7 +243,7 @@ export function HeatmapPlot(props: Props): null {
                 context2D.restore()
             }
 
-            cc.register(`heatmap-plot-${chartId}`, draw, 10)
+            cc.register(`heatmap-plot-${chartId}`, draw, HEATMAP_Z_INDEX)
             cc.requestRedraw()
         },
         [

@@ -53,7 +53,7 @@ import {BufferingControl} from "./controls/BufferingControl.tsx";
 import {BinSizeControl} from "./controls/BinSizeControl.tsx";
 import {DataUpdateRateControl} from "./controls/DataUpdateRateControl.tsx";
 import {NumberOfSeriesControl} from "./controls/NumberOfSeriesControl.tsx";
-import {initialRateData, TOP_RATE} from "./dataproviders/placeCellData.ts";
+import {initialRateData, TOP_RATE} from "./dataproviders/waveRateData.ts";
 import {useHeatmapChartStore} from "./appstate/heatmapChartStore.ts";
 
 /**
@@ -73,6 +73,10 @@ const X_AXIS_ID = 'x-axis-1'
 
 // the values at the bottom and top of the colors when they don't follow the data (Hz)
 const FIXED_RANGE: [number, number] = [0, TOP_RATE]
+
+// the format of the color bar's numbers: one decimal, and room for up to 999.9. They're padded to the same
+// width, so that the bar holds still while they change
+const COLOR_BAR_FORMAT = "5.1f"
 
 // the length of the initial data (ms)
 const INITIAL_DATA_MS = 2000
@@ -106,8 +110,8 @@ function initialDataForSeriesCount(numberOfSeries: number, binSize: number): Arr
 const filterFrom = (filterValue: string): RegExp => regexFilter(filterValue).getOrElse(new RegExp(''))
 
 /**
- * An example wrapper to a heatmap: a row for each group of place cells, and a cell for each time bin,
- * colored by the group's firing rate (see placeCellData.ts). The chart's data comes from a data source held in the
+ * An example wrapper to a heatmap: a row for each neuron, and a cell for each time bin, colored by the
+ * neuron's mean firing rate in it, as waves of activity pass (see waveRateData.ts). The chart's data comes from a data source held in the
  * app's store: Run/Pause start and stop the data source, which keeps ingesting even while this
  * chart is unmounted (e.g. on another page). The {@link Chart} updates itself with the new data
  * without causing React to re-render the component.
@@ -441,12 +445,16 @@ export function StreamingHeatmapChart(props: Props): JSX.Element {
                             colorInterpolator={colorInterpolator}
                             store={rangeStore}
                             label="Hz"
+                            format={COLOR_BAR_FORMAT}
+                            fixedWidthFont={true}
                             color={theme.color as string}
                         /> :
                         <ColorBar
                             colorInterpolator={colorInterpolator}
                             range={FIXED_RANGE}
                             label="Hz"
+                            format={COLOR_BAR_FORMAT}
+                            fixedWidthFont={true}
                             color={theme.color as string}
                         />
                     }
@@ -481,7 +489,7 @@ export function StreamingHeatmapChart(props: Props): JSX.Element {
                         axisId="y-axis-1"
                         location={AxisLocation.Left}
                         categories={initialData.map(series => series.name)}
-                        label="Place cells"
+                        label="neurons"
                     />
                     <EmptyAxis
                         axisId="y-axis-2"

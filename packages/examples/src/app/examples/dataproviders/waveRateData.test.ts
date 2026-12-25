@@ -1,60 +1,46 @@
 import {TimeSeriesDataSource, type TimeSeriesChartData} from "stream-charts";
-import {activityAt, expectedRates, initialRateData, rateDataObservable, ratesFor} from "./placeCellData";
+import {initialRateData, rateDataObservable, ratesFor, TOP_RATE} from "./waveRateData";
 
 const ROWS = 32
 const names = Array.from({length: ROWS}, (_, row) => `HC ${row + 1}`)
 
-const peakRow = (start: number, end: number): number => {
-    const rates = expectedRates(ROWS, start, end)
-    return rates.indexOf(Math.max(...rates))
-}
+describe('the firing rates', () => {
+    const times = Array.from({length: 400}, (_, bin) => bin * 25)
+    const highest = (values: Array<number>): number => values.reduce((a, b) => Math.max(a, b))
+    const lowest = (values: Array<number>): number => values.reduce((a, b) => Math.min(a, b))
 
-describe('the place cells', () => {
-    it('follow the rat along the track, and back', () => {
-        // (over a whole theta cycle, the activity is centered on the rat)
-        expect(Math.abs(peakRow(1500, 1625) - 16)).toBeLessThanOrEqual(1)
-        expect(peakRow(500, 625)).toBeLessThan(peakRow(2500, 2625))
-        expect(peakRow(4500, 4625)).toBeGreaterThan(peakRow(6500, 6625))
-        // the next lap is the same
-        expect(expectedRates(ROWS, 9500, 9525)).toEqual(expectedRates(ROWS, 1500, 1525))
+    it('use most of the colors, and stay within them', () => {
+        const rates = times.flatMap(start => ratesFor(ROWS, start, start + 25))
+        expect(lowest(rates)).toBeGreaterThanOrEqual(0)
+        expect(lowest(rates)).toBeLessThan(0.1 * TOP_RATE)
+        expect(highest(rates)).toBeLessThanOrEqual(TOP_RATE)
+        expect(highest(rates)).toBeGreaterThan(0.9 * TOP_RATE)
     })
 
-    it('sweep from behind the rat to ahead of it in each theta cycle', () => {
-        const behind = activityAt(1500 + 25).place
-        const ahead = activityAt(1500 + 100).place
-        const rat = 1562 / 3000
-        expect(behind).toBeLessThan(rat)
-        expect(ahead).toBeGreaterThan(rat)
+    it('change smoothly, from bin to bin and from row to row', () => {
+        const bins = times.map(start => ratesFor(ROWS, start, start + 25))
+        const steps = bins.flatMap((rates, bin) => rates.flatMap((rate, row) => [
+            ...(bin > 0 ? [Math.abs(rate - bins[bin - 1][row])] : []),
+            ...(row > 0 ? [Math.abs(rate - rates[row - 1])] : []),
+        ]))
+        expect(highest(steps)).toBeLessThan(0.2 * TOP_RATE)
     })
 
-    it('replay the run backwards while the rat rests, and are otherwise quiet', () => {
-        // after the way there, the replay goes from the end of the track to its start...
-        expect(peakRow(3250, 3275)).toBeGreaterThan(24)
-        expect(peakRow(3425, 3450)).toBeLessThan(8)
-        // ...and after the way back, the other way around
-        expect(peakRow(7250, 7275)).toBeLessThan(8)
-        expect(peakRow(7425, 7450)).toBeGreaterThan(24)
-        expect(Math.max(...expectedRates(ROWS, 3100, 3200))).toBeLessThan(2)
+    it('are the mean over the bin, however long it is', () => {
+        const long = ratesFor(ROWS, 1000, 1200)
+        const short = Array.from({length: 8}, (_, i) => ratesFor(ROWS, 1000 + 25 * i, 1025 + 25 * i))
+        long.forEach((rate, row) =>
+            expect(rate).toBeCloseTo(short.reduce((sum, rates) => sum + rates[row], 0) / short.length)
+        )
     })
 
-    it('show the replays only in short bins', () => {
-        const highest = (start: number, binSize: number): number => Math.max(...expectedRates(ROWS, start, start + binSize))
-        expect(highest(3325, 25)).toBeGreaterThan(25)
-        expect(highest(3250, 250)).toBeLessThan(6)
-    })
-
-    it('have noisier rates in shorter bins, around the same mean', () => {
-        const spread = (binSize: number): [mean: number, deviation: number] => {
-            // (in the quiet between the replays, where only the background is left)
-            const rates = Array.from({length: 100}, () => ratesFor(ROWS, 3100, 3100 + binSize)).flat()
-            const mean = rates.reduce((sum, rate) => sum + rate, 0) / rates.length
-            return [mean, Math.sqrt(rates.reduce((sum, rate) => sum + (rate - mean) ** 2, 0) / rates.length)]
+    it('flatten out in bins that are longer than the waves', () => {
+        const spread = (binSize: number): number => {
+            const rates = Array.from({length: Math.floor(20_000 / binSize)}, (_, i) =>
+                ratesFor(ROWS, i * binSize, (i + 1) * binSize)).flat()
+            return highest(rates) - lowest(rates)
         }
-        const [shortMean, shortDeviation] = spread(10)
-        const [longMean, longDeviation] = spread(100)
-        expect(Math.abs(shortMean - 1)).toBeLessThan(0.25)
-        expect(Math.abs(longMean - 1)).toBeLessThan(0.25)
-        expect(shortDeviation).toBeGreaterThan(2 * longDeviation)
+        expect(spread(4000)).toBeLessThan(0.5 * spread(25))
     })
 })
 

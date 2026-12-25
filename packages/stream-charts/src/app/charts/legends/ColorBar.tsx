@@ -4,6 +4,7 @@
  */
 import {type CSSProperties, type ReactElement, useCallback, useId, useSyncExternalStore} from "react"
 import type {RangeStore} from "./rangeStore"
+import {formatNumber} from "../utils"
 
 export interface Props {
     /** The colors, as the plot's `colorInterpolator`: a value's place in the range (0 to 1) to a color */
@@ -18,8 +19,20 @@ export interface Props {
     /** The labels' color, and font size (px; default 11) */
     color?: string
     fontSize?: number
-    /** Formats the values at the ends (default: up to 3 significant figures) */
+    /**
+     * The format of the values at the ends, as a [d3 format specifier](https://d3js.org/d3-format)
+     * (default: up to 3 significant figures). When the range follows the data, a fixed number of decimals
+     * and a width, such as `"6.2f"`, together with the `fixedWidthFont`, keep the bar from moving as the
+     * values change: shorter values are padded with spaces up to the width.
+     */
+    format?: string
+    /** Formats the values at the ends, for what a `format` can't do (it's used instead of the `format`) */
     formatter?: (value: number) => string
+    /**
+     * When true, the values at the ends are in a monospace font, so that values with the same number of
+     * characters are equally wide (default false: the page's font)
+     */
+    fixedWidthFont?: boolean
     style?: CSSProperties
 }
 
@@ -27,6 +40,8 @@ export interface Props {
 const STOPS = 16
 
 const defaultFormatter = (value: number): string => value.toLocaleString(undefined, {maximumSignificantDigits: 3})
+
+const FIXED_WIDTH_FONT = "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
 
 /**
  * A horizontal color bar: the bottom value, the bar (low to high, left to right), then the top value
@@ -41,14 +56,22 @@ export function ColorBar(props: Props): ReactElement {
         height = 10,
         color = "currentColor",
         fontSize = 11,
-        formatter = defaultFormatter,
+        format,
+        formatter = format === undefined ? defaultFormatter : (value: number): string => formatNumber(value, format),
+        fixedWidthFont = false,
         style,
     } = props
     // (without the punctuation in React's IDs, which would have to be escaped in the `url(#...)`)
     const id = `color-bar-${useId().replace(/\W/g, "")}`
+    const valueStyle: CSSProperties = {
+        fontVariantNumeric: "tabular-nums",
+        // (keeps the spaces that pad a value to the format's width)
+        whiteSpace: "pre",
+        ...(fixedWidthFont ? {fontFamily: FIXED_WIDTH_FONT} : {}),
+    }
     return (
         <span style={{display: "inline-flex", alignItems: "center", gap: 6, fontSize, color, ...style}}>
-            <span style={{fontVariantNumeric: "tabular-nums"}}>{formatter(min)}</span>
+            <span style={valueStyle}>{formatter(min)}</span>
             <svg width={width} height={height} aria-hidden="true" style={{display: "block"}}>
                 <defs>
                     <linearGradient id={id}>
@@ -69,7 +92,7 @@ export function ColorBar(props: Props): ReactElement {
                     strokeOpacity={0.3}
                 />
             </svg>
-            <span style={{fontVariantNumeric: "tabular-nums"}}>{formatter(max)}{label ? ` ${label}` : ""}</span>
+            <span><span style={valueStyle}>{formatter(max)}</span>{label ? ` ${label}` : ""}</span>
         </span>
     )
 }

@@ -8,6 +8,7 @@ import type {ChartData} from "../observables/ChartData";
 import type {TimeSeriesChartData} from "../series/timeSeriesChartData";
 import type {OutlierChartData} from "../observables/outliers";
 import type {OrdinalChartData} from "../observables/ordinals";
+import type {Ordinal2DChartData} from "../observables/ordinals2d";
 import type {IterateChartData} from "../observables/iterates";
 import {type GeoChartData, geoChartDataLatestTime} from "../observables/geo";
 import type {StreamingDataSource} from "../datasources/StreamingDataSource";
@@ -484,6 +485,34 @@ export function ordinalViewDriverFor(
             if (data.newPoints.size > 0) setCurrentTime(data.stats.maxDatum.time.time || NaN)
             updateTimingAndPlot()
         }))
+}
+
+/**
+ * The view driver for a plot whose x- and y-axes are both categories: reports the time of the latest
+ * value and asks the plot to redraw (once for each batch) as new data arrives. Like the bar plot's
+ * driver, it has no axis ranges to advance.
+ * @param dataSource The data source whose updates drive the view
+ * @param windowingTime The time (ms) over which updates are batched before redrawing
+ * @param updatePlot Redraws the plot
+ * @param setCurrentTime Records the time of the latest value
+ * @param dataUpdatePeriod The period (ms) at which the source emits, when known (see {@link renderBatching})
+ * @return The driver's subscription, to unsubscribe when the plot unmounts
+ */
+export function ordinal2DViewDriverFor(
+    dataSource: ViewDriverSource<Ordinal2DChartData>,
+    windowingTime: number,
+    updatePlot: () => void,
+    setCurrentTime: (currentTime: number) => void,
+    dataUpdatePeriod?: number,
+): Subscription {
+    return dataSource.chartDataUpdatesObservable
+        .pipe(renderBatching<Ordinal2DChartData>(windowingTime, dataUpdatePeriod))
+        .subscribe(dataList => {
+            if (dataList.length === 0) return
+            const latest = dataList.reduce((time, {maxTime}) => Math.max(time, maxTime), -Infinity)
+            if (Number.isFinite(latest)) setCurrentTime(latest)
+            updatePlot()
+        })
 }
 
 /**

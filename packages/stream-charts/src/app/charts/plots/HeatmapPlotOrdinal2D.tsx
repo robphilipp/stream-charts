@@ -1,0 +1,473 @@
+import {useCallback, useEffect, useEffectEvent, useMemo, useRef} from "react";
+import {interpolateMagma} from "d3";
+import {type AxesAssignment, clipToArea} from "./plot-utils/plot";
+import {type OrdinalZoomState, useOrdinalZoomPan} from "./hooks/useOrdinalZoomPan";
+import {noop} from "../utils";
+import {useChart} from "../hooks/useChart";
+import type {HeatmapOrdinal2DTooltipMetadata} from "../tooltips/HeatmapOrdinal2DTooltipContent";
+import {
+    AxisType,
+    type BaseAxis,
+    checkAxisType,
+    defaultLineStyle,
+    type OrdinalStringAxis,
+    type SeriesLineStyle,
+} from "../axes/axes";
+import type {OrdinalAxisRange} from "../axes/OrdinalAxisRange";
+import type {CanvasContext} from "../d3types";
+import {canvasLocalPoint} from "./plot-utils/hitTesting";
+import {ordinal2DViewDriverFor} from "../subscriptions/viewDrivers";
+import {useDataSource, useDataSourceRunning, useInitialData, useStreamingSettings} from "../hooks/useDataSource";
+import type {Ordinal2DChartData} from "../observables/ordinals2d";
+import type {OrdinalDatum, OrdinalSeries} from "../series/ordinalSeries";
+import {usePlotDimensions} from "../hooks/usePlotDimensions";
+import {
+    automaticRange,
+    type Band,
+    bandAt,
+    ordinalCellRectangles,
+    type OrdinalRow,
+    visibleBands,
+    visibleValuesOf,
+} from "./plot-utils/ordinalCells";
+import {HEATMAP_Z_INDEX} from "./plot-utils/heatmapCells";
+
+// (one map, rather than a new one for each render, so that the plot isn't updated for each render)
+const NO_ASSIGNMENTS = new Map<string, AxesAssignment>()
+
+/**
+ * The properties of the {@link HeatmapPlotOrdinal2D}
+ */
+export interface Props {
+    /**
+     * Holds the mapping between a series and the axes it uses. The map's key holds the series name, and
+     * the value is an {@link AxesAssignment} holding the IDs of its x-axis and its y-axis (both ordinal).
+     * Series without one use the first x- and y-axes.
+     */
+    axisAssignments?: Map<string, AxesAssignment>
+    /** Enables panning, on both axes (default is false) */
+    panEnabled?: boolean
+    /** Enables zooming, on both axes (default is false) */
+    zoomEnabled?: boolean
+    /** When true, the shift or control key must be pressed while scrolling to zoom (default is true) */
+    zoomKeyModifiersRequired?: boolean
+    /** When true, hovering over a cell also highlights its axes. Defaults to `false`. */
+    highlightAxesOnMouseOver?: boolean
+    /** Hands the caller a function that resets the zoom and pan (see {@link BarPlot}'s identical prop) */
+    onZoomReset?: (resetZoom: () => void) => void
+    /**
+     * The zoom and pan to start from, as last reported by `onZoomStateChange`, so that the zoom survives
+     * the plot being unmounted. Only read when the plot mounts.
+     */
+    zoomState?: OrdinalZoomState
+    /** Called with the zoom and pan whenever the user changes them */
+    onZoomStateChange?: (zoomState: OrdinalZoomState) => void
+    /**
+     * Maps a value's place in the value range (0 at the bottom, 1 at the top) to a CSS color. Defaults
+     * to d3's `interpolateMagma` (dark for low values, bright for high ones).
+     */
+    colorInterpolator?: (fraction: number) => string
+    /**
+     * The values that map to the bottom and top of the colors. Values outside it take the end colors.
+     * When absent, the range follows the data (see `autoScalePercentile`).
+     */
+    valueDomain?: [min: number, max: number]
+    /**
+     * Without a `valueDomain`, the colors span from 0 to this percentile of the visible values (0 to 1;
+     * default 0.99), so that a few very high cells don't wash out the rest. When there are negative
+     * values, the bottom is the opposite percentile instead of 0. The range moves smoothly as the data
+     * changes.
+     */
+    autoScalePercentile?: number
+    /** The number of distinct colors (default 64): cells are drawn in batches, one per color */
+    colorLevels?: number
+    /**
+     * Called with the value range the colors span whenever it changes (e.g. to draw a color bar
+     * beside the plot): the `valueDomain`, or the automatic range.
+     */
+    onValueRangeChange?: (range: [min: number, max: number]) => void
+}
+
+/**
+ * Renders a streaming heatmap whose x- and y-axes are both categories. Each cell is colored by the
+ * latest value for its x- and y-category. (For a heatmap of values over time, see {@link HeatmapPlot}.)
+ *
+ * Each series is a row: its name is the y-category, and each of its data (an {@link OrdinalDatum})
+ * holds the value for one x-category (its `ordinal`). An {@link Ordinal2DDataSource} keeps the latest
+ * value of each cell. A cell without a value, or whose value isn't finite (e.g. `NaN`), is left empty,
+ * and values for categories that aren't on the axes aren't shown.
+ *
+ * It needs an {@link OrdinalAxis} for x and one for y, and must be a child of the {@link Chart}.
+ * Zooming and panning change both axes. Hovering a cell, while the data source is paused, outlines it
+ * and shows it in the tooltip (see {@link HeatmapOrdinal2DTooltipContent}).
+ *
+ * @param props The properties of the heatmap
+ * @return `null` (the plot draws onto the chart's canvas)
+ * @example
+ <Chart dataSource={cells} ...>
+     <OrdinalAxis axisId="x-axis-1" location={AxisLocation.Bottom} categories={columns} label="to"/>
+     <OrdinalAxis axisId="y-axis-1" location={AxisLocation.Left} categories={rows} label="from"/>
+     <Tooltip visible={true}><HeatmapOrdinal2DTooltipContent/></Tooltip>
+     <HeatmapPlotOrdinal2D valueDomain={[-1, 1]} zoomEnabled={true} panEnabled={true}/>
+ </Chart>
+ */
+export function HeatmapPlotOrdinal2D(props: Props): null {
+    const {
+        chartId,
+        canvasContext,
+        axes,
+        seriesStyles,
+        seriesFilter,
+        mouse,
+    } = useChart<OrdinalDatum, SeriesLineStyle, HeatmapOrdinal2DTooltipMetadata, OrdinalAxisRange, OrdinalStringAxis>()
+    const {xAxesState, yAxesState, setAxisAssignments} = axes
+    const {mouseOverHandlerFor, mouseLeaveHandlerFor} = mouse
+    const {plotDimensions, margin} = usePlotDimensions()
+
+    const dataSource = useDataSource<Ordinal2DChartData, OrdinalDatum, OrdinalSeries>()
+    const running = useDataSourceRunning(dataSource)
+    const {initialData} = useInitialData<OrdinalDatum>()
+    const {windowingTime, dataUpdatePeriod, onUpdateChartTime} = useStreamingSettings()
+
+    const {
+        axisAssignments = NO_ASSIGNMENTS,
+        panEnabled = false,
+        zoomEnabled = false,
+        zoomKeyModifiersRequired = true,
+        highlightAxesOnMouseOver = false,
+        onZoomReset = noop,
+        zoomState,
+        onZoomStateChange = noop,
+        colorInterpolator = interpolateMagma,
+        valueDomain,
+        autoScalePercentile = 0.99,
+        colorLevels: requestedColorLevels = 64,
+        onValueRangeChange = noop,
+    } = props
+    const colorLevels = Math.max(1, Math.floor(requestedColorLevels))
+    // (the range's values, rather than the tuple, so that a tuple literal doesn't update the plot with
+    // each render)
+    const [domainBottom, domainTop] = valueDomain ?? []
+
+    // the rows drawn in the last repaint, for hit-testing the mouse
+    const rowsRef = useRef<Array<DrawnRow>>([])
+    // the automatic range of the colors (smoothed from repaint to repaint), and the range last reported
+    const autoRangeRef = useRef<[number, number] | undefined>(undefined)
+    const reportedRef = useRef<[number, number] | undefined>(undefined)
+    const hoveredRef = useRef<HoveredCell | undefined>(undefined)
+    // tooltips are only shown while the data source is paused (and not while panning)
+    const allowTooltipRef = useRef<boolean>(!(dataSource?.running ?? false))
+    // the colors, one per level
+    const colors = useMemo(
+        () => Array.from({length: colorLevels}, (_, i) => colorInterpolator(colorLevels > 1 ? i / (colorLevels - 1) : 1)),
+        [colorInterpolator, colorLevels]
+    )
+
+    const axesForSeries = useCallback(
+        (seriesName: string) => axesFor(
+            seriesName,
+            axisAssignments,
+            axisId => xAxesState.axisFor(axisId).getOrUndefined(),
+            axisId => yAxesState.axisFor(axisId).getOrUndefined()
+        ),
+        [axisAssignments, xAxesState, yAxesState]
+    )
+
+    const draw = useCallback(
+        (context: CanvasContext): void => {
+            const {context2D} = context
+            const pixelRatio = window.devicePixelRatio || 1
+
+            // the visible categories of each axis (all the rows usually share the same axes)
+            const columnsByAxis = new Map<OrdinalStringAxis, Map<string, Band>>()
+            const rowBandsByAxis = new Map<OrdinalStringAxis, Map<string, Band>>()
+            const bandsFor = (
+                bandsByAxis: Map<OrdinalStringAxis, Map<string, Band>>,
+                axis: OrdinalStringAxis,
+                extent: number
+            ): Map<string, Band> => {
+                const known = bandsByAxis.get(axis)
+                if (known !== undefined) return known
+                const bands = new Map(visibleBands(axis.scale, extent, pixelRatio).map(band => [band.category, band]))
+                bandsByAxis.set(axis, bands)
+                return bands
+            }
+
+            const rows: Array<DrawnRow> = []
+            initialData.forEach(series => {
+                if (!series.name.match(seriesFilter)) return
+                const [xAxis, yAxis] = axesForSeries(series.name)
+                if (xAxis === undefined || yAxis === undefined) return
+                const band = bandsFor(rowBandsByAxis, yAxis, plotDimensions.height).get(series.name)
+                if (band === undefined) return
+                rows.push({
+                    xAxis,
+                    yAxis,
+                    band,
+                    columns: bandsFor(columnsByAxis, xAxis, plotDimensions.width),
+                    // (a plain array: see `visibleCells` in heatmapCells.ts)
+                    cells: series.data.toArray(),
+                })
+            })
+            rowsRef.current = rows
+
+            // the colors' range: given, or following the visible values
+            let range: [number, number]
+            if (domainBottom !== undefined && domainTop !== undefined) {
+                range = [domainBottom, domainTop]
+            } else {
+                const automatic = automaticRange(autoRangeRef.current, visibleValuesOf(rows), autoScalePercentile)
+                range = automatic.range
+                autoRangeRef.current = range
+                // (while paused, nothing else repaints the plot, so keep going until the range settles)
+                if (!running && !automatic.settled) context.requestRedraw()
+            }
+            const bottom = range[0]
+            const top = range[1] > bottom ? range[1] : bottom + 1
+            const reported = reportedRef.current
+            const tolerance = 1e-3 * (top - bottom)
+            if (reported === undefined || Math.abs(reported[0] - bottom) > tolerance || Math.abs(reported[1] - top) > tolerance) {
+                reportedRef.current = [bottom, top]
+                onValueRangeChange([bottom, top])
+            }
+
+            context2D.save()
+            clipToArea(context, plotDimensions, {x: margin.left, y: margin.top})
+            context2D.translate(margin.left, margin.top)
+            ordinalCellRectangles(rows, [bottom, top], colorLevels).forEach((rectangles, level) => {
+                if (rectangles.length === 0) return
+                context2D.fillStyle = colors[level]
+                for (let i = 0; i < rectangles.length; i += 4) {
+                    context2D.fillRect(rectangles[i], rectangles[i + 1], rectangles[i + 2], rectangles[i + 3])
+                }
+            })
+            // the hovered cell, outlined in its series' highlight color
+            const hovered = hoveredRef.current
+            const hoveredRow = hovered === undefined ? undefined : rows.find(({band}) => band.category === hovered.y)
+            const hoveredColumn = hovered === undefined ? undefined : hoveredRow?.columns.get(hovered.x)
+            if (hoveredRow !== undefined && hoveredColumn !== undefined) {
+                const style = seriesStyles.get(hoveredRow.band.category)
+                context2D.strokeStyle = style?.highlightColor ?? defaultLineStyle().highlightColor
+                context2D.lineWidth = style?.highlightWidth ?? 2
+                context2D.strokeRect(hoveredColumn.start, hoveredRow.band.start, hoveredColumn.size, hoveredRow.band.size)
+            }
+            context2D.restore()
+        },
+        [
+            initialData, seriesFilter, seriesStyles, axesForSeries, plotDimensions, margin.left, margin.top,
+            domainBottom, domainTop, autoScalePercentile, colors, colorLevels, onValueRangeChange, running,
+        ]
+    )
+
+    // new data starts its automatic color range afresh (declared before the effect that draws it)
+    useEffect(
+        () => {
+            autoRangeRef.current = undefined
+            hoveredRef.current = undefined
+        },
+        [initialData]
+    )
+
+    // (the plot repaints from the data source's live series, so new data only needs a redraw)
+    useEffect(
+        () => {
+            if (canvasContext === null) return
+            const id = `heatmap-plot-ordinal-2d-${chartId}`
+            canvasContext.register(id, draw, HEATMAP_Z_INDEX)
+            return (): void => canvasContext.unregister(id)
+        },
+        [canvasContext, chartId, draw]
+    )
+
+    useEffect(() => setAxisAssignments(axisAssignments), [axisAssignments, setAxisAssignments])
+
+    // ends the hover, if there is one: hides the tooltip, and the cell's and axes' highlights
+    const endHover = useCallback(
+        (): void => {
+            const hovered = hoveredRef.current
+            if (hovered === undefined) return
+            hoveredRef.current = undefined
+            mouseLeaveHandlerFor(`tooltip-${chartId}`)?.(hovered.y)
+            hovered.xAxis.setHighlighted(false)
+            hovered.yAxis.setHighlighted(false)
+            canvasContext?.requestRedraw()
+        },
+        [canvasContext, chartId, mouseLeaveHandlerFor]
+    )
+
+    const redraw = useCallback((): void => canvasContext?.requestRedraw(), [canvasContext])
+
+    useOrdinalZoomPan(canvasContext, {
+        panEnabled,
+        zoomEnabled,
+        zoomKeyModifiersRequired,
+        axes,
+        axisIds: () => {
+            const xAxisIds = new Set<string>()
+            const yAxisIds = new Set<string>()
+            initialData.forEach(({name}) => {
+                const [xAxis, yAxis] = axesForSeries(name)
+                if (xAxis !== undefined) xAxisIds.add(xAxis.axisId)
+                if (yAxis !== undefined) yAxisIds.add(yAxis.axisId)
+            })
+            return {xAxisIds: Array.from(xAxisIds), yAxisIds: Array.from(yAxisIds)}
+        },
+        plotDimensions,
+        margin,
+        redraw,
+        // (so that a tooltip isn't left behind while panning)
+        onPanStart: () => {
+            allowTooltipRef.current = false
+            endHover()
+        },
+        onPanEnd: () => {
+            allowTooltipRef.current = !(dataSource?.running ?? false)
+        },
+        zoomState,
+        onZoomStateChange,
+        onZoomReset,
+    })
+
+    // while the data source runs, redraw as its data arrives, using the current settings (as in the
+    // other plots, see `useStreamingTimeAxes`)
+    const createViewDriver = useEffectEvent(
+        (source: NonNullable<typeof dataSource>) => ordinal2DViewDriverFor(
+            source,
+            windowingTime,
+            redraw,
+            time => onUpdateChartTime(time),
+            dataUpdatePeriod
+        )
+    )
+    const endHoverForRun = useEffectEvent(() => endHover())
+    useEffect(
+        () => {
+            if (dataSource === undefined || !running || canvasContext === null) return
+            allowTooltipRef.current = false
+            endHoverForRun()
+            const driver = createViewDriver(dataSource)
+            return (): void => {
+                driver.unsubscribe()
+                allowTooltipRef.current = true
+            }
+        },
+        [dataSource, running, canvasContext]
+    )
+
+    // hovering: the cell under the mouse goes to the tooltip (only while paused)
+    useEffect(
+        () => {
+            if (canvasContext === null) return
+            const canvas = canvasContext.canvas
+            const handleMove = (event: MouseEvent): void => {
+                if (!allowTooltipRef.current) return
+                const [x, y] = canvasLocalPoint(event, canvas)
+                const px = x - margin.left
+                const py = y - margin.top
+                const inPlot = px >= 0 && px < plotDimensions.width && py >= 0 && py < plotDimensions.height
+                const row = inPlot ? rowsRef.current.find(({band}) => bandAt([band], py) !== undefined) : undefined
+                const column = row === undefined ? undefined : bandAt(Array.from(row.columns.values()), px)
+                const datum = row?.cells.find(({ordinal}) => ordinal === column?.category)
+                // (a missing value has no cell to hover)
+                if (row === undefined || column === undefined || datum === undefined || !Number.isFinite(datum.value)) {
+                    return endHover()
+                }
+
+                const hovered = hoveredRef.current
+                if (hovered?.x !== column.category || hovered.y !== row.band.category) {
+                    endHover()
+                    hoveredRef.current = {x: column.category, y: row.band.category, xAxis: row.xAxis, yAxis: row.yAxis}
+                    if (highlightAxesOnMouseOver) {
+                        const style = seriesStyles.get(row.band.category)
+                        row.xAxis.setHighlighted(true, style?.highlightColor)
+                        row.yAxis.setHighlighted(true, style?.highlightColor)
+                    }
+                    canvasContext.requestRedraw()
+                }
+                mouseOverHandlerFor(`tooltip-${chartId}`)?.(
+                    row.band.category,
+                    datum.time,
+                    {
+                        series: [datum],
+                        metadata: {
+                            row: inAxisOrder(row.cells, row.xAxis),
+                            // (all the column's cells, including those that are off the screen, as for the row)
+                            column: initialData
+                                .filter(({name}) => name.match(seriesFilter) && axesForSeries(name)[0] === row.xAxis)
+                                .flatMap(({data}) => data.toArray().filter(({ordinal}) => ordinal === column.category))
+                        }
+                    },
+                    [x, y]
+                )
+            }
+            canvas.addEventListener('mousemove', handleMove)
+            canvas.addEventListener('mouseleave', endHover)
+            return (): void => {
+                canvas.removeEventListener('mousemove', handleMove)
+                canvas.removeEventListener('mouseleave', endHover)
+            }
+        },
+        [
+            canvasContext, chartId, margin, plotDimensions, mouseOverHandlerFor, endHover,
+            highlightAxesOnMouseOver, seriesStyles, initialData, seriesFilter, axesForSeries,
+        ]
+    )
+
+    useEffect(
+        () => {
+            if (dataSource === undefined) {
+                console.error("HeatmapPlotOrdinal2D requires a data source; set the enclosing Chart's `dataSource` prop")
+            }
+        },
+        [dataSource]
+    )
+
+    return null
+}
+
+/**
+ * A row as last drawn, with its axes
+ */
+interface DrawnRow extends OrdinalRow {
+    xAxis: OrdinalStringAxis
+    yAxis: OrdinalStringAxis
+}
+
+/**
+ * The hovered cell's x- and y-categories, and its axes
+ */
+interface HoveredCell {
+    x: string
+    y: string
+    xAxis: OrdinalStringAxis
+    yAxis: OrdinalStringAxis
+}
+
+/**
+ * A row's data in the order of the x-axis' categories (they're kept in the order they first arrived)
+ */
+function inAxisOrder(cells: Array<OrdinalDatum>, xAxis: OrdinalStringAxis): Array<OrdinalDatum> {
+    const byCategory = new Map(cells.map(datum => [datum.ordinal, datum]))
+    return xAxis.scale.domain()
+        .map(category => byCategory.get(category))
+        .filter(datum => datum !== undefined)
+}
+
+/**
+ * The x- and y-axes (both ordinal) of a series: its assigned ones, or the first ones (`undefined`
+ * when they don't exist, e.g. because they haven't been added to the chart yet).
+ * @throws Error when either axis isn't ordinal
+ */
+function axesFor(
+    seriesName: string,
+    axisAssignments: Map<string, AxesAssignment>,
+    xAxisFor: (id: string) => BaseAxis | undefined,
+    yAxisFor: (id: string) => BaseAxis | undefined,
+): [xAxis: OrdinalStringAxis | undefined, yAxis: OrdinalStringAxis | undefined] {
+    const axes = axisAssignments.get(seriesName)
+    const xAxis = xAxisFor(axes?.xAxis || "")
+    checkAxisType("HeatmapPlotOrdinal2D", "x", xAxis, AxisType.OrdinalString)
+    const yAxis = yAxisFor(axes?.yAxis || "")
+    checkAxisType("HeatmapPlotOrdinal2D", "y", yAxis, AxisType.OrdinalString)
+    return [xAxis as OrdinalStringAxis | undefined, yAxis as OrdinalStringAxis | undefined]
+}

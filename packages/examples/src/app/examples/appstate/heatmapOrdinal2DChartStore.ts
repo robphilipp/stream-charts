@@ -1,0 +1,132 @@
+import type {UseBoundStore} from "zustand";
+import {create, type StoreApi} from 'zustand';
+import {
+    Ordinal2DDataSource,
+    type DataGenerator,
+    type Ordinal2DChartData,
+    type OrdinalSeries,
+    type OrdinalZoomState,
+} from "stream-charts";
+import {COLUMNS, waveDataObservable} from "../dataproviders/waveData.ts";
+import type {ColorScaleName} from "../options/colorScales.ts";
+import {createInitialVisibility} from "../options/visibility.ts";
+import {devtools} from "zustand/middleware";
+import {type DataSourceSlice, dataSourceSlice} from "./stateslices/dataSourceStateSlice.ts";
+import {
+    type VisibilitySlice,
+    visibilitySliceStateCreator,
+    type VisibilityStateSlice
+} from "./stateslices/visibilityStateSlice.ts";
+
+/*
+    set up the data state
+ */
+const DEFAULT_DATA_UPDATE_PERIOD = 25
+
+/**
+ * Creates the generator of the waves for the specified update period. The data source calls it with
+ * its *current* series each time it starts, so Run after Pause continues from the latest data.
+ * @param updatePeriod The period (ms) between updates
+ * @return The data generator
+ */
+const waves = (updatePeriod: number): DataGenerator<Ordinal2DChartData, OrdinalSeries> =>
+    currentSeries => waveDataObservable(currentSeries, COLUMNS, updatePeriod)
+
+/**
+ * Creates the chart's data source
+ * @param initialData The initial series (owned by the data source from here on)
+ * @param dataUpdatePeriod The period (ms) between updates
+ * @return The data source
+ */
+const newDataSource = (initialData: Array<OrdinalSeries>, dataUpdatePeriod: number): Ordinal2DDataSource =>
+    new Ordinal2DDataSource({initialData, generator: waves(dataUpdatePeriod)})
+
+/*
+    set up the visibility state
+ */
+const initialVisibilityState: VisibilityStateSlice = {
+    visibility: createInitialVisibility()
+}
+const createVisibilitySlice = visibilitySliceStateCreator(initialVisibilityState)
+
+/*
+    pull all the slices together
+ */
+type HeatmapOrdinal2DChartState = {
+    filterValue: string
+    windowingTime: number
+    dataUpdatePeriod: number
+    // the color scale the user picked, or `undefined` for the one that suits the theme
+    colorScale: ColorScaleName | undefined
+    // whether the range of the colors follows the data, or is fixed
+    autoScaleColors: boolean
+    // the plot's zoom and pan (undefined when never zoomed or panned), handed back to the plot when it
+    // remounts so that navigating away and back doesn't reset the zoom
+    zoomState: OrdinalZoomState | undefined
+}
+
+const initialState: HeatmapOrdinal2DChartState = {
+    filterValue: '',
+    windowingTime: 25,
+    dataUpdatePeriod: DEFAULT_DATA_UPDATE_PERIOD,
+    colorScale: undefined,
+    autoScaleColors: false,
+    zoomState: undefined,
+}
+
+type HeatmapOrdinal2DChartActions = {
+    setFilterValue: (filterValue: string) => void
+    setWindowingTime: (windowingTime: number) => void
+    setDataUpdatePeriod: (dataUpdatePeriod: number) => void
+    setColorScale: (colorScale: ColorScaleName) => void
+    setAutoScaleColors: (autoScaleColors: boolean) => void
+    setZoomState: (zoomState: OrdinalZoomState) => void
+    reset: () => void
+}
+
+type HeatmapOrdinal2DChartStore = HeatmapOrdinal2DChartState & HeatmapOrdinal2DChartActions &
+    DataSourceSlice<Ordinal2DDataSource, OrdinalSeries> &
+    VisibilitySlice
+
+export const useHeatmapOrdinal2DChartStore: UseBoundStore<StoreApi<HeatmapOrdinal2DChartStore>> = create<HeatmapOrdinal2DChartStore>()(
+    devtools<HeatmapOrdinal2DChartStore>((set, get, store) => ({
+        ...initialState,
+        // the data source (which owns the data generator's subscription and the series), and
+        // whether it's running
+        ...dataSourceSlice<Ordinal2DDataSource, OrdinalSeries>(
+            set,
+            get,
+            newDataSource([], initialState.dataUpdatePeriod),
+            initialData => newDataSource(initialData, get().dataUpdatePeriod)
+        ),
+
+        // the compiled regex is derived from this in the component, so its reference only
+        // changes when the filter value actually changes
+        setFilterValue: filterValue => set({filterValue}),
+
+        // holds status of the visibility for tooltip, tracker, and axes highlighting
+        ...createVisibilitySlice(set, get, store),
+
+        setWindowingTime: (windowingTime: number) => set({windowingTime}),
+
+        // the update period is baked into the generator, so give the data source a new one (only
+        // possible while stopped, which is the only time the control is enabled)
+        setDataUpdatePeriod: (dataUpdatePeriod: number): void => {
+            get().dataSource.setGenerator(waves(dataUpdatePeriod))
+            set({dataUpdatePeriod})
+        },
+
+        setColorScale: (colorScale: ColorScaleName) => set({colorScale}),
+
+        setAutoScaleColors: (autoScaleColors: boolean) => set({autoScaleColors}),
+
+        setZoomState: (zoomState: OrdinalZoomState) => set({zoomState}),
+
+        // resets the settings (including the zoom), and replaces the data source with an empty one
+        // (which disposes of, and so stops, the current one) -- the chart re-seeds it with its
+        // initial data
+        reset: (): void => {
+            set({...initialState, ...initialVisibilityState})
+            get().setInitialData([])
+        }
+    })));

@@ -5,7 +5,7 @@ Let's follow a data point from the moment it's created to the moment it shows up
 <figure>
     <img src="./images/data-flow.png" alt="How the data flows: the example's data generator (an RxJS observable) feeds the library's data source (held by the example's store, started and stopped by Run/Pause), which feeds a view driver (one per mounted plot), which feeds the plot">
     <figcaption>
-        <b>Figure 19</b> How the data flows, from the example's data generator, through the library's data source and view driver, to the plot.
+        <b>Figure 21</b> How the data flows, from the example's data generator, through the library's data source and view driver, to the plot.
     </figcaption>
 </figure>
 
@@ -17,7 +17,7 @@ The examples don't hand the library an observable directly, though. They hand it
 
 #### 2. the data source (the library, owned by the example)
 
-The data source is where the data lives. It subscribes to the generator's observable, adds each new chunk of data to its series, and drops the data that's gotten too old (the drop-after setting). There's one kind of data source for each shape of data: `TimeSeriesDataSource` (scatter, raster, and heatmap), `IteratesDataSource` (Poincare), `OrdinalDataSource` (bar), and `OutlierDataSource` (outlier).
+The data source is where the data lives. It subscribes to the generator's observable, adds each new chunk of data to its series, and drops the data that's gotten too old (the drop-after setting). There's one kind of data source for each shape of data: `TimeSeriesDataSource` (scatter, raster, and heatmap), `IteratesDataSource` (Poincare), `Ordinal2DDataSource` (2D heatmap), `OrdinalDataSource` (bar), and `OutlierDataSource` (outlier).
 
 The data source is library code, but it's *owned* by the example – the example creates it, starts it, stops it, and decides where it lives. In the examples, it lives in the example's zustand store:
 
@@ -61,4 +61,4 @@ To build your own streaming chart, you need to:
 3. **Start and stop the data source** when it makes sense – on a button click, when a connection opens, or right away.
 4. **Hand the data source to a `<Chart>`**, along with the axes and the plot you want. The library takes it from there.
 
-The seven examples do exactly this, so pick the one closest to what you're building, and use it as your starting point. Or, to see each step on its own, turn to the next page, where we build one from scratch.
+The eight examples do exactly this, so pick the one closest to what you're building, and use it as your starting point. Or, to see each step on its own, turn to the next page, where we build one from scratch.

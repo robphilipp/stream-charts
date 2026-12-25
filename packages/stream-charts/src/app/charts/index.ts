@@ -62,6 +62,9 @@ export {
     type Props as GeoPlotProps,
 } from "./plots/GeoPlot"
 export {HeatmapPlot, type Props as HeatmapPlotProps} from "./plots/HeatmapPlot"
+export {HeatmapPlotOrdinal2D, type Props as HeatmapPlotOrdinal2DProps} from "./plots/HeatmapPlotOrdinal2D"
+export {type OrdinalZoomState} from "./plots/hooks/useOrdinalZoomPan"
+export type {ZoomFractions} from "./plots/plot-utils/ordinalZoom";
 export {GeoProjections, type GeoPlotViewState, type GeoProjectionName} from "./plots/geo-utils/geoProjections"
 export {type GeoTooltipMetadata} from "./plots/geo-utils/geoMarkers"
 export {type GeoFlash, type GeoFlashOptions} from "./plots/geo-utils/geoFlashes"
@@ -108,6 +111,11 @@ export {
     type HeatmapTooltipMetadata,
     type Props as HeatmapTooltipContentProps,
 } from "./tooltips/HeatmapTooltipContent"
+export {
+    HeatmapOrdinal2DTooltipContent,
+    type HeatmapOrdinal2DTooltipMetadata,
+    type Props as HeatmapOrdinal2DTooltipContentProps,
+} from "./tooltips/HeatmapOrdinal2DTooltipContent"
 export {DefaultOutlierTooltipContent} from "./tooltips/DefaultOutlierTooltipContent"
 export {
     useOutlierTooltip,
@@ -182,6 +190,7 @@ export {
     type OrdinalDataSourceOptions,
     type WindowedOrdinalStats,
 } from "./datasources/ordinalDataSource"
+export {Ordinal2DDataSource, type Ordinal2DDataSourceOptions} from "./datasources/ordinal2DDataSource"
 export {OutlierDataSource, type OutlierDataSourceOptions} from "./datasources/outlierDataSource"
 
 /*
@@ -212,7 +221,7 @@ export {
 } from "./series/iterateSeries"
 export {iteratesObservable, type IterateChartData} from "./observables/iterates"
 
-// ordinals (bar)
+// ordinals (bar, and the heatmap with two category axes)
 export {
     calculateOrdinalStats,
     initialOrdinalChartData,
@@ -228,6 +237,8 @@ export {
     type OrdinalStats,
     type OrdinalValueStats,
 } from "./observables/ordinals"
+
+export {ordinal2DChartDataOf, type Ordinal2DChartData} from "./observables/ordinals2d"
 
 // outliers
 export {

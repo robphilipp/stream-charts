@@ -1,12 +1,18 @@
 # change history
 
-## version 2.2.0 (heatmap plot), unreleased
+## version 2.2.0 (heatmap plots), unreleased
+
+**Fixed**
+1. On a continuous y-axis, the value that the `<Tracker>` hands to `onTrackerUpdate` was the one at a point below the mouse, by the height of the chart's bottom margin, so it differed from the value in the tracker's label. They're now the same.
 
 **New**
 1. Added the `<HeatmapPlot>`: binned values over time, a row per series and a cell per datum, colored by its value (`TimeSeriesDataSource`, an `<OrdinalAxis>` of the series names). A datum is a bin ending at its time, so rates, counts and means plot directly. The colors span a fixed `valueDomain`, or run from 0 to a percentile of the visible values (`autoScalePercentile`, default 0.99) that moves up at once and eases down. It reports the range they span (`onValueRangeChange`), draws the visible cells in one batch per color (`colorLevels`), and takes the time plots' cadence, zoom, pan and hover settings. A cell whose value isn't finite (e.g. `NaN`) is left empty.
 2. Added `<HeatmapTooltipContent>`: the hovered cell's row, time bin and value, and the row's mean, highest value, and a sparkline of its values.
-3. Added `<ColorBar>`, a color key for a range, and `<LiveColorBar>` with `RangeStore`, a key that follows the heatmap's automatic range without redrawing the chart.
-4. The example app has a heatmap tab, with a page in its guide.
+3. Added `<ColorBar>`, a color key for a range, and `<LiveColorBar>` with `RangeStore`, a key that follows the heatmap's automatic range without redrawing the chart. Their numbers' `format` (a d3 format specifier) and `fixedWidthFont` keep the bar from moving as the numbers change.
+4. Added the `<HeatmapPlotOrdinal2D>`: a heatmap with categories on both axes, whose cells are colored by the latest value for their x- and y-category. It zooms and pans on both axes, can keep its zoom across remounts (`zoomState`, `onZoomStateChange`), and takes the `<HeatmapPlot>`'s color settings. Its automatic color range follows negative values, too.
+5. Added the `Ordinal2DDataSource`, which holds the latest value of each cell (so its data doesn't grow), its chart data (`Ordinal2DChartData`, created with `ordinal2DChartDataOf`), and `<HeatmapOrdinal2DTooltipContent>`: the hovered cell's row, column and value, the mean and highest value of its row and its column, and a sparkline of the row's values.
+6. The `<Tracker>` works on category axes: its label is the category under the mouse, and `onTrackerUpdate` reports the category's index.
+7. The example app has a tab for each heatmap, with a page for each in its guide.
 
 ## version 2.1.3 (raster tile placement)
 
