@@ -356,7 +356,6 @@ export function StreamingHeatmapOrdinal2DChart(props: Props): JSX.Element {
                         <LiveColorBar
                             colorInterpolator={colorInterpolator}
                             store={rangeStore}
-                            label="height"
                             format={COLOR_BAR_FORMAT}
                             fixedWidthFont={true}
                             color={theme.color as string}
@@ -364,7 +363,6 @@ export function StreamingHeatmapOrdinal2DChart(props: Props): JSX.Element {
                         <ColorBar
                             colorInterpolator={colorInterpolator}
                             range={FIXED_RANGE}
-                            label="height"
                             format={COLOR_BAR_FORMAT}
                             fixedWidthFont={true}
                             color={theme.color as string}
