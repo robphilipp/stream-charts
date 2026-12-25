@@ -16,12 +16,13 @@
 <div class="tsd-signature tsd-anchor-link" id="heatmapplot"><span class="tsd-kind-call-signature">HeatmapPlot</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">props</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/HeatmapPlotProps.html" class="tsd-signature-type tsd-kind-interface">HeatmapPlotProps</a><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">null</span><a href="#heatmapplot" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Renders a streaming heatmap over time: one row for each series held by the <a href="../interfaces/StreamingDataSource.html" class="tsd-kind-interface">StreamingDataSource</a>
-handed to the <a href="Chart.html" class="tsd-kind-function">Chart</a>. Time is cut into bins of the <code>timeBinSize</code>, and each bin is a cell, colored by the aggregate of the
-row's points in it (each a <a href="../interfaces/Datum.html" class="tsd-kind-interface">Datum</a>, <code>x</code> its time and <code>y</code> its value): e.g. their number, or the mean of
-their values.</p>
+handed to the <a href="Chart.html" class="tsd-kind-function">Chart</a>. Time is cut into bins of the <code>timeBinSize</code>, and each bin is a cell,
+colored by the aggregate of the row's points in it (each a <a href="../interfaces/Datum.html" class="tsd-kind-interface">Datum</a>, <code>x</code> its time and <code>y</code> its value): e.g.
+their number, or the mean of their values.</p>
 <p>A bin without points, or whose aggregate isn't finite, has no value, and is hatched (see <code>emptyCellColor</code>).
 That goes for the bins between the first and the latest point of all the rows, so a row that has gone quiet
-is hatched, too. (To fill in the gaps instead, see <code>missingData</code>.) The latest bin is drawn as it fills up, so its count or sum starts low.</p>
+is hatched, too. (To fill in the gaps instead, see
+<code>missingData</code>.) The latest bin is drawn as it fills up, so its count or sum starts low.</p>
 <p>Like the <a href="RasterPlot.html" class="tsd-kind-function">RasterPlot</a>, it plots against a continuous (time) x-axis and an ordinal y-axis
 whose categories are the series' names, and it must be a child of the <a href="Chart.html" class="tsd-kind-function">Chart</a>. It never
 subscribes to the data itself (see <a href="ScatterPlot.html" class="tsd-kind-function">ScatterPlot</a>): its time axes follow the data source
@@ -44,7 +45,7 @@ batched by color. Hovering a cell, while the data source is paused, shows it in 
 
 </div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/20b6f22a20ea907bc96970a0d405bac6bfcd8c91/packages/stream-charts/src/app/charts/plots/HeatmapPlot.tsx#L153">plots/HeatmapPlot.tsx:153</a></li></ul></aside></div></li></ul></section></div>
+<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/8f3ca7a8e3657493654cfac1b607ae330cac890c/packages/stream-charts/src/app/charts/plots/HeatmapPlot.tsx#L159">plots/HeatmapPlot.tsx:159</a></li></ul></aside></div></li></ul></section></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">
