@@ -6,7 +6,7 @@ import {
     type TimeSeries,
     type TimeSeriesChartData,
 } from "stream-charts";
-import {rateDataObservable} from "../dataproviders/randomRateData.ts";
+import {DEFAULT_BIN_SIZE, rateDataObservable} from "../dataproviders/placeCellData.ts";
 import type {ColorScaleName} from "../options/colorScales.ts";
 import {createInitialVisibility} from "../options/visibility.ts";
 import {devtools} from "zustand/middleware";
@@ -22,27 +22,34 @@ export type Range = [start: number, end: number]
 /*
     set up the data state
  */
-export const DEFAULT_DATA_UPDATE_PERIOD = 50
+export const DEFAULT_DATA_UPDATE_PERIOD = 25
 
 /**
- * Creates the firing-rate generator for the specified update period. The data source calls it with
+ * Creates the firing-rate generator for the specified update period and bin size. The data source calls it with
  * its *current* series each time it starts, so Run after Pause continues from the latest data
  * rather than starting over.
- * @param updatePeriod The period (ms) between updates (the length of a time bin)
+ * @param updatePeriod The period (ms) between updates
+ * @param binSize The length (ms) of the time bins
  * @return The data generator
  */
-const rates = (updatePeriod: number): DataGenerator<TimeSeriesChartData, TimeSeries> =>
-    currentSeries => rateDataObservable(currentSeries, updatePeriod)
+const rates = (updatePeriod: number, binSize: number): DataGenerator<TimeSeriesChartData, TimeSeries> =>
+    currentSeries => rateDataObservable(currentSeries, updatePeriod, binSize)
 
 /**
  * Creates the chart's data source
  * @param initialData The initial series (owned by the data source from here on)
  * @param dataUpdatePeriod The period (ms) between updates
+ * @param binSize The length (ms) of the time bins
  * @param dropAfterMs Data older than this (ms) is dropped
  * @return The data source
  */
-const newDataSource = (initialData: Array<TimeSeries>, dataUpdatePeriod: number, dropAfterMs: number): TimeSeriesDataSource =>
-    new TimeSeriesDataSource({initialData, generator: rates(dataUpdatePeriod), dropDataAfter: dropAfterMs})
+const newDataSource = (
+    initialData: Array<TimeSeries>,
+    dataUpdatePeriod: number,
+    binSize: number,
+    dropAfterMs: number
+): TimeSeriesDataSource =>
+    new TimeSeriesDataSource({initialData, generator: rates(dataUpdatePeriod, binSize), dropDataAfter: dropAfterMs})
 
 /*
     set up the visibility state
@@ -64,6 +71,8 @@ type HeatmapChartState = {
     // whether the time axes scroll smoothly between data updates (the plot's `withCadence`)
     cadence: boolean
     dataUpdatePeriod: number
+    // the length (ms) of the time bins
+    binSize: number
     colorScale: ColorScaleName
     // whether the top of the colors follows the data, or is fixed
     autoScaleColors: boolean
@@ -77,6 +86,7 @@ const initialState: HeatmapChartState = {
     windowingTime: 50,
     cadence: true,
     dataUpdatePeriod: DEFAULT_DATA_UPDATE_PERIOD,
+    binSize: DEFAULT_BIN_SIZE,
     colorScale: 'magma',
     autoScaleColors: false,
 }
@@ -89,6 +99,7 @@ type HeatmapChartActions = {
     setWindowingTime: (windowingTime: number) => void
     setCadence: (cadence: boolean) => void
     setDataUpdatePeriod: (dataUpdatePeriod: number) => void
+    setBinSize: (binSize: number) => void
     setColorScale: (colorScale: ColorScaleName) => void
     setAutoScaleColors: (autoScaleColors: boolean) => void
     reset: () => void
@@ -106,8 +117,8 @@ export const useHeatmapChartStore: UseBoundStore<StoreApi<HeatmapChartStore>> = 
         ...dataSourceSlice<TimeSeriesDataSource, TimeSeries>(
             set,
             get,
-            newDataSource([], initialState.dataUpdatePeriod, initialState.dropAfterMs),
-            initialData => newDataSource(initialData, get().dataUpdatePeriod, get().dropAfterMs)
+            newDataSource([], initialState.dataUpdatePeriod, initialState.binSize, initialState.dropAfterMs),
+            initialData => newDataSource(initialData, get().dataUpdatePeriod, get().binSize, get().dropAfterMs)
         ),
 
         setXAxisRange: (range: Range) => set({xAxisRange: range}),
@@ -135,11 +146,17 @@ export const useHeatmapChartStore: UseBoundStore<StoreApi<HeatmapChartStore>> = 
 
         setCadence: (cadence: boolean) => set({cadence}),
 
-        // the update period is baked into the generator, so give the data source a new one (only
+        // the update period (like the bin size) is baked into the generator, so give the data source a new one (only
         // possible while stopped, which is the only time the control is enabled)
         setDataUpdatePeriod: (dataUpdatePeriod: number): void => {
-            get().dataSource.setGenerator(rates(dataUpdatePeriod))
+            get().dataSource.setGenerator(rates(dataUpdatePeriod, get().binSize))
             set({dataUpdatePeriod})
+        },
+
+        // (the data the chart already holds keeps its bins, so the old and new ones can be compared)
+        setBinSize: (binSize: number): void => {
+            get().dataSource.setGenerator(rates(get().dataUpdatePeriod, binSize))
+            set({binSize})
         },
 
         // resets the settings, and replaces the data source with an empty one (which disposes of,

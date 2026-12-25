@@ -50,10 +50,11 @@ import {LagDisplay} from "./controls/LagDisplay.tsx";
 import {Divider} from "../ui/Divider.tsx";
 import {CadenceControl} from "./controls/CadenceControl.tsx";
 import {BufferingControl} from "./controls/BufferingControl.tsx";
+import {BinSizeControl} from "./controls/BinSizeControl.tsx";
 import {DataUpdateRateControl} from "./controls/DataUpdateRateControl.tsx";
 import {NumberOfSeriesControl} from "./controls/NumberOfSeriesControl.tsx";
-import {initialRateData, MAX_RATE} from "./dataproviders/randomRateData.ts";
-import {DEFAULT_DATA_UPDATE_PERIOD, useHeatmapChartStore} from "./appstate/heatmapChartStore.ts";
+import {initialRateData, TOP_RATE} from "./dataproviders/placeCellData.ts";
+import {useHeatmapChartStore} from "./appstate/heatmapChartStore.ts";
 
 /**
  * The properties of the heatmap example
@@ -71,7 +72,7 @@ const CHART_ID = Math.floor(Math.random() * Number.MAX_SAFE_INTEGER)
 const X_AXIS_ID = 'x-axis-1'
 
 // the values at the bottom and top of the colors when they don't follow the data (Hz)
-const FIXED_RANGE: [number, number] = [0, MAX_RATE]
+const FIXED_RANGE: [number, number] = [0, TOP_RATE]
 
 // the length of the initial data (ms)
 const INITIAL_DATA_MS = 2000
@@ -83,13 +84,14 @@ const formatMs = (time: number): string => `${formatNumber(time, " ,.0f")} ms`
  * Generates the initial (static) data for the specified number of series, named "HC 1" through
  * "HC {numberOfSeries}", matching the naming used for the chart's default initial data.
  * @param numberOfSeries The number of series for which to generate initial data
+ * @param binSize The length (ms) of the time bins
  * @return The generated initial data
  */
-function initialDataForSeriesCount(numberOfSeries: number): Array<TimeSeries> {
+function initialDataForSeriesCount(numberOfSeries: number, binSize: number): Array<TimeSeries> {
     return initialRateData(
         Array.from({length: numberOfSeries}, (_, index) => `HC ${index + 1}`),
-        DEFAULT_DATA_UPDATE_PERIOD,
-        INITIAL_DATA_MS / DEFAULT_DATA_UPDATE_PERIOD
+        binSize,
+        INITIAL_DATA_MS
     )
 }
 
@@ -104,8 +106,8 @@ function initialDataForSeriesCount(numberOfSeries: number): Array<TimeSeries> {
 const filterFrom = (filterValue: string): RegExp => regexFilter(filterValue).getOrElse(new RegExp(''))
 
 /**
- * An example wrapper to a heatmap: a row for each neuron, and a cell for each time bin, colored by the
- * neuron's firing rate. The chart's data comes from a data source held in the
+ * An example wrapper to a heatmap: a row for each group of place cells, and a cell for each time bin,
+ * colored by the group's firing rate (see placeCellData.ts). The chart's data comes from a data source held in the
  * app's store: Run/Pause start and stop the data source, which keeps ingesting even while this
  * chart is unmounted (e.g. on another page). The {@link Chart} updates itself with the new data
  * without causing React to re-render the component.
@@ -149,6 +151,9 @@ export function StreamingHeatmapChart(props: Props): JSX.Element {
 
     const dataUpdatePeriod = useHeatmapChartStore(state => state.dataUpdatePeriod)
     const setDataUpdatePeriod = useHeatmapChartStore(state => state.setDataUpdatePeriod)
+
+    const binSize = useHeatmapChartStore(state => state.binSize)
+    const setBinSize = useHeatmapChartStore(state => state.setBinSize)
 
     const windowingTime = useHeatmapChartStore(state => state.windowingTime)
     const setWindowingTime = useHeatmapChartStore(state => state.setWindowingTime)
@@ -228,7 +233,7 @@ export function StreamingHeatmapChart(props: Props): JSX.Element {
      */
     function handleNumberOfSeriesChange(count: number): void {
         setNumberOfSeries(count)
-        setInitialData(initialDataForSeriesCount(count))
+        setInitialData(initialDataForSeriesCount(count, binSize))
     }
 
     function handleWindowingTimeChange(ms: number): void {
@@ -410,6 +415,12 @@ export function StreamingHeatmapChart(props: Props): JSX.Element {
                                 onChange={() => setVisibility({...visibility, highlightAxes: !visibility.highlightAxes})}
                             />
                             <Divider theme={theme}/>
+                            <BinSizeControl
+                                theme={theme}
+                                binSize={binSize}
+                                handleBinSizeChange={setBinSize}
+                                disabled={running}
+                            />
                             <ColorScaleControl
                                 theme={theme}
                                 colorScale={colorScale}
@@ -451,7 +462,8 @@ export function StreamingHeatmapChart(props: Props): JSX.Element {
                     seriesFilter={filter}
                     onUpdateAxesBounds={handleChartTimeUpdate}
                     windowingTime={windowingTime}
-                    dataUpdatePeriod={dataUpdatePeriod}
+                    // (new data arrives once a bin has ended, so no more often than that)
+                    dataUpdatePeriod={Math.max(dataUpdatePeriod, binSize)}
                 >
                     <ContinuousAxis
                         axisId="x-axis-1"
@@ -467,7 +479,7 @@ export function StreamingHeatmapChart(props: Props): JSX.Element {
                         axisId="y-axis-1"
                         location={AxisLocation.Left}
                         categories={initialData.map(series => series.name)}
-                        label="Neuron ID"
+                        label="Place cells"
                     />
                     <EmptyAxis
                         axisId="y-axis-2"

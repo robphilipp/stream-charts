@@ -7,35 +7,52 @@ The heatmap is the one to reach for when there are too many series for lines, or
 #### what you're looking at
 
 <figure>
-    <img src="./images/heatmap-chart.png" alt="The heatmap example: thirty-two neurons, one per row, their firing rates as colors from black (low) to yellow (high), with bright diagonal stripes where a bump of activity travels down the rows, and a color bar above the chart">
+    <img src="./images/heatmap-chart.png" alt="The heatmap example: thirty-two rows of place cells, their firing rates as colors from black (low) to yellow (high). Striped diagonal bands run down and back up the rows, with thin, almost vertical lines between them, and a color bar above the chart">
     <figcaption>
-        <b>Figure 8</b> The heatmap, with its color bar. Each row is a neuron, and each cell is its firing rate over 50 ms. The bright stripes are a bump of activity traveling down the rows.
+        <b>Figure 8</b> The heatmap, with its color bar. Each row is a group of place cells, and each cell of the heatmap is their firing rate over 25 ms. The wide bands are a rat running back and forth on a track. The thin lines between them are its brain replaying the runs.
     </figcaption>
 </figure>
 
-The example has thirty-two neurons, named "HC 1" through "HC 32", one per row. Every 50 ms (to start with), each neuron gets a new firing rate: how many spikes per second (Hz) it fired over that time. The neurons take turns: a bump of activity travels down the rows, once every four seconds, and starts over at the top when it runs off the bottom. All of it sits on a low, random background.
+The example simulates the *place cells* of a rat's hippocampus, while the rat runs back and forth on a track. A place cell fires when the rat is at the cell's own place on the track. There are thirty-two rows, named "HC 1" through "HC 32", in the order of their places, from one end of the track to the other. Each row counts the spikes of fifty cells that share a place, and shows how many spikes a second (Hz) a cell fired, on average.
+
+There are three things to see:
+
+- **The runs.** The wide diagonal bands are the rat running down the track (three seconds), and back again, with a second's rest at each end.
+- **The theta rhythm.** The bands are made of stripes. While the rat runs, its place cells fire in time with a rhythm of about eight cycles a second. And the stripes are steeper than the band: in each cycle, the activity sweeps from the places just behind the rat to the ones just ahead of it.
+- **The replays.** The thin, almost vertical lines are what happens while the rat rests: the cells replay the run it just made, *backwards*, in a fifth of a second.
+
+All of this has been found in real rats, although the example's version of it is simplified. The spikes are random, so no two laps look quite the same.
 
 The rate belongs to the *whole* bin, rather than to a point in time. In the data, a point's time is the **end** of its bin, and the bin starts where the previous one ended. So the bins don't all have to be the same length.
 
-Just as for the raster chart, the x-axis is time, and the y-axis is an *ordinal* (category) axis, with one category per neuron.
+Just as for the raster chart, the x-axis is time, and the y-axis is an *ordinal* (category) axis, with one category per group of cells.
 
 The **color bar**, above the chart, says which colors stand for which values.
 
 #### controls just for this chart
 
 <figure>
-    <img src="./images/heatmap-controls.png" alt="The heatmap's expanded control panel, with the controls just for the heatmap outlined: the colors, and whether they follow the data" width="460px">
+    <img src="./images/heatmap-controls.png" alt="The heatmap's expanded control panel, with the controls just for the heatmap outlined: the bin size, the colors, and whether they follow the data" width="460px">
     <figcaption>
         <b>Figure 9</b> The heatmap's control panel, opened with the expand button. The outlined controls are just for the heatmap, and the rest are the common controls (see the common controls page).
     </figcaption>
 </figure>
 
+- **Bin Size (ms)** – The length of the time bins in which the spikes are counted (25 ms to start with, and at least 5 ms). It isn't the same as the **Update Rate**, which is how often the data arrives: an update hands over the bins that have ended since the last one, whether that's several, or none. Changing the bin size only affects the new data, so you can compare it with what's already in the chart. Like the update rate, it can only be changed while the chart is paused. *Wired to:* nothing in the library. The bins belong to the data, and the plot draws whatever bins it's handed.
 - **Colors** – The color scale: how a low value fades into a high one. *Wired to:* the plot's `colorInterpolator` property (and the color bar's). The scales come from [d3](https://d3js.org/d3-scale-chromatic/sequential), and any function that turns a number from 0 to 1 into a color will do.
-- **colors follow the data** – When unchecked, the colors span a fixed range (0 to 43 Hz), so a color always means the same value. When checked, the top of the range follows the data that's in view. That's handy when you don't know beforehand how high the values go. *Wired to:* the plot's `valueDomain` property, which is left out when the box is checked.
+- **colors follow the data** – When unchecked, the colors span a fixed range (0 to 50 Hz), so a color always means the same value. When checked, the top of the range follows the data that's in view. That's handy when you don't know beforehand how high the values go. *Wired to:* the plot's `valueDomain` property, which is left out when the box is checked.
 
 When the colors follow the data, the top of the range is the 99th percentile of the values in view, rather than the highest one, so that a few extreme values don't leave everything else in the dark. (Set the plot's `autoScalePercentile` to change that.) It moves up as soon as there are higher values, and eases down when there aren't, so the colors don't flicker.
 
-Try it: type `HC 16$` into the filter, check **colors follow the data**, and zoom in on a stretch where the neuron is quiet. The color bar's top drops from around 40 Hz to just a few Hz, and the random background shows up.
+Try it: type `HC 16$` into the filter, check **colors follow the data**, and zoom in on a stretch where the cells are quiet. The color bar's top drops from tens of Hz to just a few, and the random background shows up.
+
+#### how long should a bin be?
+
+It's a trade-off, and the example is a good place to try it. Let it run for a few seconds, pause, change the **Bin Size**, and run it again.
+
+- With bins of **200 ms**, the replays all but disappear, and so do the theta stripes. Each is over within a bin or so, so all that's left of it is a small part of the bin's average. What remains is a smooth picture of where the rat was.
+- With bins of **5 ms**, the patterns are as sharp as they get, but the rates are noisy: there are only a few spikes in such a short bin, and one more or less makes a big difference.
+- Somewhere in between, short enough for the fastest thing you want to see, and no shorter, is usually best.
 
 #### things to know when you use your own data
 
@@ -49,8 +66,8 @@ Try it: type `HC 16$` into the filter, check **colors follow the data**, and zoo
 The example (yours to copy, change, or ignore):
 - `src/app/examples/StreamingHeatmapChart.tsx` – the control bar, the color bar, and the chart itself
 - `src/app/examples/appstate/heatmapChartStore.ts` – the example's state, including its data source
-- `src/app/examples/dataproviders/randomRateData.ts` – the firing-rate data generator
-- `src/app/examples/controls/ColorScaleControl.tsx` – the controls for the colors
+- `src/app/examples/dataproviders/placeCellData.ts` – the simulated place cells, and the binning of their spikes
+- `src/app/examples/controls/BinSizeControl.tsx` and `ColorScaleControl.tsx` – the controls for the bin size and the colors
 
 The library (what you'd use in your own application):
 - `<Chart>`, `<ContinuousAxis>`, `<OrdinalAxis>`, `<EmptyAxis>`, `<HeatmapPlot>`, `<Tracker>`, `<Tooltip>` with `<HeatmapTooltipContent>`, and `<ColorBar>` or `<LiveColorBar>` with a `RangeStore`
