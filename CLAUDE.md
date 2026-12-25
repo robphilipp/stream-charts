@@ -41,7 +41,7 @@ The library is React + D3, demonstrated by the example app, showcasing real-time
 randomXxxData.ts  →  RxJS Observable<TimeSeriesChartData>
                    →  Chart.tsx (manages subscriptions, creates SVG)
                    →  Context Providers (axes, dimensions, mouse, tooltip, data)
-                   →  Plot components (ScatterPlot, RasterPlot, BarPlot, PoincarePlot)
+                   →  Plot components (ScatterPlot, RasterPlot, HeatmapPlot, BarPlot, PoincarePlot)
                    →  D3 directly mutates SVG elements
 ```
 
@@ -69,8 +69,8 @@ Each child reads what it needs from context; `Chart.tsx` owns the SVG and subscr
 ### Key Directories
 
 - `packages/stream-charts/src/app/charts/` — All chart internals (axes, plots, hooks, providers, series, observables, legends, trackers, tooltips, subscriptions, styling)
-- `packages/stream-charts/src/app/charts/plots/` — The plot components (`ScatterPlot`, `RasterPlot`, `BarPlot`, `PoincarePlot`, `OutlierPlot`, `GeoPlot`), with their helpers in subdirectories: `plot-utils/` (shared by the plots: canvas setup and axis assignment in `plot.ts`, hit-testing, auto-scaling, colorized lines, constants), `hooks/` (the plots' zoom/pan and streaming time-axis hooks), and `geo-utils/` (the `GeoPlot`'s projections, layers, markers, pens, flashes, and scene drawing)
-- `packages/examples/src/app/examples/` — Full working chart examples (`StreamingScatterChart`, `StreamingRasterChart`, `StreamingBarChart`, `StreamingPoincareChart`) plus random data generators
+- `packages/stream-charts/src/app/charts/plots/` — The plot components (`ScatterPlot`, `RasterPlot`, `HeatmapPlot`, `BarPlot`, `PoincarePlot`, `OutlierPlot`, `GeoPlot`), with their helpers in subdirectories: `plot-utils/` (shared by the plots: canvas setup and axis assignment in `plot.ts`, hit-testing, auto-scaling, colorized lines, constants), `hooks/` (the plots' zoom/pan and streaming time-axis hooks), and `geo-utils/` (the `GeoPlot`'s projections, layers, markers, pens, flashes, and scene drawing)
+- `packages/examples/src/app/examples/` — Full working chart examples (`StreamingScatterChart`, `StreamingRasterChart`, `StreamingHeatmapChart`, `StreamingBarChart`, `StreamingPoincareChart`) plus random data generators
 - `packages/examples/src/app/ui/` — Generic UI components (Toggle, Button, Checkbox, Tabs) and theme definitions
 
 ### D3 Integration

@@ -19,6 +19,10 @@ The sliding column is the example's doing, not the library's. The library just r
 - **It highlights.** Hover over a series in the legend, and that series is highlighted in the chart (and the rest fade into the background). It works the other way, too: hover over a series in the chart, and it's highlighted in the legend. With fifty neurons in the raster chart, that's the easiest way to find the one you're after.
 - **It scrolls.** When there are more series than fit, the legend scrolls.
 
+#### the color bar
+
+In a heatmap, the colors stand for *values* rather than for series, so it has a color bar instead of a legend: `<ColorBar>`, or `<LiveColorBar>` when the range of the colors follows the data. It isn't part of the chart, so put it wherever you like. The heatmap chart's page has the details.
+
 #### styling
 
 The legend's look – its font, colors, background, border, padding, and the size of the color swatches – is set through its `style` property. The examples pass in the colors from the current theme, which is how the legend switches between light and dark along with everything else.

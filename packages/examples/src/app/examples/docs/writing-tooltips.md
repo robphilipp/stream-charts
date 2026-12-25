@@ -152,6 +152,55 @@ export function MyRasterTooltip(): ReactElement {
 }
 ```
 
+#### the heatmap chart
+
+The heatmap plot hands the tooltip:
+
+- `series` – just one datum: the cell under the mouse (`series[0]`). Its `x` is the *end* of the cell's time bin
+- `metadata.cellStart` – the start of the cell's time bin
+- `metadata.cells` – all of the row's cells (that the chart holds)
+- `time` – the time under the mouse
+
+Our heatmap tooltip shows the cell's rate, and how that compares to the neuron's highest one:
+
+```tsx
+import type {ReactElement} from "react";
+import {TooltipContent, type Datum, type HeatmapTooltipMetadata} from "stream-charts";
+
+type HeatmapContent = {
+    neuron: string
+    cell: Datum
+    cellStart: number
+    highest: number
+}
+
+export function MyHeatmapTooltip(): ReactElement {
+    return (
+        <TooltipContent<Datum, HeatmapTooltipMetadata, HeatmapContent>
+            capture={(neuron, _time, {series, metadata}) => {
+                const cell = series[0]
+                if (cell === undefined) return undefined
+                let highest = -Infinity
+                for (let i = 0; i < metadata.cells.length; i++) {
+                    // (a missing value is NaN)
+                    const rate = metadata.cells[i].y
+                    if (rate > highest) highest = rate
+                }
+                return {neuron, cell, cellStart: metadata.cellStart, highest}
+            }}
+        >
+            {({neuron, cell, cellStart, highest}) => (
+                <>
+                    <div style={{fontWeight: 600}}>{neuron}</div>
+                    <div>{cellStart.toFixed(0)} to {cell.x.toFixed(0)} ms</div>
+                    <div>{cell.y.toFixed(1)} Hz ({(100 * cell.y / highest).toFixed(0)}% of its highest)</div>
+                </>
+            )}
+        </TooltipContent>
+    )
+}
+```
+
 #### the Poincaré chart
 
 The Poincaré plot hands the tooltip:
@@ -323,7 +372,7 @@ The library's `<GeoPlotTooltipContent>` takes formatters for the position, the t
 
 #### things to know
 
-- **Most tooltips only show while the chart is paused.** The scatter, raster, Poincaré, and bar plots don't hit-test while their data source is running, so there's nothing for a tooltip to do. (Chasing a moving line with the mouse isn't much fun anyway.) The outlier plot is one exception: its bands can be hovered while it streams, too. The geo plot is the other: its places don't move, so its events and aggregates can be hovered while it streams, and an open tooltip keeps up with the aggregate under a resting mouse.
+- **Most tooltips only show while the chart is paused.** The scatter, raster, heatmap, Poincaré, and bar plots don't hit-test while their data source is running, so there's nothing for a tooltip to do. (Chasing a moving line with the mouse isn't much fun anyway.) The outlier plot is one exception: its bands can be hovered while it streams, too. The geo plot is the other: its places don't move, so its events and aggregates can be hovered while it streams, and an open tooltip keeps up with the aggregate under a resting mouse.
 - **The capture function runs on every mouse move.** Keep it quick. The series can hold thousands of points, so a loop over them is fine, but anything slower adds up.
 - **Copy what you need out of the series.** The series is the data source's live data, which keeps changing as data arrives (and gets dropped). That's why the tooltips above pull out the values they show, rather than keeping the series around.
 - **One tooltip per chart.** A chart has one content provider at a time, so put one tooltip component inside the `<Tooltip>`. When you need different content for different elements, switch on `providerId` (or on the metadata), as the bar and outlier tooltips do.

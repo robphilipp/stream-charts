@@ -61,6 +61,7 @@ export {
     type GeoMapColors,
     type Props as GeoPlotProps,
 } from "./plots/GeoPlot"
+export {HeatmapPlot, type Props as HeatmapPlotProps} from "./plots/HeatmapPlot"
 export {GeoProjections, type GeoPlotViewState, type GeoProjectionName} from "./plots/geo-utils/geoProjections"
 export {type GeoTooltipMetadata} from "./plots/geo-utils/geoMarkers"
 export {type GeoFlash, type GeoFlashOptions} from "./plots/geo-utils/geoFlashes"
@@ -102,6 +103,11 @@ export {PoincarePlotTooltipContent, type Props as PoincarePlotTooltipContentProp
 export {BarPlotTooltipContent, type Props as BarPlotTooltipContentProps} from "./tooltips/BarPlotTooltipContent"
 export {OutlierPlotTooltipContent, type Props as OutlierPlotTooltipContentProps} from "./tooltips/OutlierPlotTooltipContent"
 export {GeoPlotTooltipContent, type Props as GeoPlotTooltipContentProps} from "./tooltips/GeoPlotTooltipContent"
+export {
+    HeatmapTooltipContent,
+    type HeatmapTooltipMetadata,
+    type Props as HeatmapTooltipContentProps,
+} from "./tooltips/HeatmapTooltipContent"
 export {DefaultOutlierTooltipContent} from "./tooltips/DefaultOutlierTooltipContent"
 export {
     useOutlierTooltip,
@@ -131,6 +137,8 @@ export {
 } from "./trackers/trackerUtils"
 export {Legend, type Props as LegendProps, type LegendStyle} from "./legends/Legend"
 export {defaultLegendStyle, LegendLocation} from "./legends/constants"
+export {ColorBar, LiveColorBar, type Props as ColorBarProps} from "./legends/ColorBar"
+export {RangeStore} from "./legends/rangeStore"
 
 /*
  | DATA SOURCES

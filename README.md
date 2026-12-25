@@ -21,12 +21,13 @@
 
 **The demo app** (in [`packages/examples`](#run-demo)) has a tab for each chart type, each with a control bar for trying out the chart's options while the data streams – buffering, update rates, markers, interpolation, legends, and so on. Its intro walks through the charts and the library's design, with tutorials on adding your own data source, writing your own tooltips, building a scatter chart from sensor data, and building a geo chart of sensor events.
 
-Six plot types are available:
+Seven plot types are available:
 
 | plot | for | example |
 |---|---|---|
 | [&lt;ScatterPlot/&gt;](#scatter-plot) | values over time (lines, with optional markers) | sensor readings, weights |
 | [&lt;RasterPlot/&gt;](#raster-plot) | events over time, one row per category | neuron spikes |
+| [&lt;HeatmapPlot/&gt;](#heatmap-plot) | binned values over time, one row per category, colored by value | firing rates of thousands of cells |
 | [&lt;BarPlot/&gt;](#bar-plot) | the current value and running statistics of each category | min, max, mean, and windowed min/max/mean |
 | [&lt;PoincarePlot/&gt;](#poincare-plot) | a sequence plotted against itself (`f[n+m](x)` vs `f[n](x)`) | iterated maps, chaotic systems |
 | [&lt;OutlierPlot/&gt;](#outlier-plot) | values over time, with confidence bands that flag outliers | a price index with 1σ, 2σ, 3σ bands |
@@ -61,6 +62,7 @@ Six plot types are available:
   - [properties common to the plots](#plot-common)
   - [&lt;ScatterPlot/&gt;](#scatter-plot)
   - [&lt;RasterPlot/&gt;](#raster-plot)
+  - [&lt;HeatmapPlot/&gt;](#heatmap-plot)
   - [&lt;BarPlot/&gt;](#bar-plot)
   - [&lt;PoincarePlot/&gt;](#poincare-plot)
   - [&lt;OutlierPlot/&gt;](#outlier-plot)
@@ -303,6 +305,7 @@ A data source owns the stream. It holds the series, subscribes to the generator 
 |---|---|---|---|---|
 | values over time | `TimeSeriesDataSource` | `TimeSeriesChartData` | `Datum` (`{x, y}`) | `<ScatterPlot>` |
 | events over time | `TimeSeriesDataSource` | `TimeSeriesChartData` | `Datum` (`{x, y}`) | `<RasterPlot>` |
+| binned values over time (rates, counts, means) | `TimeSeriesDataSource` | `TimeSeriesChartData` | `Datum` (`{x, y}`: the bin's end and its value) | `<HeatmapPlot>` |
 | a sequence plotted against itself | `IteratesDataSource` | `IterateChartData` | `IterateDatum` (`{time, iterateN, iterateN_1}`) | `<PoincarePlot>` |
 | the latest value of each category | `OrdinalDataSource` | `OrdinalChartData` | `OrdinalDatum` (`{time, ordinal, value}`) | `<BarPlot>` |
 | values over time, with confidence bounds | `OutlierDataSource` | `OutlierChartData` | `OutlierDatum` (`{datum, bounds}`) | `<OutlierPlot>` |
@@ -368,7 +371,7 @@ Two things to get right in your observable:
 
 Every chart data object holds `seriesNames: Set<string>`, and a `newPoints` map from each series' name to its new points. Each plot's chart data adds a little more.
 
-**`TimeSeriesChartData`** (scatter and raster plots)
+**`TimeSeriesChartData`** (scatter, raster, and heatmap plots)
 ```ts
 interface TimeSeriesChartData {
     seriesNames: Set<string>
@@ -378,7 +381,7 @@ interface TimeSeriesChartData {
     currentTime?: number
 }
 ```
-For a raster plot, each datum is an event (for example, a neuron's spike) at time `x`. Its `y` is shown in the tooltip.
+For a raster plot, each datum is an event (for example, a neuron's spike) at time `x`. Its `y` is shown in the tooltip. For a heatmap, each datum is a cell: `x` is the end of its time bin, and `y` its value.
 
 **`IterateChartData`** (Poincaré plot)
 
@@ -448,7 +451,7 @@ A series is a named array of data. Its data is held in a `FastShiftArray`, so th
 |---|---|
 | `emptySeries<D>(name)`, `emptySeriesFor<D>(names)` | empty series (a good start for streaming data) |
 | `seriesFrom<D>(name, data)` | a series holding the data |
-| `timeSeriesFromTuples(name, [[time, value], ...])` | a time series (scatter, raster) |
+| `timeSeriesFromTuples(name, [[time, value], ...])` | a time series (scatter, raster, heatmap) |
 | `iterateSeriesFromTuples(name, [[time, iterateN, iterateN_1], ...])` | an iterate series (Poincaré) |
 | `ordinateSeriesFromTuples(name, [[time, ordinal, value], ...])` | an ordinal series (bar) |
 | `outlierSeriesFor(name, measures, [[time, value, bounds], ...])`, `outlierSeriesFrom(name, data, measures)` | an outlier series |
@@ -564,6 +567,7 @@ Each plot needs particular kinds of axes:
 |---|---|---|
 | `<ScatterPlot>` | `<ContinuousAxis>` | `<ContinuousAxis>` |
 | `<RasterPlot>` | `<ContinuousAxis>` | `<OrdinalAxis>` |
+| `<HeatmapPlot>` | `<ContinuousAxis>` | `<OrdinalAxis>` |
 | `<PoincarePlot>` | `<ContinuousAxis>` | `<ContinuousAxis>` |
 | `<BarPlot>` | `<OrdinalAxis>` | `<ContinuousAxis>` |
 | `<OutlierPlot>` | `<ContinuousAxis>` | `<ContinuousAxis>` |
@@ -605,7 +609,7 @@ A numeric axis, for time on the x-axis, or for values on either axis.
 
 #### <span id="ordinal-axis">&lt;OrdinalAxis/&gt;</span>
 
-A category axis (a d3 band scale). The raster plot uses one for its y-axis (one row per series), and the bar plot uses one for its x-axis (one bar per series).
+A category axis (a d3 band scale). The raster plot and the heatmap use one for their y-axis (one row per series), and the bar plot uses one for its x-axis (one bar per series).
 
 ```tsx
 <OrdinalAxis axisId="y-axis-1" location={AxisLocation.Left} categories={dataSource.seriesList().map(s => s.name)} label="neuron"/>
@@ -713,6 +717,44 @@ Events over time: each series is a row, and each datum is a short vertical line 
         <RasterPlotTooltipContent xFormatter={value => formatNumber(value, " ,.0f") + ' ms'}/>
     </Tooltip>
     <RasterPlot spikeMargin={1} panEnabled={true} zoomEnabled={true}/>
+</Chart>
+```
+
+#### <span id="heatmap-plot">&lt;HeatmapPlot/&gt;</span>
+
+Binned values over time: each series is a row, and each datum is a cell colored by its value. A datum stands for the stretch of time since the row's previous datum (a bin ending at `x`), so rates, counts and means plot directly, and the bins needn't all be the same length. Where a raster of thousands of rows is a blur, a heatmap of their rates (or of rows that each pool a few cells) shows what fires together, and when. Like the raster, the x-axis is a `<ContinuousAxis>` and the y-axis an `<OrdinalAxis>` whose categories are the series names. Uses a `TimeSeriesDataSource`. ([full example](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/StreamingHeatmapChart.tsx), [walkthrough](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/heatmap-chart.md))
+
+<picture>
+    <source media="(prefers-color-scheme: dark)" srcset="packages/examples/public/images/heatmap-chart-dark.png">
+    <img src="packages/examples/public/images/heatmap-chart-light.png" alt="the heatmap chart example: the firing rates of simulated place cells, one row for each place on a track, as a rat runs back and forth">
+</picture>
+
+| prop | type | description |
+|---|---|---|
+| `colorInterpolator` | `(fraction: number) => string` | Maps a value's place in the range (0 at the bottom, 1 at the top) to a color (default d3's `interpolateMagma`). Any d3 `interpolate…` scale works; for changes, a diverging one such as `t => interpolateRdBu(1 - t)`. The default suits a dark background; on a light one, use a scale that starts with a light color. |
+| `valueDomain` | `[min, max]` | The values at the bottom and top of the colors; values outside take the end colors. Without it, the bottom is 0 and the top follows the data, so set it for data that can be negative. |
+| `autoScalePercentile` | `number` (0 to 1) | Without a `valueDomain`, the top of the colors is this percentile of the visible values (default 0.99), so a few very high cells don't wash out the rest. It moves up at once and eases down. |
+| `colorLevels` | `number` | The number of distinct colors (default 64); cells are drawn in one batch per color. |
+| `onValueRangeChange` | `(range: [min, max]) => void` | Called with the range the colors span whenever it changes, e.g. to draw a `<ColorBar>`. |
+| `cellDuration` | `number` | The first cell's duration in each row, where the data can't tell it (default: the gap between the row's first two values). |
+
+A cell starts where the row's previous one ends, so a bin left out of the data isn't a gap: the next cell stretches back over it. To leave a hole, send the bin with a value of `NaN`. The `colorInterpolator` and `onValueRangeChange` should keep the same identity from one render to the next (e.g. a d3 function, or a `RangeStore`'s `report`).
+
+It also takes the time plots' `withCadence`, `panEnabled`, `zoomEnabled`, `zoomKeyModifiersRequired`, `highlightAxesOnMouseOver`, `onZoomReset` and `axisAssignments`. Its tooltip content, `<HeatmapTooltipContent>`, shows the hovered cell's row, time bin and value, and the row's mean, highest value, and a sparkline of its values.
+
+`<ColorBar>` draws the colors' key (an HTML element: put it beside the chart). With an automatic scale, hand a `RangeStore`'s `report` to `onValueRangeChange` and the store to a `<LiveColorBar>`: only the bar redraws as the range moves, not the chart.
+
+```tsx
+const range = useMemo(() => new RangeStore(), [])
+
+<LiveColorBar colorInterpolator={interpolateMagma} store={range} label="Hz"/>
+<Chart chartId={7} width={width} height={height} dataSource={rates} windowingTime={50}>
+    <ContinuousAxis axisId="x-axis-1" location={AxisLocation.Bottom} domain={[0, 5000]} label="t (ms)"/>
+    <OrdinalAxis axisId="y-axis-1" location={AxisLocation.Left} categories={rows} label="cells"/>
+    <HeatmapPlot colorInterpolator={interpolateMagma} onValueRangeChange={range.report} withCadence={true}/>
+    <Tooltip visible={true}>
+        <HeatmapTooltipContent xFormatter={t => `${t} ms`} yFormatter={v => `${v.toFixed(1)} Hz`}/>
+    </Tooltip>
 </Chart>
 ```
 
@@ -1062,6 +1104,13 @@ Each content component also takes a `style` that overrides parts of the `<Toolti
 | `yFormatter` | Formats the values (the spike's value, and the mean and standard deviation of the values). |
 | `intervalFormatter` | Formats the mean time between spikes, a duration (defaults to the `xFormatter`). Give it its own formatter when the times aren't formatted as durations, for example as the time of day. |
 
+**&lt;HeatmapTooltipContent/&gt;** shows the cell under the mouse (its row, time bin, and value), with the row's mean and highest value over the data the chart holds, and a sparkline of the row's values.
+
+| prop | description |
+|---|---|
+| `xFormatter` | Formats the start and end of the cell's time bin. |
+| `yFormatter` | Formats the values (the cell's, and the row's mean and highest value). |
+
 **&lt;BarPlotTooltipContent/&gt;** shows the category under the mouse, with its value and statistics, and a sparkline of its values over the data the chart holds.
 
 | prop | description |
@@ -1129,6 +1178,7 @@ What `tooltipData` holds (`{series, metadata}`) depends on the plot:
 |---|---|---|
 | scatter | the series' data (`Datum`s) | `ScatterTooltipMetadata`: `points`, either `{kind: 'point', before, point, after}` or `{kind: 'segment', before, after}` |
 | raster | the spike under the mouse (`series[0]`) | `RasterTooltipMetadata`: `spikes`, all of the series' spikes |
+| heatmap | the cell under the mouse (`series[0]`) | `HeatmapTooltipMetadata`: `cellStart`, the start of the cell's time bin, and `cells`, all of the row's cells |
 | bar | the category's data | `WindowedOrdinalStats`, the lifetime and windowed statistics. `providerId` says which element is under the mouse (see `BAR_CHART_TOOLTIP_PROVIDER_IDS`). |
 | outlier | the series' data | `OutlierBandTooltipMetadata`: the `datum`, the band's `upperMeasure` and `lowerMeasure`, its `bandIndex`, and `pointsInBand` |
 | geo | the event under the mouse (empty for an aggregate) | `GeoTooltipMetadata`: either `{kind: 'event', seriesName, datum}` or `{kind: 'aggregate', rollup, aggregate, group?}`, where `group` is the group whose wedge is under the mouse (with `pies`) |
@@ -1192,7 +1242,7 @@ The full API, including the formatting helpers (`formatNumber`, `formatTime`, `f
 The [demo app](#run-demo) in `packages/examples` has one tab for each plot type, and a set of guide pages (shown in the app's intro, and readable on GitHub):
 
 - **Getting oriented:** [intro](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/intro.md), [what the pages cover](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/contents.md), [anatomy of an example](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/anatomy-of-example.md), and [the common controls](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/common-controls.md), which says which library option each control is wired to.
-- **The plots:** [scatter](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/scatter-chart.md), [raster](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/raster-chart.md), [Poincaré](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/poincare-chart.md), [bar](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/bar-chart.md), [outlier](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/outlier-chart.md), and [geo](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/geo-chart.md).
+- **The plots:** [scatter](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/scatter-chart.md), [raster](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/raster-chart.md), [heatmap](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/heatmap-chart.md), [Poincaré](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/poincare-chart.md), [bar](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/bar-chart.md), [outlier](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/outlier-chart.md), and [geo](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/geo-chart.md).
 - **The extras:** [axes](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/axes.md) (the kinds of axes, their options, and which plots take which), [legends](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/legends.md), [theming](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/theming.md), and [tooltips and trackers](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/tooltips-and-trackers.md).
 - **Under the hood:** [some context](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/some-context.md) (which supporting libraries you need, sizing charts, and keeping state), [where the code lives](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/where-the-code-lives.md), and [how the data flows](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/how-the-data-flows.md).
 - **Tutorials:** [adding your own data source](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/adding-a-data-source.md), from an RxJS observable to a chart; [writing your own tooltips](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/writing-tooltips.md), one for each plot; [your own scatter chart, from sensor data](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/scatter-chart-from-sensor-data.md), with irregular readings, two y-axes, and a legend, tracker, and tooltip; and [your own geo chart](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/geo-chart-tutorial.md), from sensor events to a globe with roll-ups.
