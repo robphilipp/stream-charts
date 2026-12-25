@@ -41,11 +41,16 @@ describe('the state of the heatmap example with two numeric axes', () => {
         expectLatestTime(100)
     })
 
-    it('keeps the points for the chosen time, also after a reset', () => {
+    it('keeps the points for the drop-after time, or for as long as the time bin, also after a reset', () => {
         const oldest = (): number => Math.min(...store().dataSource.seriesList().map(({data}) => data[0].time))
-        store().setKeepMs(100)
+        store().setDropAfterMs(100)
+        store().setTimeBinSize(200)
         store().setRunning(true)
-        jest.advanceTimersByTime(500)
+        jest.advanceTimersByTime(1000)
+        expect(latestTime() - oldest()).toBeGreaterThan(150)
+        expect(latestTime() - oldest()).toBeLessThanOrEqual(200)
+        store().setTimeBinSize(50)
+        jest.advanceTimersByTime(100)
         expect(latestTime() - oldest()).toBeLessThanOrEqual(100)
 
         store().reset()
@@ -62,7 +67,8 @@ describe('the state of the heatmap example with two numeric axes', () => {
         store().setAggregation('variance')
         store().setInterpolation('smooth')
         store().setColorLevels(8)
-        store().setKeepMs(50)
+        store().setTimeBinSize(50)
+        store().setDropAfterMs(20_000)
         store().setAutoScaleColors(true)
         store().setZoomState({k: 0.5, ranges: {x: [2, 9]}})
         store().setVisibility({...store().visibility, tooltip: true})
@@ -70,7 +76,7 @@ describe('the state of the heatmap example with two numeric axes', () => {
         store().reset()
 
         expect(store()).toMatchObject({
-            colorScale: undefined, xBinSize: 0.25, yBinSize: 0.25, aggregation: 'mean', interpolation: 'none', colorLevels: 64, keepMs: 750, autoScaleColors: false, zoomState: undefined, dataUpdatePeriod: 25, running: false, visibility: {tooltip: false}
+            colorScale: undefined, xBinSize: 0.25, yBinSize: 0.25, aggregation: 'mean', interpolation: 'none', colorLevels: 64, timeBinSize: 750, dropAfterMs: 10_000, autoScaleColors: false, zoomState: undefined, dataUpdatePeriod: 25, running: false, visibility: {tooltip: false}
         })
         expect(store().dataSource.seriesList()).toEqual([])
     })

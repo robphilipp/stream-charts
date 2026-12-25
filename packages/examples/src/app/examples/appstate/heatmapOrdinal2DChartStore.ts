@@ -2,13 +2,14 @@ import type {UseBoundStore} from "zustand";
 import {create, type StoreApi} from 'zustand';
 import {
     Ordinal2DDataSource,
+    type AggregationName,
     type CellInterpolation,
     type DataGenerator,
     type Ordinal2DChartData,
     type OrdinalSeries,
     type OrdinalZoomState,
 } from "stream-charts";
-import {COLUMNS, waveDataObservable} from "../dataproviders/waveData.ts";
+import {COLUMNS, DEFAULT_TIME_BIN_SIZE, waveDataObservable} from "../dataproviders/waveData.ts";
 import {type ColorScaleName, DEFAULT_COLOR_LEVELS} from "../options/colorScales.ts";
 import {createInitialVisibility} from "../options/visibility.ts";
 import {devtools} from "zustand/middleware";
@@ -34,13 +35,22 @@ const waves = (updatePeriod: number): DataGenerator<Ordinal2DChartData, OrdinalS
     currentSeries => waveDataObservable(currentSeries, COLUMNS, updatePeriod)
 
 /**
- * Creates the chart's data source
+ * How long the data source keeps the points
+ * @param settings The drop-after setting, and the length of the plot's time bin (ms)
+ * @return The time (ms): that of the drop-after setting, but at least as long as the plot needs the points
+ */
+const keepMsFor = ({dropAfterMs, timeBinSize}: {dropAfterMs: number, timeBinSize: number}): number =>
+    Math.max(dropAfterMs, timeBinSize)
+
+/**
+ * Creates the chart's data source.
  * @param initialData The initial series (owned by the data source from here on)
  * @param dataUpdatePeriod The period (ms) between updates
+ * @param keepMs Points older than this (ms) are dropped (see {@link keepMsFor})
  * @return The data source
  */
-const newDataSource = (initialData: Array<OrdinalSeries>, dataUpdatePeriod: number): Ordinal2DDataSource =>
-    new Ordinal2DDataSource({initialData, generator: waves(dataUpdatePeriod)})
+const newDataSource = (initialData: Array<OrdinalSeries>, dataUpdatePeriod: number, keepMs: number): Ordinal2DDataSource =>
+    new Ordinal2DDataSource({initialData, generator: waves(dataUpdatePeriod), dropDataAfter: keepMs})
 
 /*
     set up the visibility state
@@ -57,6 +67,11 @@ type HeatmapOrdinal2DChartState = {
     filterValue: string
     windowingTime: number
     dataUpdatePeriod: number
+    dropAfterMs: number
+    // the length (ms) of the plot's time bin
+    timeBinSize: number
+    // how a cell's readings are turned into its value
+    aggregation: AggregationName
     // the color scale the user picked, or `undefined` for the one that suits the theme
     colorScale: ColorScaleName | undefined
     // whether the range of the colors follows the data, or is fixed
@@ -73,6 +88,9 @@ const initialState: HeatmapOrdinal2DChartState = {
     filterValue: '',
     windowingTime: 25,
     dataUpdatePeriod: DEFAULT_DATA_UPDATE_PERIOD,
+    dropAfterMs: 10_000,
+    timeBinSize: DEFAULT_TIME_BIN_SIZE,
+    aggregation: 'mean',
     colorScale: undefined,
     autoScaleColors: false,
     interpolation: 'none',
@@ -84,6 +102,9 @@ type HeatmapOrdinal2DChartActions = {
     setFilterValue: (filterValue: string) => void
     setWindowingTime: (windowingTime: number) => void
     setDataUpdatePeriod: (dataUpdatePeriod: number) => void
+    setDropAfterMs: (dropAfterMs: number) => void
+    setTimeBinSize: (timeBinSize: number) => void
+    setAggregation: (aggregation: AggregationName) => void
     setColorScale: (colorScale: ColorScaleName) => void
     setAutoScaleColors: (autoScaleColors: boolean) => void
     setInterpolation: (interpolation: CellInterpolation) => void
@@ -104,8 +125,8 @@ export const useHeatmapOrdinal2DChartStore: UseBoundStore<StoreApi<HeatmapOrdina
         ...dataSourceSlice<Ordinal2DDataSource, OrdinalSeries>(
             set,
             get,
-            newDataSource([], initialState.dataUpdatePeriod),
-            initialData => newDataSource(initialData, get().dataUpdatePeriod)
+            newDataSource([], initialState.dataUpdatePeriod, keepMsFor(initialState)),
+            initialData => newDataSource(initialData, get().dataUpdatePeriod, keepMsFor(get()))
         ),
 
         // the compiled regex is derived from this in the component, so its reference only
@@ -123,6 +144,19 @@ export const useHeatmapOrdinal2DChartStore: UseBoundStore<StoreApi<HeatmapOrdina
             get().dataSource.setGenerator(waves(dataUpdatePeriod))
             set({dataUpdatePeriod})
         },
+
+        // data retention belongs to the data source, so keep it in step
+        setDropAfterMs: (dropAfterMs: number): void => {
+            get().dataSource.setDropDataAfter(keepMsFor({...get(), dropAfterMs}))
+            set({dropAfterMs})
+        },
+
+        setTimeBinSize: (timeBinSize: number): void => {
+            get().dataSource.setDropDataAfter(keepMsFor({...get(), timeBinSize}))
+            set({timeBinSize})
+        },
+
+        setAggregation: (aggregation: AggregationName) => set({aggregation}),
 
         setColorScale: (colorScale: ColorScaleName) => set({colorScale}),
 

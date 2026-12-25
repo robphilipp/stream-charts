@@ -22,9 +22,8 @@ import type {Continuous2DChartData} from "../observables/continuous2d";
 import type {Continuous2DDatum, Continuous2DSeries} from "../series/continuous2DSeries";
 import {usePlotDimensions} from "../hooks/usePlotDimensions";
 import {automaticRange} from "./plot-utils/ordinalCells";
+import {type Aggregation, binIndexOf} from "./plot-utils/aggregation";
 import {
-    type Aggregation,
-    binIndexOf,
     type GridCell,
     type PlacedCell,
     placedCellRectangles,
@@ -34,6 +33,7 @@ import {
 } from "./plot-utils/pointGrid";
 import {binPlaces, type CellInterpolation} from "./plot-utils/smoothGrid";
 import {drawSurfaces, pixelColorsOf, surfacesOf} from "./plot-utils/surfaces";
+import {isTimeBinSize, pointsInTimeBin, type TimeBin} from "./plot-utils/timeWindow";
 import {HEATMAP_Z_INDEX} from "./plot-utils/heatmapCells";
 import {drawEmptyCells, EMPTY_CELL_COLOR} from "./plot-utils/emptyCells";
 
@@ -51,6 +51,12 @@ export interface Props {
     xBinSize: number
     /** The height of the cells, in the units of the y-axis (see `xBinSize`) */
     yBinSize: number
+    /**
+     * The length of the time bin (ms): a cell holds the points of the latest `timeBinSize`, up to the latest point
+     * of all the series, so the bin moves along as new data arrives. The data source has to keep the points for at
+     * least that long (see its `dropDataAfter`). `Infinity` counts all the points that the data source holds.
+     */
+    timeBinSize: number
     /**
      * How the points in a cell are turned into the cell's value: `'count'`, `'sum'`, `'mean'`, `'median'`,
      * `'min'`, `'max'`, `'variance'`, `'stdDev'`, or `'latest'` (see {@link AggregationName}), or a function
@@ -127,8 +133,8 @@ export interface Props {
  * in it: e.g. their number, or the mean or variance of their values. (For a heatmap whose axes are both
  * categories, see {@link HeatmapPlotOrdinal2D}.)
  *
- * The points are {@link Continuous2DDatum}s, held by a {@link Continuous2DDataSource}. Its `dropDataAfter`
- * sets how long a point counts. The points of all the series that the chart's filter lets through (and
+ * The points are {@link Continuous2DDatum}s, held by a {@link Continuous2DDataSource}. A cell holds
+ * the points of the latest `timeBinSize`. The points of all the series that the chart's filter lets through (and
  * that have the same axes) go into the same cells. A cell without points, or whose aggregate isn't finite,
  * is hatched (see `emptyCellColor`).
  *
@@ -144,7 +150,7 @@ export interface Props {
      <ContinuousAxis axisId="x-axis-1" location={AxisLocation.Bottom} domain={[0, 15]} label="x (m)"/>
      <ContinuousAxis axisId="y-axis-1" location={AxisLocation.Left} domain={[0, 10]} label="y (m)"/>
      <Tooltip visible={true}><HeatmapContinuous2DTooltipContent/></Tooltip>
-     <HeatmapPlotContinuous2D xBinSize={0.5} yBinSize={0.5} aggregation="mean" zoomEnabled={true} panEnabled={true}/>
+     <HeatmapPlotContinuous2D xBinSize={0.5} yBinSize={0.5} timeBinSize={1000} aggregation="mean" zoomEnabled={true} panEnabled={true}/>
  </Chart>
  */
 export function HeatmapPlotContinuous2D(props: Props): null {
@@ -168,6 +174,7 @@ export function HeatmapPlotContinuous2D(props: Props): null {
     const {
         xBinSize,
         yBinSize,
+        timeBinSize,
         aggregation,
         axisAssignments = NO_ASSIGNMENTS,
         panEnabled = false,
@@ -228,7 +235,7 @@ export function HeatmapPlotContinuous2D(props: Props): null {
                 gridsRef.current,
                 initialData.filter(({name}) => name.match(seriesFilter)),
                 axesForSeries,
-                {xBinSize, yBinSize, aggregation}
+                {xBinSize, yBinSize, aggregation, timeBin: {latest: dataSource?.latestTime() ?? -Infinity, binSize: timeBinSize}}
             )
             gridsRef.current = grids
             const placed: Array<PlacedCell> = grids.flatMap(({grid, xAxis, yAxis}) =>
@@ -295,8 +302,8 @@ export function HeatmapPlotContinuous2D(props: Props): null {
             context2D.restore()
         },
         [
-            initialData, seriesFilter, seriesStyles, axesForSeries, plotDimensions, margin.left, margin.top,
-            xBinSize, yBinSize, aggregation, domainBottom, domainTop, autoScalePercentile, colors, colorLevels, emptyCellColor,
+            initialData, dataSource, seriesFilter, seriesStyles, axesForSeries, plotDimensions, margin.left, margin.top,
+            xBinSize, yBinSize, timeBinSize, aggregation, domainBottom, domainTop, autoScalePercentile, colors, colorLevels, emptyCellColor,
             interpolation, pixelColors,
             onValueRangeChange, running,
         ]
@@ -309,7 +316,7 @@ export function HeatmapPlotContinuous2D(props: Props): null {
             autoRangeRef.current = undefined
             hoveredRef.current = undefined
         },
-        [initialData, aggregation, xBinSize, yBinSize]
+        [initialData, aggregation, xBinSize, yBinSize, timeBinSize]
     )
 
     // (the plot repaints from the data source's live series, so new data only needs a redraw)
@@ -464,6 +471,14 @@ export function HeatmapPlotContinuous2D(props: Props): null {
         [dataSource]
     )
 
+    const validTimeBin = isTimeBinSize(timeBinSize)
+    useEffect(
+        () => {
+            if (!validTimeBin) console.error("HeatmapPlotContinuous2D's `timeBinSize` must be a positive number")
+        },
+        [validTimeBin]
+    )
+
     const validBins = isBinSize(xBinSize) && isBinSize(yBinSize)
     useEffect(
         () => {
@@ -485,6 +500,7 @@ const isBinSize = (size: number): boolean => Number.isFinite(size) && size > 0
 interface Binning {
     xBinSize: number
     yBinSize: number
+    timeBin: TimeBin
     aggregation: Aggregation
 }
 
@@ -535,8 +551,8 @@ function gridsFor(
     axesForSeries: (seriesName: string) => [ContinuousNumericAxis | undefined, ContinuousNumericAxis | undefined],
     binning: Binning
 ): Array<DrawnGrid> {
-    const {xBinSize, yBinSize, aggregation} = binning
-    if (!isBinSize(xBinSize) || !isBinSize(yBinSize)) return []
+    const {xBinSize, yBinSize, timeBin, aggregation} = binning
+    if (!isBinSize(xBinSize) || !isBinSize(yBinSize) || !isTimeBinSize(timeBin.binSize)) return []
 
     const groups: Array<Pick<DrawnGrid, 'xAxis' | 'yAxis' | 'series'>> = []
     series.forEach(one => {
@@ -551,14 +567,14 @@ function gridsFor(
         const known = previous.find(drawn =>
             drawn.xAxis === group.xAxis && drawn.yAxis === group.yAxis &&
             drawn.binning.xBinSize === xBinSize && drawn.binning.yBinSize === yBinSize &&
+            drawn.binning.timeBin.latest === timeBin.latest && drawn.binning.timeBin.binSize === timeBin.binSize &&
             drawn.binning.aggregation === aggregation && sameItems(drawn.stamp, stamp)
         )
         return known ?? {
             ...group,
             binning,
             stamp,
-            // (plain arrays: see `visibleCells` in heatmapCells.ts)
-            grid: pointGridOf(group.series.map(({data}) => data.toArray()), xBinSize, yBinSize, aggregation),
+            grid: pointGridOf(group.series.map(({data}) => pointsInTimeBin(data, timeBin)), xBinSize, yBinSize, aggregation),
         }
     })
 }
@@ -587,7 +603,7 @@ function cellAt(grids: Array<DrawnGrid>, x: number, y: number): HoveredCell & {c
  * The points in a cell, series by series
  */
 function pointsIn({series, binning}: DrawnGrid, row: number, column: number): Array<Continuous2DDatum> {
-    return series.flatMap(({data}) => data.toArray().filter(({x, y}) =>
+    return series.flatMap(({data}) => pointsInTimeBin(data, binning.timeBin).filter(({x, y}) =>
         binIndexOf(y, binning.yBinSize) === row && binIndexOf(x, binning.xBinSize) === column
     ))
 }

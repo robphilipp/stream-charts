@@ -13,8 +13,8 @@ Currently, there are nine chart types available, each presented as an example in
 
 1. **Scatter** – Used for plotting multiple time-series. The data are connected by a line and can have markers.
 2. **Raster** – Used for plotting time-events (such as the firing of a neuron).
-3. **Heatmap** – Used for plotting binned values (such as the firing rates of neurons) of many time-series, as colors.
-4. **Heatmap 2D** – Used for plotting the latest value for each pair of categories (a row and a column), as colors.
+3. **Heatmap** – Used for plotting many time-series (such as the firing rates of neurons), collected into time bins, as colors.
+4. **Heatmap 2D** – Used for plotting the latest points for each pair of categories (a row and a column), collected into cells, as colors.
 5. **Heatmap XY** – Used for plotting points on a surface (such as measurements at different places), collected into cells, as colors.
 6. **Poincare** – Used when looking for auto-correlations in a time-series. Accepts a time-series as input and plots `d[i+n]` (y-axis) against `d[i]` (x-axis) where `n` is the lag. Provides the Tent map, Gaussian map, and the Logistic map as examples.
 7. **Bar** – Used for plotting multiple time-series as bars that show the current value, min/max, and mean values.

@@ -9,7 +9,7 @@ import {
     type Continuous2DSeries,
     type ContinuousZoomState,
 } from "stream-charts";
-import {DEFAULT_KEEP_MS, pointDataObservable} from "../dataproviders/wavePointData.ts";
+import {DEFAULT_TIME_BIN_SIZE, pointDataObservable} from "../dataproviders/wavePointData.ts";
 import {type ColorScaleName, DEFAULT_COLOR_LEVELS} from "../options/colorScales.ts";
 import {createInitialVisibility} from "../options/visibility.ts";
 import {devtools} from "zustand/middleware";
@@ -36,10 +36,18 @@ const points = (updatePeriod: number): DataGenerator<Continuous2DChartData, Cont
     currentSeries => pointDataObservable(currentSeries, updatePeriod)
 
 /**
+ * How long the data source keeps the points
+ * @param settings The drop-after setting, and the length of the plot's time bin (ms)
+ * @return The time (ms): that of the drop-after setting, but at least as long as the plot needs the points
+ */
+const keepMsFor = ({dropAfterMs, timeBinSize}: {dropAfterMs: number, timeBinSize: number}): number =>
+    Math.max(dropAfterMs, timeBinSize)
+
+/**
  * Creates the chart's data source
  * @param initialData The initial series (owned by the data source from here on)
  * @param dataUpdatePeriod The period (ms) between updates
- * @param keepMs Points older than this (ms) are dropped
+ * @param keepMs Points older than this (ms) are dropped (see {@link keepMsFor})
  * @return The data source
  */
 const newDataSource = (initialData: Array<Continuous2DSeries>, dataUpdatePeriod: number, keepMs: number): Continuous2DDataSource =>
@@ -60,8 +68,9 @@ type HeatmapContinuous2DChartState = {
     filterValue: string
     windowingTime: number
     dataUpdatePeriod: number
-    // how long (ms) a point counts
-    keepMs: number
+    dropAfterMs: number
+    // the length (ms) of the plot's time bin
+    timeBinSize: number
     // the size of the heatmap's cells (m)
     xBinSize: number
     yBinSize: number
@@ -83,7 +92,8 @@ const initialState: HeatmapContinuous2DChartState = {
     filterValue: '',
     windowingTime: 25,
     dataUpdatePeriod: DEFAULT_DATA_UPDATE_PERIOD,
-    keepMs: DEFAULT_KEEP_MS,
+    dropAfterMs: 10_000,
+    timeBinSize: DEFAULT_TIME_BIN_SIZE,
     xBinSize: DEFAULT_CELL_SIZE,
     yBinSize: DEFAULT_CELL_SIZE,
     aggregation: 'mean',
@@ -98,7 +108,8 @@ type HeatmapContinuous2DChartActions = {
     setFilterValue: (filterValue: string) => void
     setWindowingTime: (windowingTime: number) => void
     setDataUpdatePeriod: (dataUpdatePeriod: number) => void
-    setKeepMs: (keepMs: number) => void
+    setDropAfterMs: (dropAfterMs: number) => void
+    setTimeBinSize: (timeBinSize: number) => void
     setXBinSize: (xBinSize: number) => void
     setYBinSize: (yBinSize: number) => void
     setAggregation: (aggregation: AggregationName) => void
@@ -122,8 +133,8 @@ export const useHeatmapContinuous2DChartStore: UseBoundStore<StoreApi<HeatmapCon
         ...dataSourceSlice<Continuous2DDataSource, Continuous2DSeries>(
             set,
             get,
-            newDataSource([], initialState.dataUpdatePeriod, initialState.keepMs),
-            initialData => newDataSource(initialData, get().dataUpdatePeriod, get().keepMs)
+            newDataSource([], initialState.dataUpdatePeriod, keepMsFor(initialState)),
+            initialData => newDataSource(initialData, get().dataUpdatePeriod, keepMsFor(get()))
         ),
 
         // the compiled regex is derived from this in the component, so its reference only
@@ -143,9 +154,14 @@ export const useHeatmapContinuous2DChartStore: UseBoundStore<StoreApi<HeatmapCon
         },
 
         // data retention belongs to the data source, so keep it in step
-        setKeepMs: (keepMs: number): void => {
-            get().dataSource.setDropDataAfter(keepMs)
-            set({keepMs})
+        setDropAfterMs: (dropAfterMs: number): void => {
+            get().dataSource.setDropDataAfter(keepMsFor({...get(), dropAfterMs}))
+            set({dropAfterMs})
+        },
+
+        setTimeBinSize: (timeBinSize: number): void => {
+            get().dataSource.setDropDataAfter(keepMsFor({...get(), timeBinSize}))
+            set({timeBinSize})
         },
 
         setXBinSize: (xBinSize: number) => set({xBinSize}),

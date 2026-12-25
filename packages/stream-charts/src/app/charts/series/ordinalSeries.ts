@@ -46,10 +46,10 @@ export const copyOrdinalDatum = (datum: OrdinalDatum): OrdinalDatum => ({
  * Creates an ordinal datum
  * @param time The datum time, which is mostly informational
  * @param ordinal The category name or identifier
- * @param value The value
+ * @param [value=1] The value. For a point that's only an event, it's 1, so that the sum is the count.
  * @return An ordinal datum
  */
-export const ordinalDatumOf = (time: number, ordinal: string, value: number): OrdinalDatum => ({
+export const ordinalDatumOf = (time: number, ordinal: string, value: number = 1): OrdinalDatum => ({
     time,
     ordinal,
     value,

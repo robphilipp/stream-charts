@@ -34,6 +34,7 @@ import {
     Tooltip,
     Tracker,
     TrackerLabelLocation,
+    type AggregationName,
     type TimeSeries,
 } from "stream-charts";
 import {buttonStyle} from "../ui/utils";
@@ -50,7 +51,11 @@ import {LagDisplay} from "./controls/LagDisplay.tsx";
 import {Divider} from "../ui/Divider.tsx";
 import {CadenceControl} from "./controls/CadenceControl.tsx";
 import {BufferingControl} from "./controls/BufferingControl.tsx";
-import {BinSizeControl} from "./controls/BinSizeControl.tsx";
+import {AGGREGATIONS} from "./options/aggregations.ts";
+import {AggregationControl} from "./controls/AggregationControl.tsx";
+import {ChartControlsHeader} from "./controls/ChartControlHeader.tsx";
+import {ChartControls} from "./controls/ChartControls.tsx";
+import {TimeBinControl} from "./controls/TimeBinControl.tsx";
 import {DataUpdateRateControl} from "./controls/DataUpdateRateControl.tsx";
 import {NumberOfSeriesControl} from "./controls/NumberOfSeriesControl.tsx";
 import {initialRateData, TOP_RATE} from "./dataproviders/waveRateData.ts";
@@ -78,23 +83,23 @@ const FIXED_RANGE: [number, number] = [0, TOP_RATE]
 // width, so that the bar holds still while they change
 const COLOR_BAR_FORMAT = "5.1f"
 
+// the aggregations whose values are rates, too
+const RATE_AGGREGATIONS = new Set<AggregationName>(['mean', 'median', 'min', 'max', 'stdDev', 'latest'])
+
 // the length of the initial data (ms)
 const INITIAL_DATA_MS = 2000
 
-const formatRate = (rate: number): string => `${formatNumber(rate, " ,.1f")} Hz`
 const formatMs = (time: number): string => `${formatNumber(time, " ,.0f")} ms`
 
 /**
  * Generates the initial (static) data for the specified number of series, named "HC 1" through
  * "HC {numberOfSeries}", matching the naming used for the chart's default initial data.
  * @param numberOfSeries The number of series for which to generate initial data
- * @param binSize The length (ms) of the time bins
  * @return The generated initial data
  */
-function initialDataForSeriesCount(numberOfSeries: number, binSize: number): Array<TimeSeries> {
+function initialDataForSeriesCount(numberOfSeries: number): Array<TimeSeries> {
     return initialRateData(
         Array.from({length: numberOfSeries}, (_, index) => `HC ${index + 1}`),
-        binSize,
         INITIAL_DATA_MS
     )
 }
@@ -111,8 +116,8 @@ const filterFrom = (filterValue: string): RegExp => regexFilter(filterValue).get
 
 /**
  * An example wrapper to a heatmap: a row for each neuron, and a cell for each time bin, colored by the
- * neuron's mean firing rate in it, as waves of activity pass (see waveRateData.ts). The chart's data comes from a data source held in the
- * app's store: Run/Pause start and stop the data source, which keeps ingesting even while this
+ * mean of the readings of the neuron's firing rate in it, as waves of activity pass (see waveRateData.ts). The
+ * chart's data comes from a data source held in the app's store: Run/Pause start and stop the data source, which keeps ingesting even while this
  * chart is unmounted (e.g. on another page). The {@link Chart} updates itself with the new data
  * without causing React to re-render the component.
  * @param props The properties passed down from the parent
@@ -156,9 +161,6 @@ export function StreamingHeatmapChart(props: Props): JSX.Element {
     const dataUpdatePeriod = useHeatmapChartStore(state => state.dataUpdatePeriod)
     const setDataUpdatePeriod = useHeatmapChartStore(state => state.setDataUpdatePeriod)
 
-    const binSize = useHeatmapChartStore(state => state.binSize)
-    const setBinSize = useHeatmapChartStore(state => state.setBinSize)
-
     const windowingTime = useHeatmapChartStore(state => state.windowingTime)
     const setWindowingTime = useHeatmapChartStore(state => state.setWindowingTime)
 
@@ -185,6 +187,17 @@ export function StreamingHeatmapChart(props: Props): JSX.Element {
 
     const autoScaleColors = useHeatmapChartStore(state => state.autoScaleColors)
     const setAutoScaleColors = useHeatmapChartStore(state => state.setAutoScaleColors)
+
+    const timeBinSize = useHeatmapChartStore(state => state.timeBinSize)
+    const setTimeBinSize = useHeatmapChartStore(state => state.setTimeBinSize)
+    const aggregation = useHeatmapChartStore(state => state.aggregation)
+    const setAggregation = useHeatmapChartStore(state => state.setAggregation)
+    const {likeThePoints} = AGGREGATIONS[aggregation]
+    // (there's no fixed range that would suit, for example, any count)
+    const followData = autoScaleColors || !likeThePoints
+    // (a count has no unit, and a variance has another one)
+    const unit = RATE_AGGREGATIONS.has(aggregation) ? 'Hz' : undefined
+    const formatCell = (value: number): string => `${formatNumber(value, " ,.1f")}${unit === undefined ? '' : ` ${unit}`}`
 
     // the plot reports the range its colors span to this store, and the live color bar follows it, so
     // that only the color bar (and not this whole component) renders when the range changes
@@ -239,7 +252,7 @@ export function StreamingHeatmapChart(props: Props): JSX.Element {
      */
     function handleNumberOfSeriesChange(count: number): void {
         setNumberOfSeries(count)
-        setInitialData(initialDataForSeriesCount(count, binSize))
+        setInitialData(initialDataForSeriesCount(count))
     }
 
     function handleWindowingTimeChange(ms: number): void {
@@ -420,13 +433,22 @@ export function StreamingHeatmapChart(props: Props): JSX.Element {
                                 labelColor={theme.color}
                                 onChange={() => setVisibility({...visibility, highlightAxes: !visibility.highlightAxes})}
                             />
-                            <Divider theme={theme}/>
-                            <BinSizeControl
-                                theme={theme}
-                                binSize={binSize}
-                                handleBinSizeChange={setBinSize}
-                                disabled={running}
-                            />
+                        </CommonControls>
+                    </ExpandableControlBar>
+                    <ExpandableControlBar
+                        expandButtonStyle={buttonStyle(theme)}
+                        backgroundColor={theme.backgroundColor}
+                        borderColor={theme.disabledBackgroundColor}
+                        borderRadius={10}
+                        minHeight={46}
+                        autoExpandOnMouseEnter={false}
+                    >
+                        <ChartControlsHeader type="header" theme={theme}>
+                            <div style={{paddingRight: 10}}>Heatmap Controls</div>
+                        </ChartControlsHeader>
+                        <ChartControls type="controls">
+                            <TimeBinControl theme={theme} timeBinSize={timeBinSize} setTimeBinSize={setTimeBinSize}/>
+                            <AggregationControl theme={theme} aggregation={aggregation} setAggregation={setAggregation}/>
                             <ColorScaleControl
                                 theme={theme}
                                 colorScale={colorScale}
@@ -434,17 +456,17 @@ export function StreamingHeatmapChart(props: Props): JSX.Element {
                                 autoScale={autoScaleColors}
                                 setAutoScale={setAutoScaleColors}
                             />
-                        </CommonControls>
+                        </ChartControls>
                     </ExpandableControlBar>
                 </div>
             </GridItem>
             <GridItem gridAreaName="chart-color-bar">
                 <div style={{display: 'flex', justifyContent: 'flex-end', paddingRight: 35, boxSizing: 'border-box'}}>
-                    {autoScaleColors ?
+                    {followData ?
                         <LiveColorBar
                             colorInterpolator={colorInterpolator}
                             store={rangeStore}
-                            label="Hz"
+                            label={unit}
                             format={COLOR_BAR_FORMAT}
                             fixedWidthFont={true}
                             emptyLabel="no data"
@@ -453,7 +475,7 @@ export function StreamingHeatmapChart(props: Props): JSX.Element {
                         <ColorBar
                             colorInterpolator={colorInterpolator}
                             range={FIXED_RANGE}
-                            label="Hz"
+                            label={unit}
                             format={COLOR_BAR_FORMAT}
                             fixedWidthFont={true}
                             emptyLabel="no data"
@@ -474,8 +496,7 @@ export function StreamingHeatmapChart(props: Props): JSX.Element {
                     seriesFilter={filter}
                     onUpdateAxesBounds={handleChartTimeUpdate}
                     windowingTime={windowingTime}
-                    // (new data arrives once a bin has ended, so no more often than that)
-                    dataUpdatePeriod={Math.max(dataUpdatePeriod, binSize)}
+                    dataUpdatePeriod={dataUpdatePeriod}
                 >
                     <ContinuousAxis
                         axisId="x-axis-1"
@@ -513,11 +534,13 @@ export function StreamingHeatmapChart(props: Props): JSX.Element {
                             backgroundOpacity: 0.9,
                         }}
                     >
-                        <HeatmapTooltipContent xFormatter={formatMs} yFormatter={formatRate}/>
+                        <HeatmapTooltipContent xFormatter={formatMs} yFormatter={formatCell}/>
                     </Tooltip>
                     <HeatmapPlot
                         colorInterpolator={colorInterpolator}
-                        valueDomain={autoScaleColors ? undefined : FIXED_RANGE}
+                        timeBinSize={timeBinSize}
+                        aggregation={aggregation}
+                        valueDomain={followData ? undefined : FIXED_RANGE}
                         onValueRangeChange={rangeStore.report}
                         panEnabled={true}
                         zoomEnabled={true}

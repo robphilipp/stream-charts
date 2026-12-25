@@ -27,8 +27,8 @@ export const Y_DOMAIN: [number, number] = [0, 10]
 const NUM_SENSORS = 10
 export const SENSORS: Array<string> = Array.from({length: NUM_SENSORS}, (_, i) => `sensor ${i + 1}`)
 
-/** How long a point counts, to start with (ms) */
-export const DEFAULT_KEEP_MS = 750
+/** The length of the heatmap's time bin, to start with (ms) */
+export const DEFAULT_TIME_BIN_SIZE = 750
 
 // the number of places the sensors consider each second (they skip some of the low ones)
 const PLACES_PER_SECOND = 50_000
@@ -72,10 +72,10 @@ export function pointsBetween(sensors: Array<string>, start: number, end: number
 /**
  * Creates the initial (static) points: the ones measured just before time 0
  * @param sensors The names of the sensors
- * @param [duration=DEFAULT_KEEP_MS] The stretch of time (ms) that the points are from
+ * @param [duration=DEFAULT_TIME_BIN_SIZE] The stretch of time (ms) that the points are from
  * @return One series for each sensor
  */
-export function initialPointData(sensors: Array<string>, duration: number = DEFAULT_KEEP_MS): Array<Continuous2DSeries> {
+export function initialPointData(sensors: Array<string>, duration: number = DEFAULT_TIME_BIN_SIZE): Array<Continuous2DSeries> {
     return Array.from(pointsBetween(sensors, -duration, 0))
         .map(([name, points]) => seriesFrom<Continuous2DDatum>(name, points))
 }

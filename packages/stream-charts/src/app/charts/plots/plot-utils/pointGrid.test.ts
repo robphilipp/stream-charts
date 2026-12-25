@@ -1,6 +1,7 @@
 import {scaleLinear, scaleLog, variance} from "d3";
 import {continuous2DDatumOf, type Continuous2DDatum} from "../../series/continuous2DSeries";
-import {type Aggregation, binIndexOf, placedCellRectangles, placedCells, pointGridOf} from "./pointGrid";
+import {type Aggregation, binIndexOf} from "./aggregation";
+import {placedCellRectangles, placedCells, pointGridOf} from "./pointGrid";
 
 const point = continuous2DDatumOf
 

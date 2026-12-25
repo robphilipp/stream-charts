@@ -48,6 +48,13 @@ import {BufferingControl} from "./controls/BufferingControl.tsx";
 import {DataUpdateRateControl} from "./controls/DataUpdateRateControl.tsx";
 import {CellInterpolationControl} from "./controls/CellInterpolationControl.tsx";
 import {NumberControl} from "./controls/NumberControl.tsx";
+import {AGGREGATIONS} from "./options/aggregations.ts";
+import {AggregationControl} from "./controls/AggregationControl.tsx";
+import {DropDataControl} from "./controls/DropDataControl.tsx";
+import {DROP_AFTER_10_SEC, dropDataOptionForMs} from "./options/dropDataAfter.ts";
+import {ChartControlsHeader} from "./controls/ChartControlHeader.tsx";
+import {ChartControls} from "./controls/ChartControls.tsx";
+import {TimeBinControl} from "./controls/TimeBinControl.tsx";
 import {COLUMNS, ROWS} from "./dataproviders/waveData.ts";
 import {useHeatmapOrdinal2DChartStore} from "./appstate/heatmapOrdinal2DChartStore.ts";
 
@@ -67,16 +74,10 @@ const CHART_ID = Math.floor(Math.random() * Number.MAX_SAFE_INTEGER)
 // the values at the bottom and top of the colors when they don't follow the data
 const FIXED_RANGE: [number, number] = [-1, 1]
 
-// the format of the color bar's numbers: two decimals, and room for a minus sign. They're padded to the same
-// width, so that the bar holds still while they change
-const COLOR_BAR_FORMAT = "5.2f"
-
 // (small enough for the labels of 50 rows and 75 columns not to overlap)
 const TICK_FONT = {...defaultAxesFont(), size: 9}
 const X_TICK_STYLE = {rotation: 90, font: TICK_FONT}
 const Y_TICK_STYLE = {font: TICK_FONT}
-
-const formatHeight = (height: number): string => formatNumber(height, " ,.2f")
 
 /**
  * Compiles the filter's regex string into a `RegExp`, falling back to a match-everything
@@ -89,8 +90,8 @@ const formatHeight = (height: number): string => formatNumber(height, " ,.2f")
 const filterFrom = (filterValue: string): RegExp => regexFilter(filterValue).getOrElse(new RegExp(''))
 
 /**
- * An example wrapper to a heatmap with two category axes: 50 rows by 75 columns, with waves moving over
- * them (see waveData.ts). The chart's data comes from a data source held in the
+ * An example wrapper to a heatmap with two category axes: 50 rows by 75 columns of sensors, which
+ * measure waves that move over them (see waveData.ts). Each cell is the mean of the sensor's latest readings. The chart's data comes from a data source held in the
  * app's store: Run/Pause start and stop the data source, which keeps ingesting even while this
  * chart is unmounted (e.g. on another page). The {@link Chart} updates itself with the new data
  * without causing React to re-render the component.
@@ -156,6 +157,17 @@ export function StreamingHeatmapOrdinal2DChart(props: Props): JSX.Element {
 
     const autoScaleColors = useHeatmapOrdinal2DChartStore(state => state.autoScaleColors)
     const setAutoScaleColors = useHeatmapOrdinal2DChartStore(state => state.setAutoScaleColors)
+
+    const dropAfterMs = useHeatmapOrdinal2DChartStore(state => state.dropAfterMs)
+    const setDropAfterMs = useHeatmapOrdinal2DChartStore(state => state.setDropAfterMs)
+
+    const timeBinSize = useHeatmapOrdinal2DChartStore(state => state.timeBinSize)
+    const setTimeBinSize = useHeatmapOrdinal2DChartStore(state => state.setTimeBinSize)
+    const aggregation = useHeatmapOrdinal2DChartStore(state => state.aggregation)
+    const setAggregation = useHeatmapOrdinal2DChartStore(state => state.setAggregation)
+    const {likeThePoints, format: valueFormat} = AGGREGATIONS[aggregation]
+    // (there's no fixed range that would suit, for example, any count)
+    const followData = autoScaleColors || !likeThePoints
 
     // the plot reports the range its colors span to this store, and the live color bar follows it, so
     // that only the color bar (and not this whole component) renders when the range changes
@@ -293,6 +305,12 @@ export function StreamingHeatmapOrdinal2DChart(props: Props): JSX.Element {
                             <HighlightAxesIcon color={visibility.highlightAxes ? theme.color : theme.disabledBackgroundColor}/>
                         </CommonExecutionControls>
                         <CommonControls>
+                            <DropDataControl
+                                theme={theme}
+                                value={dropDataOptionForMs(dropAfterMs).getOrElse(DROP_AFTER_10_SEC)}
+                                handleDropAfterChange={setDropAfterMs}
+                                disabled={running}
+                            />
                             <DataUpdateRateControl
                                 theme={theme}
                                 dataUpdatePeriod={dataUpdatePeriod}
@@ -344,7 +362,22 @@ export function StreamingHeatmapOrdinal2DChart(props: Props): JSX.Element {
                                 labelColor={theme.color}
                                 onChange={() => setVisibility({...visibility, highlightAxes: !visibility.highlightAxes})}
                             />
-                            <Divider theme={theme}/>
+                        </CommonControls>
+                    </ExpandableControlBar>
+                    <ExpandableControlBar
+                        expandButtonStyle={buttonStyle(theme)}
+                        backgroundColor={theme.backgroundColor}
+                        borderColor={theme.disabledBackgroundColor}
+                        borderRadius={10}
+                        minHeight={46}
+                        autoExpandOnMouseEnter={false}
+                    >
+                        <ChartControlsHeader type="header" theme={theme}>
+                            <div style={{paddingRight: 10}}>Heatmap Controls</div>
+                        </ChartControlsHeader>
+                        <ChartControls type="controls">
+                            <TimeBinControl theme={theme} timeBinSize={timeBinSize} setTimeBinSize={setTimeBinSize}/>
+                            <AggregationControl theme={theme} aggregation={aggregation} setAggregation={setAggregation}/>
                             <CellInterpolationControl theme={theme} interpolation={interpolation} setInterpolation={setInterpolation}/>
                             <NumberControl theme={theme} label="Color Levels" value={colorLevels} onChange={setColorLevels} min={2} integer={true}/>
                             <ColorScaleControl
@@ -354,17 +387,17 @@ export function StreamingHeatmapOrdinal2DChart(props: Props): JSX.Element {
                                 autoScale={autoScaleColors}
                                 setAutoScale={setAutoScaleColors}
                             />
-                        </CommonControls>
+                        </ChartControls>
                     </ExpandableControlBar>
                 </div>
             </GridItem>
             <GridItem gridAreaName="chart-color-bar">
                 <div style={{display: 'flex', justifyContent: 'flex-end', paddingRight: 35, boxSizing: 'border-box'}}>
-                    {autoScaleColors ?
+                    {followData ?
                         <LiveColorBar
                             colorInterpolator={colorInterpolator}
                             store={rangeStore}
-                            format={COLOR_BAR_FORMAT}
+                            format={valueFormat}
                             fixedWidthFont={true}
                             emptyLabel="no data"
                             colorLevels={colorLevels < DEFAULT_COLOR_LEVELS ? colorLevels : undefined}
@@ -373,7 +406,7 @@ export function StreamingHeatmapOrdinal2DChart(props: Props): JSX.Element {
                         <ColorBar
                             colorInterpolator={colorInterpolator}
                             range={FIXED_RANGE}
-                            format={COLOR_BAR_FORMAT}
+                            format={valueFormat}
                             fixedWidthFont={true}
                             emptyLabel="no data"
                             colorLevels={colorLevels < DEFAULT_COLOR_LEVELS ? colorLevels : undefined}
@@ -432,13 +465,15 @@ export function StreamingHeatmapOrdinal2DChart(props: Props): JSX.Element {
                             backgroundOpacity: 0.9,
                         }}
                     >
-                        <HeatmapOrdinal2DTooltipContent valueFormatter={formatHeight}/>
+                        <HeatmapOrdinal2DTooltipContent valueFormatter={value => formatNumber(value, valueFormat.replace(/^\d+/, ""))}/>
                     </Tooltip>
                     <HeatmapPlotOrdinal2D
                         interpolation={interpolation}
                         colorLevels={colorLevels}
                         colorInterpolator={colorInterpolator}
-                        valueDomain={autoScaleColors ? undefined : FIXED_RANGE}
+                        timeBinSize={timeBinSize}
+                        aggregation={aggregation}
+                        valueDomain={followData ? undefined : FIXED_RANGE}
                         onValueRangeChange={rangeStore.report}
                         panEnabled={true}
                         zoomEnabled={true}

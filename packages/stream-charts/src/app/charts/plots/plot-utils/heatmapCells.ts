@@ -1,13 +1,10 @@
 import {quantile} from "d3";
-import type {Datum} from "../../series/timeSeries";
-import type {Series} from "./plot";
 import type {Area} from "./emptyCells";
+import type {VisibleRow} from "./timeCells";
 
 /*
-    The heatmap's cell arithmetic (see `HeatmapPlot`), apart from React and the canvas.
-
-    Each datum is a cell: its `y` is the cell's value, and its `x` is the *end* of the cell, which starts
-    where the row's previous cell ends.
+    The heatmap's cell arithmetic (see `HeatmapPlot`), apart from React and the canvas. (For how the points are
+    put into the cells, see `timeCells.ts`.)
  */
 
 /**
@@ -16,85 +13,6 @@ import type {Area} from "./emptyCells";
  * axes, they would cover the inner half of the lines.
  */
 export const HEATMAP_Z_INDEX = -1
-
-/**
- * The duration of a cell: the time since the row's previous datum
- * @param data The row's data, in time order
- * @param index The index of the cell's datum
- * @param first The duration of the row's first cell, which has no previous datum. Defaults to the
- * gap to the next datum (or 0, when the row has only one).
- * @return The cell's duration
- */
-export function cellSpan(data: Series<Datum>, index: number, first?: number): number {
-    if (index > 0) return data[index].x - data[index - 1].x
-    if (first !== undefined) return first
-    return data.length > 1 ? data[1].x - data[0].x : 0
-}
-
-/**
- * Finds the first cell that ends at or after a time (binary search)
- * @param data The row's data, in time order
- * @param time The time
- * @return The index of the cell's datum, or the data's length when all the cells end before the time
- */
-export function firstVisibleIndex(data: Series<Datum>, time: number): number {
-    let low = 0
-    let high = data.length
-    while (low < high) {
-        const mid = (low + high) >>> 1
-        if (data[mid].x < time) low = mid + 1
-        else high = mid
-    }
-    return low
-}
-
-/**
- * Finds the cell holding a time. A cell doesn't hold its start (that's the end of the previous one),
- * except for the row's first cell, and does hold its end.
- * @param data The row's data, in time order
- * @param time The time
- * @param first The duration of the row's first cell (see {@link cellSpan})
- * @return The index of the cell's datum, or -1 when no cell holds the time
- */
-export function cellIndexAt(data: Series<Datum>, time: number, first?: number): number {
-    const index = firstVisibleIndex(data, time)
-    if (index >= data.length) return -1
-    return data[index].x - cellSpan(data, index, first) <= time ? index : -1
-}
-
-/**
- * The cells of a row that fall in a time interval. Each cell starts where the one before it ends.
- */
-export interface VisibleCells {
-    /** The cells' data (a plain array, as the plot reads every one of them on every repaint) */
-    data: Array<Datum>
-    /** The time at which the first of the cells starts */
-    start: number
-}
-
-/**
- * Copies out the cells that fall (at least partly) in a time interval. The series' data is a
- * `FastShiftArray`, and each index into one goes through a proxy, which is slow when there are
- * hundreds of thousands of them for each repaint. Copying the visible stretch goes through it only
- * for the binary searches.
- * @param data The row's data, in time order
- * @param start The start of the time interval
- * @param end The end of the time interval
- * @param first The duration of the row's first cell (see {@link cellSpan})
- * @return The visible cells (empty when there are none)
- */
-export function visibleCells(data: Series<Datum>, start: number, end: number, first?: number): VisibleCells {
-    const from = firstVisibleIndex(data, start)
-    if (from >= data.length) return {data: [], start}
-
-    const startOfFirst = data[from].x - cellSpan(data, from, first)
-    if (startOfFirst > end) return {data: [], start: startOfFirst}
-
-    // (the last visible cell is the first one that ends at or after the interval's end)
-    const to = Math.min(data.length, firstVisibleIndex(data, end) + 1)
-    const visible = data.slice(from, to)
-    return {data: Array.isArray(visible) ? visible : visible.toArray(), start: startOfFirst}
-}
 
 /**
  * The color level of a value
@@ -114,8 +32,8 @@ export function colorLevel(value: number, bottom: number, top: number, levels: n
  * A row of the heatmap to draw
  */
 export interface HeatmapRow {
-    /** The row's visible cells */
-    cells: VisibleCells
+    /** The row's visible cells, and the stretches without a value */
+    visible: VisibleRow
     /** Maps a time to its x-coordinate */
     xOf: (time: number) => number
     /** The y-coordinate of the row's top */
@@ -139,8 +57,7 @@ export function snappedRow(top: number, height: number, pixelRatio: number): {y:
 }
 
 /**
- * Lays out the cells' rectangles, grouped by color, so that the fill style is set only once for each
- * color. Cells whose value isn't finite (e.g. `NaN`, for a missing value) are left out.
+ * Lays out the cells' rectangles, grouped by color, so that the fill style is set only once for each color
  * @param rows The rows to draw
  * @param range The values at the bottom and top of the colors
  * @param levels The number of color levels
@@ -152,60 +69,34 @@ export function cellRectangles(
     levels: number
 ): Array<Array<number>> {
     const rectangles: Array<Array<number>> = Array.from({length: levels}, () => [])
-    for (const {cells, xOf, y, height} of rows) {
-        let x0 = xOf(cells.start)
-        for (const datum of cells.data) {
-            const x1 = xOf(datum.x)
-            if (Number.isFinite(datum.y)) {
-                // (a hair wider, so that neighboring cells don't leave a seam)
-                rectangles[colorLevel(datum.y, bottom, top, levels)].push(x0, y, Math.max(1, x1 - x0 + 0.5), height)
-            }
-            x0 = x1
+    for (const {visible, xOf, y, height} of rows) {
+        for (const {start, end, value} of visible.cells) {
+            const x = xOf(start)
+            // (a hair wider, so that neighboring cells don't leave a seam)
+            rectangles[colorLevel(value, bottom, top, levels)].push(x, y, Math.max(1, xOf(end) - x + 0.5), height)
         }
     }
     return rectangles
 }
 
 /**
- * Lays out the cells whose value isn't finite (e.g. `NaN`, for a missing value). Neighboring ones in a row share
- * a single area.
+ * Lays out the stretches without a value
  * @param rows The rows to draw
  * @return The areas
  */
-export function missingAreas(rows: Array<HeatmapRow>): Array<Area> {
-    const areas: Array<Area> = []
-    for (const {cells, xOf, y, height} of rows) {
-        let x0 = xOf(cells.start)
-        // where the current stretch of missing cells starts
-        let from: number | undefined
-        const endStretch = (): void => {
-            if (from !== undefined) areas.push([from, y, Math.max(1, x0 - from), height])
-            from = undefined
-        }
-        for (const datum of cells.data) {
-            if (Number.isFinite(datum.y)) endStretch()
-            else from ??= x0
-            x0 = xOf(datum.x)
-        }
-        endStretch()
-    }
-    return areas
-}
+export const missingAreas = (rows: Array<HeatmapRow>): Array<Area> =>
+    rows.flatMap(({visible, xOf, y, height}) => visible.missing.map(([start, end]): Area => {
+        const x = xOf(start)
+        return [x, y, Math.max(1, xOf(end) - x), height]
+    }))
 
 /**
- * The finite values of the rows' visible cells
+ * The values of the rows' visible cells
  * @param rows The rows
  * @return The values
  */
-export function finiteValuesOf(rows: Array<Pick<HeatmapRow, 'cells'>>): Array<number> {
-    const values: Array<number> = []
-    for (const {cells} of rows) {
-        for (const {y} of cells.data) {
-            if (Number.isFinite(y)) values.push(y)
-        }
-    }
-    return values
-}
+export const visibleCellValues = (rows: Array<Pick<HeatmapRow, 'visible'>>): Array<number> =>
+    rows.flatMap(({visible}) => visible.cells.map(({value}) => value))
 
 /**
  * A percentile of some values, by nearest rank

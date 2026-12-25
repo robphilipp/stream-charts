@@ -3,8 +3,8 @@ import type {OrdinalDatum} from "../series/ordinalSeries";
 
 /**
  * Chart data for charts whose x- and y-axes are both categories (see {@link HeatmapPlotOrdinal2D}).
- * Each series is a y-category, and each of its data holds the value for one x-category (the datum's
- * `ordinal`).
+ * Each series is a y-category, and each of its points has an x-category (the datum's `ordinal`), a time,
+ * and a value.
  */
 export interface Ordinal2DChartData extends ChartData {
     /**
@@ -12,15 +12,15 @@ export interface Ordinal2DChartData extends ChartData {
      */
     maxTime: number
     /**
-     * The new values, by the name of the series (`map(y_category -> array(datum))`). Only the cells
-     * that changed need to be here.
+     * The new points, by the name of the series (`map(y_category -> array(datum))`), each series' points in
+     * time order. A cell can have any number of them, or none.
      */
     newPoints: Map<string, Array<OrdinalDatum>>
 }
 
 /**
- * Creates the chart data for a chunk of new values
- * @param newPoints The new values, by the name of the series (the y-category)
+ * Creates the chart data for a chunk of new points
+ * @param newPoints The new points, by the name of the series (the y-category)
  * @return The chart data
  */
 export function ordinal2DChartDataOf(newPoints: Map<string, Array<OrdinalDatum>>): Ordinal2DChartData {

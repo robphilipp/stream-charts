@@ -13,7 +13,7 @@ Use it for anything that's measured (or just happens) at places on a surface: wh
     </figcaption>
 </figure>
 
-Ten sensors measure the height of the waves from the previous page, now on a surface of 15 by 10 meters. Every measurement is at a random place, and it's a little off. Together, the sensors make some thirty thousand of them a second. The plot puts them into cells of 0.25 by 0.25 meters, and shows the mean of each cell. A cell that nobody measured lately has no value, so it's hatched with gray lines instead (the "no data" in the color bar's key).
+Ten sensors measure the height of the waves from the previous page, now on a surface of 15 by 10 meters. Every measurement is at a random place, and it's a little off. Together, the sensors make some thirty thousand of them a second. The plot puts them into cells of 0.25 by 0.25 meters, and shows the mean of each cell, over the latest 750 ms. A cell that nobody measured in that time has no value, so it's hatched with gray lines instead (the "no data" in the color bar's key).
 
 The sensors have a preference for high places, so they measure more often on the crests than in the troughs. You won't see that in the mean, but you will when you set the **Aggregation** to "Count". And "Variance" picks out the places where the waves are changing the fastest, because the measurements there, made over 750 ms, differ the most.
 
@@ -36,11 +36,13 @@ The zoom is still there when you switch to another tab and come back. **Reset** 
 </figure>
 
 - **x Bin Size** and **y Bin Size** (in meters) – The size of the cells. They work while the chart is running, too. Large cells hold more points, so their values are less noisy, but they show less detail. *Wired to:* the plot's `xBinSize` and `yBinSize` properties.
+- **Time Bin (ms)** – Which points count: those of the latest 750 ms, to start with. The bin moves along as new points arrive. Shorter, and the waves are sharper, but there are fewer points in each cell. Longer, and the waves smear out as they move. *Wired to:* the plot's `timeBinSize` property.
 - **Aggregation** – How the points in a cell are turned into its value. *Wired to:* the plot's `aggregation` property.
 - **Interpolation** – Whether to fill in the values between the cells' centers, for a smooth surface rather than rectangles. See below. *Wired to:* the plot's `interpolation` property.
 - **Color Levels** – The number of different colors. *Wired to:* the plot's `colorLevels` property (and the color bar's).
-- **Keep Points for (ms)** – How long a point counts. Shorter, and the waves are sharper, but there are fewer points in each cell. Longer, and the waves smear out as they move. *Wired to:* the data source's `dropDataAfter` option.
 - **Colors** and **colors follow the data** – As for the other heatmaps. The fixed range (-1 to 1) only makes sense for an aggregation whose values are heights, so for the count, the sum, the variance, and the standard deviation, the colors always follow the data.
+
+The **drop-after** control sets how long the chart holds the points. Only those of the time bin count, but the longer it holds them, the further you can stretch the time bin while the chart is paused. (The example holds them for at least the length of the time bin.)
 
 There's no **Cadence**, because there's no time axis to move.
 
@@ -64,9 +66,11 @@ There are three kinds of `interpolation`:
 
 It only changes how the cells are drawn. The tooltip still shows the cell under the mouse, with its own value. A cell without data isn't filled in from its neighbors: it stays hatched. And when the cells are smaller than a pixel, there's nothing to fill in, so they're drawn as they are.
 
-For smoother contours, use larger cells, or keep the points for longer.
+For smoother contours, use larger cells, or a longer time bin.
 
 #### the aggregations
+
+All three heatmaps have the same ones:
 
 | `aggregation` | the cell's value |
 |---|---|
@@ -86,7 +90,7 @@ const spreadOf = (points: ReadonlyArray<Continuous2DDatum>): number =>
     max(points, point => point.value)! - min(points, point => point.value)!
 
 // ... and then, in the chart
-// <HeatmapPlotContinuous2D xBinSize={0.5} yBinSize={0.5} aggregation={spreadOf}/>
+// <HeatmapPlotContinuous2D xBinSize={0.5} yBinSize={0.5} timeBinSize={1000} aggregation={spreadOf}/>
 ```
 
 Define the function outside your component (or wrap it in `useCallback`). The plot recalculates the whole grid when it's handed a new function.
@@ -95,10 +99,10 @@ Define the function outside your component (or wrap it in `useCallback`). The pl
 
 - **A point is a `Continuous2DDatum`**: `{x, y, time, value}`. Create one with `continuous2DDatumOf(x, y, time, value)`. The `value` is optional. Leave it out when a point is just something that happened at a place, and it's 1, so that the sum of the points is their count.
 - **Series share the cells.** The points of all the series that the filter lets through go into the same grid. So split your points into series if you'd like to filter them (by sensor, for example), and otherwise use a single one.
-- **The data source keeps the points, not the cells.** So set its `dropDataAfter`. Without it, every point counts forever, and the chart holds more and more of them.
+- **The data source keeps the points, not the cells.** So set its `dropDataAfter` to the time bin, or longer. If it's shorter, the plot misses points, and without it, the source keeps every point.
 - **The cells' edges are at the multiples of the bin size**, wherever the axis starts. With a bin size of 0.25, there's a cell from 0 to 0.25, and one from 0.25 to 0.5. A point on an edge is in the cell above it (or to its right).
 - **Missing isn't low.** Cells without a value are hatched, rather than left blank, because a blank cell looks just like one with a low value when the color scale starts at the color of the background. The plot's `emptyCellColor` sets the color of the lines (`'transparent'` turns them off), and the color bar's `emptyLabel` adds the key.
-- **Every new batch of points recalculates the grid.** The example, with some twenty thousand points at a time, runs at a full 60 frames per second. With a great many points or tiny cells, buffer the data for longer. The median and your own functions take the most work, because they need all of a cell's points at once.
+- **Every new batch of points recalculates the grid.** The example, with some twenty thousand points in the time bin, runs at a full 60 frames per second. With a great many points or tiny cells, buffer the data for longer. The median and your own functions take the most work, because they need all of a cell's points at once.
 
 #### where the code lives
 
@@ -106,7 +110,7 @@ The example (yours to copy, change, or ignore):
 - `src/app/examples/StreamingHeatmapContinuous2DChart.tsx` – the control bar, the color bar, and the chart itself
 - `src/app/examples/appstate/heatmapContinuous2DChartStore.ts` – the example's state, including its data source
 - `src/app/examples/dataproviders/wavePointData.ts` – the sensors and their measurements
-- `src/app/examples/controls/AggregationControl.tsx`, `CellInterpolationControl.tsx`, and `NumberControl.tsx` – the controls for the cells
+- `src/app/examples/controls/TimeBinControl.tsx`, `AggregationControl.tsx`, `CellInterpolationControl.tsx`, and `NumberControl.tsx` – the controls for the cells
 
 The library (what you'd use in your own application):
 - `<Chart>`, two `<ContinuousAxis>`es, `<HeatmapPlotContinuous2D>`, `<Tracker>`, `<Tooltip>` with `<HeatmapContinuous2DTooltipContent>`, and `<ColorBar>` or `<LiveColorBar>` with a `RangeStore`

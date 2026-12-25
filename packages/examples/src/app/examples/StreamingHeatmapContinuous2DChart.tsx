@@ -48,6 +48,9 @@ import {DataUpdateRateControl} from "./controls/DataUpdateRateControl.tsx";
 import {X_DOMAIN, Y_DOMAIN} from "./dataproviders/wavePointData.ts";
 import {AGGREGATIONS} from "./options/aggregations.ts";
 import {AggregationControl} from "./controls/AggregationControl.tsx";
+import {DropDataControl} from "./controls/DropDataControl.tsx";
+import {DROP_AFTER_10_SEC, dropDataOptionForMs} from "./options/dropDataAfter.ts";
+import {TimeBinControl} from "./controls/TimeBinControl.tsx";
 import {CellInterpolationControl} from "./controls/CellInterpolationControl.tsx";
 import {ChartControlsHeader} from "./controls/ChartControlHeader.tsx";
 import {ChartControls} from "./controls/ChartControls.tsx";
@@ -126,8 +129,11 @@ export function StreamingHeatmapContinuous2DChart(props: Props): JSX.Element {
     const windowingTime = useHeatmapContinuous2DChartStore(state => state.windowingTime)
     const setWindowingTime = useHeatmapContinuous2DChartStore(state => state.setWindowingTime)
 
-    const keepMs = useHeatmapContinuous2DChartStore(state => state.keepMs)
-    const setKeepMs = useHeatmapContinuous2DChartStore(state => state.setKeepMs)
+    const dropAfterMs = useHeatmapContinuous2DChartStore(state => state.dropAfterMs)
+    const setDropAfterMs = useHeatmapContinuous2DChartStore(state => state.setDropAfterMs)
+
+    const timeBinSize = useHeatmapContinuous2DChartStore(state => state.timeBinSize)
+    const setTimeBinSize = useHeatmapContinuous2DChartStore(state => state.setTimeBinSize)
 
     const xBinSize = useHeatmapContinuous2DChartStore(state => state.xBinSize)
     const setXBinSize = useHeatmapContinuous2DChartStore(state => state.setXBinSize)
@@ -305,6 +311,12 @@ export function StreamingHeatmapContinuous2DChart(props: Props): JSX.Element {
                             <HighlightAxesIcon color={visibility.highlightAxes ? theme.color : theme.disabledBackgroundColor}/>
                         </CommonExecutionControls>
                         <CommonControls>
+                            <DropDataControl
+                                theme={theme}
+                                value={dropDataOptionForMs(dropAfterMs).getOrElse(DROP_AFTER_10_SEC)}
+                                handleDropAfterChange={setDropAfterMs}
+                                disabled={running}
+                            />
                             <DataUpdateRateControl
                                 theme={theme}
                                 dataUpdatePeriod={dataUpdatePeriod}
@@ -372,10 +384,10 @@ export function StreamingHeatmapContinuous2DChart(props: Props): JSX.Element {
                         <ChartControls type="controls">
                             <NumberControl theme={theme} label="x Bin Size (m)" value={xBinSize} onChange={setXBinSize} min={MIN_BIN_SIZE}/>
                             <NumberControl theme={theme} label="y Bin Size (m)" value={yBinSize} onChange={setYBinSize} min={MIN_BIN_SIZE}/>
+                            <TimeBinControl theme={theme} timeBinSize={timeBinSize} setTimeBinSize={setTimeBinSize}/>
                             <AggregationControl theme={theme} aggregation={aggregation} setAggregation={setAggregation}/>
                             <CellInterpolationControl theme={theme} interpolation={interpolation} setInterpolation={setInterpolation}/>
                             <NumberControl theme={theme} label="Color Levels" value={colorLevels} onChange={setColorLevels} min={2} integer={true}/>
-                            <NumberControl theme={theme} label="Keep Points for (ms)" value={keepMs} onChange={setKeepMs} min={25} integer={true}/>
                             <ColorScaleControl
                                 theme={theme}
                                 colorScale={colorScale}
@@ -469,6 +481,7 @@ export function StreamingHeatmapContinuous2DChart(props: Props): JSX.Element {
                     <HeatmapPlotContinuous2D
                         xBinSize={xBinSize}
                         yBinSize={yBinSize}
+                        timeBinSize={timeBinSize}
                         aggregation={aggregation}
                         interpolation={interpolation}
                         colorLevels={colorLevels}

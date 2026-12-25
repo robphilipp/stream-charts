@@ -1,6 +1,6 @@
 import type {ScaleBand} from "d3";
-import type {OrdinalDatum} from "../../series/ordinalSeries";
 import {colorLevel, percentile, smoothedTop, snappedRow} from "./heatmapCells";
+import type {OrdinalCell} from "./ordinalBins";
 
 /*
     The cell arithmetic of a heatmap whose x- and y-axes are both categories (see
@@ -58,8 +58,8 @@ export interface OrdinalRow {
     band: Band
     /** The visible columns, by their x-category */
     columns: Map<string, Band>
-    /** The row's values (in any order) */
-    cells: Array<OrdinalDatum>
+    /** The row's cells (in any order) */
+    cells: Array<OrdinalCell>
 }
 
 /**
@@ -86,17 +86,17 @@ export function visibleValuesOf(rows: Array<Pick<OrdinalRow, 'columns' | 'cells'
  * @return The cells
  */
 export function cellsByIndex(
-    rows: Array<{category: string, cells: Array<OrdinalDatum>}>,
+    rows: Array<{category: string, cells: Array<OrdinalCell>}>,
     xCategories: Array<string>,
     yCategories: Array<string>
-): Map<number, Map<number, OrdinalDatum>> {
+): Map<number, Map<number, OrdinalCell>> {
     const columnIndexes = new Map(xCategories.map((category, i) => [category, i]))
     const rowIndexes = new Map(yCategories.map((category, i) => [category, i]))
-    const indexed = new Map<number, Map<number, OrdinalDatum>>()
+    const indexed = new Map<number, Map<number, OrdinalCell>>()
     rows.forEach(({category, cells}) => {
         const row = rowIndexes.get(category)
         if (row === undefined) return
-        const columns = new Map<number, OrdinalDatum>()
+        const columns = new Map<number, OrdinalCell>()
         cells.forEach(cell => {
             const column = columnIndexes.get(cell.ordinal)
             if (column !== undefined) columns.set(column, cell)

@@ -24,18 +24,23 @@ import type {TimeSeriesChartData} from "../series/timeSeriesChartData";
 import {usePlotDimensions} from "../hooks/usePlotDimensions";
 import type {ContinuousAxisRange} from "../axes/ContinuousAxisRange";
 import {
-    cellIndexAt,
     cellRectangles,
-    cellSpan,
-    finiteValuesOf,
     HEATMAP_Z_INDEX,
     type HeatmapRow,
     missingAreas,
     percentile,
     smoothedTop,
     snappedRow,
-    visibleCells,
+    visibleCellValues,
 } from "./plot-utils/heatmapCells";
+import {type Aggregation, binIndexOf} from "./plot-utils/aggregation";
+import {
+    type BinnedRow,
+    binnedRowOf,
+    dropCellsBefore,
+    pointsInBin,
+    visibleRowOf,
+} from "./plot-utils/timeCells";
 import {drawEmptyCells, EMPTY_CELL_COLOR} from "./plot-utils/emptyCells";
 
 // (one map, rather than a new one for each render, so that the plot isn't updated for each render)
@@ -45,6 +50,18 @@ const NO_ASSIGNMENTS = new Map<string, AxesAssignment>()
  * The properties of the {@link HeatmapPlot}
  */
 export interface Props {
+    /**
+     * The length of the time bins, in the units of the time axis (e.g. ms). The bins start at the multiples of it.
+     * The points of a row that are in the same bin make up a cell.
+     */
+    timeBinSize: number
+    /**
+     * How the points in a cell are turned into the cell's value: `'count'`, `'sum'`, `'mean'`, `'median'`,
+     * `'min'`, `'max'`, `'variance'`, `'stdDev'`, or `'latest'` (see {@link AggregationName}), or a function
+     * of the cell's points. Give a function that keeps its identity from one render to the next (e.g. define
+     * it outside the component), as a new one recalculates all the cells.
+     */
+    aggregation: Aggregation<Datum>
     /**
      * Holds the mapping between a series and the axes it uses. The map's key holds the series name, and
      * the value is an {@link AxesAssignment} holding the IDs of its x-axis (time, continuous) and its
@@ -96,34 +113,32 @@ export interface Props {
      * beside the plot): the `valueDomain`, or the automatic range.
      */
     onValueRangeChange?: (range: [min: number, max: number]) => void
-    /**
-     * A cell's duration (in time units) where it can't be told from the data: the first cell of each
-     * row. Defaults to the gap between the row's first two values.
-     */
-    cellDuration?: number
 }
 
 /**
- * Renders a streaming heatmap: one row for each series held by the {@link StreamingDataSource}
- * handed to the {@link Chart}, and one cell for each of its values, colored by the value. Each value
- * (a {@link Datum}, `x` its time and `y` its value) stands for the stretch of time since the
- * row's previous value -- a bin ending at `x` -- so binned data (rates, counts, means) plots
- * directly, and the bins needn't all be the same length.
+ * Renders a streaming heatmap over time: one row for each series held by the {@link StreamingDataSource}
+ * handed to the {@link Chart}. Time is cut into bins of the `timeBinSize`, and each bin is a cell, colored by the aggregate of the
+ * row's points in it (each a {@link Datum}, `x` its time and `y` its value): e.g. their number, or the mean of
+ * their values.
+ *
+ * A bin without points, or whose aggregate isn't finite, has no value, and is hatched (see `emptyCellColor`).
+ * That goes for the bins between the first and the latest point of all the rows, so a row that has gone quiet
+ * is hatched, too. The latest bin is drawn as it fills up, so its count or sum starts low.
  *
  * Like the {@link RasterPlot}, it plots against a continuous (time) x-axis and an ordinal y-axis
  * whose categories are the series' names, and it must be a child of the {@link Chart}. It never
  * subscribes to the data itself (see {@link ScatterPlot}): its time axes follow the data source
  * through the same view driver as the other time plots. Each repaint draws the visible cells,
- * batched by color; a cell whose value isn't finite (e.g. `NaN`) is hatched. Hovering a cell, while
- * the data source is paused, shows it in the tooltip (see {@link HeatmapTooltipContent}).
+ * batched by color. Hovering a cell, while the data source is paused, shows it in the tooltip (see
+ * {@link HeatmapTooltipContent}).
  *
  * @param props The properties of the heatmap
  * @return `null` (the plot draws onto the chart's canvas)
  * @example
- <Chart dataSource={rates} ...>
+ <Chart dataSource={readings} ...>
      <ContinuousAxis axisId="x-axis-1" location={AxisLocation.Bottom} domain={[0, 5000]} label="t (ms)"/>
      <OrdinalAxis axisId="y-axis-1" location={AxisLocation.Left} categories={rows} label="cells"/>
-     <HeatmapPlot valueDomain={[0, 50]} onValueRangeChange={setColorBar}/>
+     <HeatmapPlot timeBinSize={100} aggregation="mean" valueDomain={[0, 50]} onValueRangeChange={setColorBar}/>
  </Chart>
  */
 export function HeatmapPlot(props: Props): null {
@@ -145,6 +160,8 @@ export function HeatmapPlot(props: Props): null {
     const {initialData} = useInitialData<Datum>()
 
     const {
+        timeBinSize,
+        aggregation,
         axisAssignments = NO_ASSIGNMENTS,
         panEnabled = false,
         zoomEnabled = false,
@@ -158,7 +175,6 @@ export function HeatmapPlot(props: Props): null {
         colorLevels: requestedColorLevels = 64,
         emptyCellColor = EMPTY_CELL_COLOR,
         onValueRangeChange = noop,
-        cellDuration,
     } = props
     const colorLevels = Math.max(1, Math.floor(requestedColorLevels))
     // (the range's values, rather than the tuple, so that a tuple literal doesn't update the plot with
@@ -170,6 +186,8 @@ export function HeatmapPlot(props: Props): null {
     const seriesRef = useRef<Map<string, TimeSeries>>(new Map(initialData.map(series => [series.name, series])))
     // the rows drawn in the last repaint, for hit-testing the mouse
     const rowsRef = useRef<Array<DrawnRow>>([])
+    // the cells of each series, kept from one repaint to the next
+    const binnedRef = useRef<Map<string, BinnedRow>>(new Map())
     // the automatic top of the colors (smoothed from repaint to repaint), and the range last reported
     const autoTopRef = useRef<number | undefined>(undefined)
     const reportedRef = useRef<[number, number] | undefined>(undefined)
@@ -181,31 +199,63 @@ export function HeatmapPlot(props: Props): null {
         [colorInterpolator, colorLevels]
     )
 
+    const validBinSize = Number.isFinite(timeBinSize) && timeBinSize > 0
+    useEffect(
+        () => {
+            if (!validBinSize) console.error("HeatmapPlot's `timeBinSize` must be a positive number")
+        },
+        [validBinSize]
+    )
+
+    // values of another kind start the automatic color range afresh (declared before the effects that draw them)
+    useEffect(
+        () => {
+            autoTopRef.current = undefined
+        },
+        [aggregation, timeBinSize]
+    )
+
     const updatePlot = useCallback(
         (cc: CanvasContext) => {
             const draw = (context: CanvasContext): void => {
                 const {context2D} = context
 
-                // the rows to draw, with their places and visible cells
-                const rows: Array<DrawnRow> = []
-                dataRef.current.forEach(series => {
-                    if (!series.name.match(seriesFilter)) return
+                // the series with their axes, and the times of the first and latest points of all the series
+                // on each time axis (whether or not they're shown)
+                const placed = validBinSize ? dataRef.current.flatMap(series => {
                     const [xAxis, yAxis] = axesFor(
                         series.name,
                         axisAssignments,
                         axisId => xAxesState.axisFor(axisId).getOrUndefined(),
                         axisId => yAxesState.axisFor(axisId).getOrUndefined()
                     )
-                    if (xAxis === undefined || yAxis === undefined) return
+                    return xAxis === undefined || yAxis === undefined ? [] : [{series, xAxis, yAxis}]
+                }) : []
+                const heldByAxis = new Map<ContinuousNumericAxis, [first: number, latest: number]>()
+                placed.forEach(({series: {data}, xAxis}) => {
+                    if (data.length === 0) return
+                    const [first, latest] = heldByAxis.get(xAxis) ?? [Infinity, -Infinity]
+                    heldByAxis.set(xAxis, [Math.min(first, data[0].x), Math.max(latest, data[data.length - 1].x)])
+                })
+
+                // the rows to draw, with their places and visible cells
+                const rows: Array<DrawnRow> = []
+                placed.forEach(({series, xAxis, yAxis}) => {
+                    const held = heldByAxis.get(xAxis)
+                    if (held === undefined || !series.name.match(seriesFilter)) return
                     const y = yAxis.scale(series.name)
                     if (y === undefined) return
+                    const binned = binnedRowOf(binnedRef.current.get(series.name), series.data, timeBinSize, aggregation)
+                    binnedRef.current.set(series.name, binned)
+                    dropCellsBefore(binned, held[0])
                     const [start, end] = xAxis.scale.domain()
                     rows.push({
                         name: series.name,
                         xAxis,
                         xOf: time => xAxis.scale(time),
                         ...snappedRow(y, yAxis.scale.bandwidth(), window.devicePixelRatio || 1),
-                        cells: visibleCells(series.data, start, end, cellDuration),
+                        binned,
+                        visible: visibleRowOf(binned, [start, end], held),
                     })
                 })
                 rowsRef.current = rows
@@ -217,7 +267,7 @@ export function HeatmapPlot(props: Props): null {
                     bottom = domainBottom
                     top = domainTop
                 } else {
-                    const target = percentile(finiteValuesOf(rows), autoScalePercentile)
+                    const target = percentile(visibleCellValues(rows), autoScalePercentile)
                     top = smoothedTop(autoTopRef.current, target)
                     autoTopRef.current = top
                     // while the data streams, the top eases down as the new data is drawn. When it's paused,
@@ -261,7 +311,7 @@ export function HeatmapPlot(props: Props): null {
         [
             axisAssignments, chartId, plotDimensions, seriesFilter, seriesStyles, xAxesState, yAxesState,
             hoveredSeriesName, margin.left, margin.top, domainBottom, domainTop, autoScalePercentile, colors,
-            colorLevels, emptyCellColor, onValueRangeChange, cellDuration, running,
+            colorLevels, emptyCellColor, onValueRangeChange, timeBinSize, aggregation, validBinSize, running,
         ]
     )
 
@@ -278,6 +328,7 @@ export function HeatmapPlot(props: Props): null {
         onDataReset: () => {
             dataRef.current = initialData.slice() as Array<TimeSeries>
             seriesRef.current = new Map(initialData.map(series => [series.name, series as TimeSeries]))
+            binnedRef.current = new Map()
             autoTopRef.current = undefined
         },
         allowTooltipRef,
@@ -313,19 +364,18 @@ export function HeatmapPlot(props: Props): null {
                 const series = row !== undefined ? seriesRef.current.get(row.name) : undefined
                 if (row === undefined || series === undefined) return leave()
 
-                // (a missing value has no cell to hover)
+                // (there's nothing to show for a cell without a value, or for the rest of the latest bin)
                 const time = row.xAxis.scale.invert(px)
-                const index = cellIndexAt(series.data, time, cellDuration)
-                if (index < 0 || !Number.isFinite(series.data[index].y)) return leave()
+                const cell = row.visible.cells.find(({start, end}) => time >= start && time < end)
+                if (cell === undefined) return leave()
 
                 if (lastHoveredRef.current !== row.name) leave()
-                const datum = series.data[index]
                 mouseOverHandlerFor(`tooltip-${chartId}`)?.(
                     row.name,
                     Math.round(time),
                     {
-                        series: [datum],
-                        metadata: {cells: series.data, cellStart: datum.x - cellSpan(series.data, index, cellDuration)}
+                        series: pointsInBin(series.data, binIndexOf(cell.start, row.binned.binSize), row.binned.binSize),
+                        metadata: {cell, cells: Array.from(row.binned.cells.values())}
                     },
                     [x, y]
                 )
@@ -338,7 +388,7 @@ export function HeatmapPlot(props: Props): null {
                 canvas.removeEventListener('mouseleave', leave)
             }
         },
-        [canvasContext, chartId, margin, plotDimensions, mouseOverHandlerFor, mouseLeaveHandlerFor, cellDuration]
+        [canvasContext, chartId, margin, plotDimensions, mouseOverHandlerFor, mouseLeaveHandlerFor]
     )
 
     useEffect(
@@ -362,11 +412,12 @@ export function HeatmapPlot(props: Props): null {
 }
 
 /**
- * A row as last drawn, with its series' name and time axis
+ * A row as last drawn, with its series' name, time axis, and all of its cells
  */
 interface DrawnRow extends HeatmapRow {
     name: string
     xAxis: ContinuousNumericAxis
+    binned: BinnedRow
 }
 
 /**

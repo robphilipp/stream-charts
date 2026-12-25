@@ -3,13 +3,17 @@ import {useHeatmapChartStore} from "./heatmapChartStore";
 
 const store = () => useHeatmapChartStore.getState()
 const latestTime = (): number => store().dataSource.latestTime()
+// (a neuron is read every 10 ms, at a moment of its own)
+const expectLatest = (time: number): void => {
+    expect(latestTime()).toBeGreaterThan(time - 10)
+    expect(latestTime()).toBeLessThanOrEqual(time)
+}
 
 describe('the heatmap example\'s state', () => {
     beforeEach(() => {
         jest.useFakeTimers()
         store().reset()
-        store().setBinSize(50)
-        store().setInitialData(initialRateData(['HC 1', 'HC 2'], 50, 100))
+        store().setInitialData(initialRateData(Array.from({length: 10}, (_, i) => `HC ${i + 1}`), 100))
     })
     afterEach(() => {
         store().setRunning(false)
@@ -17,46 +21,38 @@ describe('the heatmap example\'s state', () => {
     })
 
     it('runs and pauses its data source', () => {
-        expect(latestTime()).toBe(100)
+        expectLatest(100)
         store().setRunning(true)
         expect(store().running).toBe(true)
         jest.advanceTimersByTime(200)
         store().setRunning(false)
-        expect(latestTime()).toBe(300)
+        expectLatest(300)
+        const paused = latestTime()
         jest.advanceTimersByTime(200)
-        expect(latestTime()).toBe(300)
+        expect(latestTime()).toBe(paused)
     })
-
-    const times = () => Array.from(store().dataSource.series.get('HC 1')!.data).map(datum => datum.x)
 
     it('generates data at the chosen update rate', () => {
         store().setDataUpdatePeriod(100)
         store().setRunning(true)
         jest.advanceTimersByTime(99)
-        expect(times()).toEqual([50, 100])
+        expectLatest(100)
         jest.advanceTimersByTime(1)
-        expect(times()).toEqual([50, 100, 150, 200])
-    })
-
-    it('generates bins of the chosen size, after the ones it already has', () => {
-        store().setBinSize(100)
-        // (changing the update rate keeps the bin size)
-        store().setDataUpdatePeriod(20)
-        store().setRunning(true)
-        jest.advanceTimersByTime(200)
-        expect(times()).toEqual([50, 100, 200, 300])
+        expectLatest(200)
     })
 
     it('goes back to the initial settings, stopped, and without data, when reset', () => {
         store().setColorScale('viridis')
         store().setAutoScaleColors(true)
+        store().setAggregation('max')
+        store().setTimeBinSize(500)
         store().setNumberOfSeries(100)
         store().setVisibility({...store().visibility, tooltip: true})
         store().setRunning(true)
         store().reset()
 
         expect(store()).toMatchObject({
-            colorScale: undefined, autoScaleColors: false, numberOfSeries: 32, dataUpdatePeriod: 25, binSize: 25, running: false, visibility: {tooltip: false}
+            colorScale: undefined, autoScaleColors: false, numberOfSeries: 32, dataUpdatePeriod: 25, timeBinSize: 25, aggregation: 'mean', running: false, visibility: {tooltip: false}
         })
         expect(store().dataSource.seriesList()).toEqual([])
     })

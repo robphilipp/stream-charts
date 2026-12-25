@@ -3,17 +3,23 @@ import type {TooltipStyle} from "./tooltipUtils";
 import {type CellSummary, cellSummaryOf} from "./heatmap2DSummary";
 import {CellSummaryView} from "./CellSummaryView";
 import {TooltipContent} from "./TooltipContent";
-import {formatValue} from "../utils";
+import {formatNumber, formatValue} from "../utils";
 import type {OrdinalDatum} from "../series/ordinalSeries";
+import type {OrdinalCell} from "../plots/plot-utils/ordinalBins";
 
 /**
- * What the {@link HeatmapPlotOrdinal2D} hands its tooltip with the hovered cell
+ * What the {@link HeatmapPlotOrdinal2D} hands its tooltip about the hovered cell (along with the points in it)
  */
 export interface HeatmapOrdinal2DTooltipMetadata {
-    /** The data of the hovered cell's row, in the order of the x-axis' categories */
-    row: Array<OrdinalDatum>
-    /** The data of the hovered cell's column (its x-category), for the rows that the chart's filter lets through */
-    column: Array<OrdinalDatum>
+    /** The hovered cell */
+    cell: OrdinalCell
+    /** The cells of the hovered cell's row that have points in them, in the order of the x-axis' categories */
+    row: Array<OrdinalCell>
+    /**
+     * The cells of the hovered cell's column (its x-category) that have points in them, for the rows that the
+     * chart's filter lets through
+     */
+    column: Array<OrdinalCell>
 }
 
 export interface Props {
@@ -28,13 +34,14 @@ export interface Props {
 
 interface Content {
     x: string
+    count: number
     y: string
     summary: CellSummary
 }
 
 /**
  * The content of a {@link HeatmapPlotOrdinal2D}'s tooltip (a child of the {@link Tooltip}): the
- * hovered cell's y- and x-categories and its value, the mean and highest value of its row and of its
+ * hovered cell's y- and x-categories its value and number of points, the mean and highest value of its row and of its
  * column, and a sparkline of the row's values, along the x-axis, with the cell marked.
  */
 export function HeatmapOrdinal2DTooltipContent(props: Props): ReactElement | null {
@@ -43,11 +50,12 @@ export function HeatmapOrdinal2DTooltipContent(props: Props): ReactElement | nul
     return (
         <TooltipContent<OrdinalDatum, Partial<HeatmapOrdinal2DTooltipMetadata>, Content>
             style={style}
-            capture={(seriesName, _time, {series, metadata}) => captureContent(seriesName, series[0], metadata)}
+            capture={(seriesName, _time, {metadata}) => captureContent(seriesName, metadata)}
         >
-            {({x, y, summary}, tooltipStyle) =>
+            {({x, y, count, summary}, tooltipStyle) =>
                 <CellSummaryView
                     title={`${yFormatter(y)} × ${xFormatter(x)}`}
+                    note={`${formatNumber(count, ",")} ${count === 1 ? 'point' : 'points'}`}
                     content={summary}
                     valueFormatter={valueFormatter}
                     tooltipStyle={tooltipStyle}
@@ -61,18 +69,18 @@ const asIs = (category: string): string => category
 
 function captureContent(
     seriesName: string,
-    selected: OrdinalDatum | undefined,
-    {row = [], column = []}: Partial<HeatmapOrdinal2DTooltipMetadata>,
+    {cell, row = [], column = []}: Partial<HeatmapOrdinal2DTooltipMetadata>,
 ): Content | undefined {
-    if (selected === undefined) return undefined
+    if (cell === undefined) return undefined
     return {
-        x: selected.ordinal,
+        x: cell.ordinal,
         y: seriesName,
+        count: cell.count,
         summary: cellSummaryOf(
-            selected.value,
+            cell.value,
             row.map(({value}, index) => ({place: index, value})),
             column.map(({value}) => value),
-            row.findIndex(({ordinal}) => ordinal === selected.ordinal)
+            row.findIndex(({ordinal}) => ordinal === cell.ordinal)
         ),
     }
 }

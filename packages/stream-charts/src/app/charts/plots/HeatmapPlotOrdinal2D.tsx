@@ -31,6 +31,13 @@ import {
     visibleBands,
     visibleValuesOf,
 } from "./plot-utils/ordinalCells";
+import type {Aggregation} from "./plot-utils/aggregation";
+import {
+    type OrdinalBinnedRow,
+    ordinalBinnedRowOf,
+    type OrdinalCell,
+} from "./plot-utils/ordinalBins";
+import {isTimeBinSize, pointsInTimeBin, type TimeBin} from "./plot-utils/timeWindow";
 import {categoryPlaces, type CellInterpolation} from "./plot-utils/smoothGrid";
 import {drawSurfaces, pixelColorsOf, type PlacedGrid, surfacesOf} from "./plot-utils/surfaces";
 import {HEATMAP_Z_INDEX} from "./plot-utils/heatmapCells";
@@ -43,6 +50,19 @@ const NO_ASSIGNMENTS = new Map<string, AxesAssignment>()
  * The properties of the {@link HeatmapPlotOrdinal2D}
  */
 export interface Props {
+    /**
+     * The length of the time bin (ms): a cell holds the points of the latest `timeBinSize`, up to the latest point
+     * of all the series, so the bin moves along as new data arrives. The data source has to keep the points for at
+     * least that long (see its `dropDataAfter`). `Infinity` counts all the points that the data source holds.
+     */
+    timeBinSize: number
+    /**
+     * How the points in a cell are turned into the cell's value: `'count'`, `'sum'`, `'mean'`, `'median'`,
+     * `'min'`, `'max'`, `'variance'`, `'stdDev'`, or `'latest'` (see {@link AggregationName}), or a function
+     * of the cell's points. Give a function that keeps its identity from one render to the next (e.g. define
+     * it outside the component), as a new one recalculates all the cells.
+     */
+    aggregation: Aggregation<OrdinalDatum>
     /**
      * Holds the mapping between a series and the axes it uses. The map's key holds the series name, and
      * the value is an {@link AxesAssignment} holding the IDs of its x-axis and its y-axis (both ordinal).
@@ -108,12 +128,16 @@ export interface Props {
 
 /**
  * Renders a streaming heatmap whose x- and y-axes are both categories. Each cell is colored by the
- * latest value for its x- and y-category. (For a heatmap of values over time, see {@link HeatmapPlot}.)
+ * aggregate of the latest points for its x- and y-category: e.g. their number, or the mean of their values.
+ * (For a heatmap of values over time, see {@link HeatmapPlot}, and for one with numeric axes,
+ * {@link HeatmapPlotContinuous2D}.)
  *
- * Each series is a row: its name is the y-category, and each of its data (an {@link OrdinalDatum})
- * holds the value for one x-category (its `ordinal`). An {@link Ordinal2DDataSource} keeps the latest
- * value of each cell. A cell without a value, or whose value isn't finite (e.g. `NaN`), is hatched,
- * and values for categories that aren't on the axes aren't shown.
+ * Each series is a row: its name is the y-category, and each of its points (an {@link OrdinalDatum}, held by
+ * an {@link Ordinal2DDataSource}) has an x-category (its `ordinal`), a time, and a value. A
+ * cell holds the points of the latest `timeBinSize`.
+ *
+ * A cell without points in that time, or whose aggregate isn't finite, is hatched (see `emptyCellColor`).
+ * Points for categories that aren't on the axes aren't shown.
  *
  * It needs an {@link OrdinalAxis} for x and one for y, and must be a child of the {@link Chart}.
  * Zooming and panning change both axes. Hovering a cell, while the data source is paused, outlines it
@@ -122,11 +146,11 @@ export interface Props {
  * @param props The properties of the heatmap
  * @return `null` (the plot draws onto the chart's canvas)
  * @example
- <Chart dataSource={cells} ...>
+ <Chart dataSource={points} ...>
      <OrdinalAxis axisId="x-axis-1" location={AxisLocation.Bottom} categories={columns} label="to"/>
      <OrdinalAxis axisId="y-axis-1" location={AxisLocation.Left} categories={rows} label="from"/>
      <Tooltip visible={true}><HeatmapOrdinal2DTooltipContent/></Tooltip>
-     <HeatmapPlotOrdinal2D valueDomain={[-1, 1]} zoomEnabled={true} panEnabled={true}/>
+     <HeatmapPlotOrdinal2D timeBinSize={100} aggregation="mean" valueDomain={[-1, 1]} zoomEnabled={true} panEnabled={true}/>
  </Chart>
  */
 export function HeatmapPlotOrdinal2D(props: Props): null {
@@ -148,6 +172,8 @@ export function HeatmapPlotOrdinal2D(props: Props): null {
     const {windowingTime, dataUpdatePeriod, onUpdateChartTime} = useStreamingSettings()
 
     const {
+        timeBinSize,
+        aggregation,
         axisAssignments = NO_ASSIGNMENTS,
         panEnabled = false,
         zoomEnabled = false,
@@ -169,6 +195,9 @@ export function HeatmapPlotOrdinal2D(props: Props): null {
     // each render)
     const [domainBottom, domainTop] = valueDomain ?? []
 
+    // the cells of the series that are shown, by the series' name (also those that are off the screen), kept so
+    // that a repaint without new points (e.g. for a zoom) doesn't have to calculate them again
+    const binnedRef = useRef<Map<string, OrdinalBinnedRow>>(new Map())
     // the rows drawn in the last repaint, for hit-testing the mouse
     const rowsRef = useRef<Array<DrawnRow>>([])
     // the automatic range of the colors (smoothed from repaint to repaint), and the range last reported
@@ -217,9 +246,15 @@ export function HeatmapPlotOrdinal2D(props: Props): null {
                 return bands
             }
 
+            const bin: TimeBin = {latest: dataSource?.latestTime() ?? -Infinity, binSize: timeBinSize}
+            const shown = isTimeBinSize(timeBinSize) ? initialData.filter(({name}) => name.match(seriesFilter)) : []
+            const binned = new Map(shown.map(({name, data}) =>
+                [name, ordinalBinnedRowOf(binnedRef.current.get(name), data, bin, aggregation)]
+            ))
+            binnedRef.current = binned
+
             const rows: Array<DrawnRow> = []
-            initialData.forEach(series => {
-                if (!series.name.match(seriesFilter)) return
+            shown.forEach(series => {
                 const [xAxis, yAxis] = axesForSeries(series.name)
                 if (xAxis === undefined || yAxis === undefined) return
                 const band = bandsFor(rowBandsByAxis, yAxis, plotDimensions.height).get(series.name)
@@ -229,8 +264,7 @@ export function HeatmapPlotOrdinal2D(props: Props): null {
                     yAxis,
                     band,
                     columns: bandsFor(columnsByAxis, xAxis, plotDimensions.width),
-                    // (a plain array: see `visibleCells` in heatmapCells.ts)
-                    cells: series.data.toArray(),
+                    cells: binned.get(series.name)?.cells ?? [],
                 })
             })
             rowsRef.current = rows
@@ -259,7 +293,7 @@ export function HeatmapPlotOrdinal2D(props: Props): null {
             clipToArea(context, plotDimensions, {x: margin.left, y: margin.top})
             context2D.translate(margin.left, margin.top)
             const surfaces = interpolation === 'none' ? undefined : surfacesOf(
-                gridsOf(initialData.filter(({name}) => name.match(seriesFilter)), axesForSeries),
+                gridsOf(binned, axesForSeries),
                 plotDimensions,
                 interpolation
             )
@@ -303,20 +337,30 @@ export function HeatmapPlotOrdinal2D(props: Props): null {
             context2D.restore()
         },
         [
-            initialData, seriesFilter, seriesStyles, axesForSeries, plotDimensions, margin.left, margin.top,
+            initialData, dataSource, timeBinSize, aggregation,
+            seriesFilter, seriesStyles, axesForSeries, plotDimensions, margin.left, margin.top,
             domainBottom, domainTop, autoScalePercentile, colors, colorLevels, emptyCellColor,
             interpolation, pixelColors,
             onValueRangeChange, running,
         ]
     )
 
-    // new data starts its automatic color range afresh (declared before the effect that draws it)
+    const validTimeBin = isTimeBinSize(timeBinSize)
+    useEffect(
+        () => {
+            if (!validTimeBin) console.error("HeatmapPlotOrdinal2D's `timeBinSize` must be a positive number")
+        },
+        [validTimeBin]
+    )
+
+    // new data, or values of another kind, start the automatic color range afresh (declared before the effect
+    // that draws them)
     useEffect(
         () => {
             autoRangeRef.current = undefined
             hoveredRef.current = undefined
         },
-        [initialData]
+        [initialData, aggregation, timeBinSize]
     )
 
     // (the plot repaints from the data source's live series, so new data only needs a redraw)
@@ -418,9 +462,9 @@ export function HeatmapPlotOrdinal2D(props: Props): null {
                 const inPlot = px >= 0 && px < plotDimensions.width && py >= 0 && py < plotDimensions.height
                 const row = inPlot ? rowsRef.current.find(({band}) => bandAt([band], py) !== undefined) : undefined
                 const column = row === undefined ? undefined : bandAt(Array.from(row.columns.values()), px)
-                const datum = row?.cells.find(({ordinal}) => ordinal === column?.category)
-                // (a missing value has no cell to hover)
-                if (row === undefined || column === undefined || datum === undefined || !Number.isFinite(datum.value)) {
+                const cell = row?.cells.find(({ordinal}) => ordinal === column?.category)
+                // (there's nothing to show for a cell without a value)
+                if (row === undefined || column === undefined || cell === undefined || !Number.isFinite(cell.value)) {
                     return endHover()
                 }
 
@@ -437,15 +481,16 @@ export function HeatmapPlotOrdinal2D(props: Props): null {
                 }
                 mouseOverHandlerFor(`tooltip-${chartId}`)?.(
                     row.band.category,
-                    datum.time,
+                    cell.time,
                     {
-                        series: [datum],
+                        series: pointsOf(binnedRef.current.get(row.band.category), column.category),
                         metadata: {
+                            cell,
                             row: inAxisOrder(row.cells, row.xAxis),
                             // (all the column's cells, including those that are off the screen, as for the row)
-                            column: initialData
-                                .filter(({name}) => name.match(seriesFilter) && axesForSeries(name)[0] === row.xAxis)
-                                .flatMap(({data}) => data.toArray().filter(({ordinal}) => ordinal === column.category))
+                            column: Array.from(binnedRef.current)
+                                .filter(([name]) => axesForSeries(name)[0] === row.xAxis)
+                                .flatMap(([, {cells}]) => cells.filter(({ordinal}) => ordinal === column.category))
                         }
                     },
                     [x, y]
@@ -460,7 +505,7 @@ export function HeatmapPlotOrdinal2D(props: Props): null {
         },
         [
             canvasContext, chartId, margin, plotDimensions, mouseOverHandlerFor, endHover,
-            highlightAxesOnMouseOver, seriesStyles, initialData, seriesFilter, axesForSeries,
+            highlightAxesOnMouseOver, seriesStyles, axesForSeries,
         ]
     )
 
@@ -485,26 +530,27 @@ interface DrawnRow extends OrdinalRow {
 }
 
 /**
- * The cells of the series, to be drawn as smooth surfaces: a grid for each pair of axes
- * @param series The series to show
+ * The rows' cells, to be drawn as smooth surfaces: a grid for each pair of axes
+ * @param binned The rows' cells, by the name of their series
  * @param axesForSeries Finds a series' axes
  * @return The grids
  */
 function gridsOf(
-    series: Array<OrdinalSeries>,
+    binned: Map<string, OrdinalBinnedRow>,
     axesForSeries: (seriesName: string) => [OrdinalStringAxis | undefined, OrdinalStringAxis | undefined]
 ): Array<PlacedGrid> {
-    const groups: Array<{xAxis: OrdinalStringAxis, yAxis: OrdinalStringAxis, rows: Array<OrdinalSeries>}> = []
-    series.forEach(row => {
-        const [xAxis, yAxis] = axesForSeries(row.name)
+    type Row = {category: string, cells: Array<OrdinalCell>}
+    const groups: Array<{xAxis: OrdinalStringAxis, yAxis: OrdinalStringAxis, rows: Array<Row>}> = []
+    binned.forEach(({cells}, category) => {
+        const [xAxis, yAxis] = axesForSeries(category)
         if (xAxis === undefined || yAxis === undefined) return
         const group = groups.find(other => other.xAxis === xAxis && other.yAxis === yAxis)
-        if (group === undefined) groups.push({xAxis, yAxis, rows: [row]})
-        else group.rows.push(row)
+        if (group === undefined) groups.push({xAxis, yAxis, rows: [{category, cells}]})
+        else group.rows.push({category, cells})
     })
     return groups.map(({xAxis, yAxis, rows}) => ({
         grid: cellsByIndex(
-            rows.map(({name, data}) => ({category: name, cells: data.toArray()})),
+            rows,
             xAxis.scale.domain(),
             yAxis.scale.domain()
         ),
@@ -524,14 +570,20 @@ interface HoveredCell {
 }
 
 /**
- * A row's data in the order of the x-axis' categories (they're kept in the order they first arrived)
+ * A row's cells in the order of the x-axis' categories
  */
-function inAxisOrder(cells: Array<OrdinalDatum>, xAxis: OrdinalStringAxis): Array<OrdinalDatum> {
-    const byCategory = new Map(cells.map(datum => [datum.ordinal, datum]))
+function inAxisOrder(cells: Array<OrdinalCell>, xAxis: OrdinalStringAxis): Array<OrdinalCell> {
+    const byCategory = new Map(cells.map(cell => [cell.ordinal, cell]))
     return xAxis.scale.domain()
         .map(category => byCategory.get(category))
-        .filter(datum => datum !== undefined)
+        .filter(cell => cell !== undefined)
 }
+
+/**
+ * The points in a row's cell
+ */
+const pointsOf = (row: OrdinalBinnedRow | undefined, category: string): Array<OrdinalDatum> =>
+    row === undefined ? [] : pointsInTimeBin(row.data, row.bin).filter(({ordinal}) => ordinal === category)
 
 /**
  * The x- and y-axes (both ordinal) of a series: its assigned ones, or the first ones (`undefined`
