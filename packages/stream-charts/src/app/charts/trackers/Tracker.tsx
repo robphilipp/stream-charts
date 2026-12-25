@@ -6,19 +6,25 @@ import {
     trackerControlInstance,
     type TrackerLabelFont,
     TrackerLabelLocation,
+    type TrackedAxis,
     type TrackerStyle
 } from "./trackerUtils";
 import * as d3 from "d3";
 import {useEffect, useMemo, useRef} from "react";
-import {AxisLocation, type BaseAxis, type ContinuousNumericAxis} from "../axes/axes";
+import {AxisLocation, type BaseAxis} from "../axes/axes";
 import {usePlotDimensions} from "../hooks/usePlotDimensions";
 
 /**
  * What the tracker reports for an axis: the axis' value at the mouse, and where the axis is
  */
 export interface TrackerAxisInfo {
-    /** the axis' value at the mouse (for a y-axis too, despite the name) */
+    /**
+     * the axis' value at the mouse (for a y-axis too, despite the name); for a category axis, the
+     * index of the category
+     */
     x: number
+    /** the category at the mouse (only for a category axis) */
+    category?: string
     /** the location of the axis */
     axisLocation: AxisLocation
 }
@@ -39,7 +45,10 @@ export interface Props {
     trackerAxis?: AxisLocation
     /** where the tracker's labels are shown (by the axes, the default, or nowhere) */
     labelLocation?: TrackerLabelLocation
-    /** formats an axis' value for its label (defaults to a whole number, with thousands separators) */
+    /**
+     * formats an axis' value for its label (defaults to a whole number, with thousands separators). Not
+     * used for a category axis, whose label is the category.
+     */
     labelFormatter?: (value: number) => string
     /** the style of the tracker's line */
     style?: Partial<TrackerStyle>,
@@ -86,11 +95,11 @@ export function Tracker(props: Props): null {
     // `TrackerSelection` ref
     const trackerCleanupRef = useRef<(() => void) | undefined>(undefined)
 
-    const axisRef = useRef<Map<string, ContinuousNumericAxis>>(new Map())
+    const axisRef = useRef<Map<string, TrackedAxis>>(new Map())
     useEffect(
         () => {
-            const axes = new Map<string, ContinuousNumericAxis>()
-            axisState.axes.forEach((axis: BaseAxis, id: string) => axes.set(id, axis as ContinuousNumericAxis))
+            const axes = new Map<string, TrackedAxis>()
+            axisState.axes.forEach((axis: BaseAxis, id: string) => axes.set(id, axis as TrackedAxis))
             axisRef.current = axes
         },
         [axisState]
@@ -109,7 +118,7 @@ export function Tracker(props: Props): null {
                         trackerCleanupRef.current = undefined
                     }
 
-                    const trackerLabels = new Map<ContinuousNumericAxis, (x: number) => string>(
+                    const trackerLabels = new Map<TrackedAxis, (x: number) => string>(
                         Array.from(axisRef.current.values())
                             .filter(axis => !axis.isEmpty)
                             .map(axis => {

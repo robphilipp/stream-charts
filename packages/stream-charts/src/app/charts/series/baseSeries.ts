@@ -117,3 +117,14 @@ export const emptySeries = <D>(name: string, compactingSize: number = DEFAULT_CO
  */
 export const emptySeriesFor = <D>(names: Array<string>, compactingSize: number = DEFAULT_COMPACTING_SIZE): Array<BaseSeries<D>> =>
     names.map(name => seriesFrom(name, [], compactingSize))
+
+/**
+ * Removes the data without a (finite) time from a series, in place. They have no place in the order of time, and
+ * the older data behind them would never be dropped.
+ * @param series The series
+ * @param timeOf Gives a datum's time
+ * @template D The type of the series' datum
+ */
+export function removeUntimed<D>({data}: BaseSeries<D>, timeOf: (datum: D) => number): void {
+    for (let i = data.length - 1; i >= 0; i--) if (!Number.isFinite(timeOf(data[i]))) data.splice(i, 1)
+}

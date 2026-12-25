@@ -17,6 +17,9 @@ import {Toggle, ToggleStatus} from "./ui/Toggle";
 import {defaultActiveTabStyle, defaultTabStyle} from "./ui/tabStyles";
 import {darkTheme, lightTheme} from "./ui/Themes.ts";
 import {StreamingRasterChart} from "./examples/StreamingRasterChart";
+import {StreamingHeatmapChart} from "./examples/StreamingHeatmapChart";
+import {StreamingHeatmapOrdinal2DChart} from "./examples/StreamingHeatmapOrdinal2DChart";
+import {StreamingHeatmapContinuous2DChart} from "./examples/StreamingHeatmapContinuous2DChart";
 import {StreamingScatterChart} from "./examples/StreamingScatterChart";
 import {StreamingPoincareChart} from "./examples/StreamingPoincareChart";
 import {StreamingBarChart} from "./examples/StreamingBarChart";
@@ -24,7 +27,16 @@ import {StreamingOutlierChart} from "./examples/StreamingOutlierChart";
 import {StreamingGeoChart} from "./examples/StreamingGeoChart";
 import {useThemeStore} from "./examples/appstate/themeStore.ts";
 import {useIntroStore} from "./examples/appstate/introStore.ts";
-import {TABS, initialBarData, initialIterateData, initialScatterData, initialSpikeData} from "./routeData";
+import {
+    TABS,
+    initialBarData,
+    initialHeatmapData,
+    initialHeatmapOrdinal2DData,
+    initialHeatmapContinuous2DData,
+    initialIterateData,
+    initialScatterData,
+    initialSpikeData,
+} from "./routeData";
 
 /**
  * Routed replacement for the old <Tabs> header: renders one <Link> per tab, reusing the tab
@@ -242,6 +254,35 @@ export function ScatterRoute(): JSX.Element {
 export function RasterRoute(): JSX.Element {
     const {theme} = useThemeStore()
     return <StreamingRasterChart theme={theme} timeWindow={1000} initialData={initialSpikeData} seriesHeight={20} plotWidth={900}/>
+}
+
+/**
+ * The route for the heatmap example: the example, in the current theme, with `initialHeatmapData`
+ * @return The heatmap example
+ */
+export function HeatmapRoute(): JSX.Element {
+    const {theme} = useThemeStore()
+    return <StreamingHeatmapChart theme={theme} initialData={initialHeatmapData}/>
+}
+
+/**
+ * The route for the example of a heatmap with two category axes: the example, in the current theme, with
+ * `initialHeatmapOrdinal2DData`
+ * @return The heatmap example
+ */
+export function HeatmapOrdinal2DRoute(): JSX.Element {
+    const {theme} = useThemeStore()
+    return <StreamingHeatmapOrdinal2DChart theme={theme} initialData={initialHeatmapOrdinal2DData}/>
+}
+
+/**
+ * The route for the example of a heatmap with two numeric axes: the example, in the current theme, with
+ * `initialHeatmapContinuous2DData`
+ * @return The heatmap example
+ */
+export function HeatmapContinuous2DRoute(): JSX.Element {
+    const {theme} = useThemeStore()
+    return <StreamingHeatmapContinuous2DChart theme={theme} initialData={initialHeatmapContinuous2DData}/>
 }
 
 /**

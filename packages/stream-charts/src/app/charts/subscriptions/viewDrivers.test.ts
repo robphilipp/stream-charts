@@ -3,6 +3,7 @@ import {Subject} from "rxjs";
 import {
     iteratesViewDriverFor,
     geoViewDriverFor,
+    latestTimeViewDriverFor,
     ordinalViewDriverFor,
     outlierAxisTimes,
     timeAxisViewDriverFor,
@@ -20,6 +21,7 @@ import type {TimeSeriesChartData} from "../series/timeSeriesChartData";
 import type {OutlierChartData} from "../observables/outliers";
 import type {OutlierDatum} from "../series/outlierSeries";
 import {defaultOrdinalStats, type OrdinalChartData} from "../observables/ordinals";
+import {ordinal2DChartDataOf, type Ordinal2DChartData} from "../observables/ordinals2d";
 import {ordinalDatumOf} from "../series/ordinalSeries";
 import type {IterateChartData} from "../observables/iterates";
 import {type GeoChartData, geoChartDataOf} from "../observables/geo";
@@ -504,6 +506,30 @@ describe('ordinalViewDriverFor', () => {
 
         expect(setCurrentTime).toHaveBeenCalledWith(750)
         expect(updateTimingAndPlot).toHaveBeenCalled()
+    })
+})
+
+describe('latestTimeViewDriverFor', () => {
+    beforeEach(() => jest.useFakeTimers())
+
+    it('reports the time of the latest value and redraws once per batch', () => {
+        const source = fakeSource<Ordinal2DChartData>()
+        const updatePlot = jest.fn()
+        const setCurrentTime = jest.fn()
+        track(latestTimeViewDriverFor(source, 100, updatePlot, setCurrentTime))
+        const emit = (time: number) =>
+            source.chartDataUpdatesObservable.next(ordinal2DChartDataOf(new Map([['row', [ordinalDatumOf(time, 'col', 1)]]])))
+
+        emit(750)
+        emit(800)
+        jest.advanceTimersByTime(100)
+        expect(setCurrentTime).toHaveBeenCalledTimes(1)
+        expect(setCurrentTime).toHaveBeenCalledWith(800)
+        expect(updatePlot).toHaveBeenCalledTimes(1)
+
+        // (nothing new, nothing to redraw)
+        jest.advanceTimersByTime(300)
+        expect(updatePlot).toHaveBeenCalledTimes(1)
     })
 })
 

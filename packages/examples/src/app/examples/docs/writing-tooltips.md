@@ -152,6 +152,147 @@ export function MyRasterTooltip(): ReactElement {
 }
 ```
 
+#### the heatmap chart
+
+The heatmap plot hands the tooltip:
+
+- `series` – the points in the cell under the mouse, each a `Datum`
+- `metadata.cell` – the cell: the `start` and `end` of its time bin, its `value`, and its `count` (the number of points)
+- `metadata.cell.interpolated` – `true` when the cell has no data, and its value was filled in (see the plot's `missingData`). The 2D and XY heatmaps' cells have it, too
+- `metadata.cells` – all of the row's cells that have points in them (that the chart holds)
+- `time` – the time under the mouse
+
+Our heatmap tooltip shows the cell's rate, and how that compares to the neuron's highest one:
+
+```tsx
+import type {ReactElement} from "react";
+import {TooltipContent, type Datum, type HeatmapTooltipMetadata, type TimeCell} from "stream-charts";
+
+type HeatmapContent = {
+    neuron: string
+    cell: TimeCell
+    highest: number
+}
+
+export function MyHeatmapTooltip(): ReactElement {
+    return (
+        <TooltipContent<Datum, HeatmapTooltipMetadata, HeatmapContent>
+            capture={(neuron, _time, {metadata: {cell, cells}}) => {
+                let highest = -Infinity
+                // (a cell whose value is NaN is never higher)
+                cells.forEach(({value}) => {
+                    if (value > highest) highest = value
+                })
+                return {neuron, cell, highest}
+            }}
+        >
+            {({neuron, cell, highest}) => (
+                <>
+                    <div style={{fontWeight: 600}}>{neuron}</div>
+                    <div>{cell.start.toFixed(0)} to {cell.end.toFixed(0)} ms</div>
+                    <div>{cell.value.toFixed(1)} Hz ({(100 * cell.value / highest).toFixed(0)}% of its highest)</div>
+                </>
+            )}
+        </TooltipContent>
+    )
+}
+```
+
+#### the 2D heatmap chart
+
+The 2D heatmap plot hands the tooltip:
+
+- `series` – the points in the cell under the mouse, each an `OrdinalDatum`
+- `metadata.cell` – the cell: its `ordinal` (the column's category), its `value`, its `count` (the number of points), and the `time` of its latest point
+- `metadata.row` and `metadata.column` – the cells of its row and of its column that have points in them
+
+Our tooltip shows the cell's value, and its share of the row's total. (That's for values that aren't negative, such as counts.)
+
+```tsx
+import type {ReactElement} from "react";
+import {TooltipContent, type HeatmapOrdinal2DTooltipMetadata, type OrdinalDatum} from "stream-charts";
+
+type CellContent = {
+    row: string
+    column: string
+    value: number
+    total: number
+}
+
+export function MyHeatmap2DTooltip(): ReactElement {
+    return (
+        <TooltipContent<OrdinalDatum, HeatmapOrdinal2DTooltipMetadata, CellContent>
+            capture={(row, _time, {metadata: {cell, row: cells}}) => {
+                const total = cells.reduce(
+                    // (a missing value is NaN)
+                    (sum, {value}) => Number.isFinite(value) ? sum + value : sum,
+                    0
+                )
+                return {row, column: cell.ordinal, value: cell.value, total}
+            }}
+        >
+            {({row, column, value, total}) => (
+                <>
+                    <div style={{fontWeight: 600}}>{row} × {column}</div>
+                    <div>{value.toFixed(1)} ({(100 * value / total).toFixed(0)}% of the row)</div>
+                </>
+            )}
+        </TooltipContent>
+    )
+}
+```
+
+#### the XY heatmap chart
+
+The XY heatmap plot hands the tooltip:
+
+- `series` – the points in the cell under the mouse, each a `Continuous2DDatum`
+- `metadata.cell` – the cell: its `x` and `y` (each `[start, end]`), its `value`, its `count` (the number of points), and the `time` of its latest point
+- `metadata.row` and `metadata.column` – the cells of its row and of its column that have points in them
+
+Our tooltip shows the cell's value, and the range of the values it was calculated from:
+
+```tsx
+import type {ReactElement} from "react";
+import {TooltipContent, type Continuous2DDatum, type HeatmapContinuous2DTooltipMetadata} from "stream-charts";
+
+type PlaceContent = {
+    x: number
+    y: number
+    value: number
+    lowest: number
+    highest: number
+}
+
+export function MyHeatmapXYTooltip(): ReactElement {
+    return (
+        <TooltipContent<Continuous2DDatum, HeatmapContinuous2DTooltipMetadata, PlaceContent>
+            capture={(_seriesNames, _time, {series, metadata}) => {
+                const {x, y, value} = metadata.cell
+                const values = series.map(point => point.value)
+                return {
+                    // (the middle of the cell)
+                    x: (x[0] + x[1]) / 2,
+                    y: (y[0] + y[1]) / 2,
+                    value,
+                    lowest: Math.min(...values),
+                    highest: Math.max(...values),
+                }
+            }}
+        >
+            {({x, y, value, lowest, highest}) => (
+                <>
+                    <div style={{fontWeight: 600}}>around ({x.toFixed(2)}, {y.toFixed(2)})</div>
+                    <div>{value.toFixed(2)} (from {lowest.toFixed(2)} to {highest.toFixed(2)})</div>
+                </>
+            )}
+        </TooltipContent>
+    )
+}
+```
+
+The first argument of `capture` holds the names of all the series in the grid, separated by commas, because a cell's points can come from any of them.
+
 #### the Poincaré chart
 
 The Poincaré plot hands the tooltip:
@@ -323,7 +464,7 @@ The library's `<GeoPlotTooltipContent>` takes formatters for the position, the t
 
 #### things to know
 
-- **Most tooltips only show while the chart is paused.** The scatter, raster, Poincaré, and bar plots don't hit-test while their data source is running, so there's nothing for a tooltip to do. (Chasing a moving line with the mouse isn't much fun anyway.) The outlier plot is one exception: its bands can be hovered while it streams, too. The geo plot is the other: its places don't move, so its events and aggregates can be hovered while it streams, and an open tooltip keeps up with the aggregate under a resting mouse.
+- **Most tooltips only show while the chart is paused.** The scatter, raster, heatmap (both kinds), Poincaré, and bar plots don't hit-test while their data source is running, so there's nothing for a tooltip to do. (Chasing a moving line with the mouse isn't much fun anyway.) The outlier plot is one exception: its bands can be hovered while it streams, too. The geo plot is the other: its places don't move, so its events and aggregates can be hovered while it streams, and an open tooltip keeps up with the aggregate under a resting mouse.
 - **The capture function runs on every mouse move.** Keep it quick. The series can hold thousands of points, so a loop over them is fine, but anything slower adds up.
 - **Copy what you need out of the series.** The series is the data source's live data, which keeps changing as data arrives (and gets dropped). That's why the tooltips above pull out the values they show, rather than keeping the series around.
 - **One tooltip per chart.** A chart has one content provider at a time, so put one tooltip component inside the `<Tooltip>`. When you need different content for different elements, switch on `providerId` (or on the metadata), as the bar and outlier tooltips do.

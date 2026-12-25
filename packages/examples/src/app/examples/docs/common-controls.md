@@ -15,7 +15,7 @@ A lot of the controls are disabled while the chart is running. Those change how 
 
 - **drop-after drop-down** – Data streaming into a chart piles up. This drop-down sets how long the data is kept: data older than 10, 20, 50, or 100 seconds (measured from the latest data) is dropped. Or, if you like living dangerously, "Keep All" keeps everything. *Wired to:* the data source's `dropDataAfter` option.
 - **Number of Series** – How many series (lines, neurons, bars) the example generates. Changing it regenerates the initial data. *Wired to:* the initial data handed to the data source.
-- **Update Rate (ms)** – How often (in milliseconds) the example's random-data generator produces a new data point for each series. This is how fast the data *arrives*, which isn't necessarily how fast the chart redraws (see the next two). *Wired to:* nothing in the library, actually – this one belongs to the example's data generator, which the data source subscribes to.
+- **Update Rate (ms)** – How often (in milliseconds) the example's random-data generator produces a new data point for each series. This is how fast the data *arrives*, which isn't necessarily how fast the chart redraws (see the next two). *Wired to:* the example's data generator, which the data source subscribes to, and the `<Chart>`'s `dataUpdatePeriod` property.
 - **Buffering (ms)** – How long the chart collects incoming data before it redraws. Redrawing for every single data point would be wasteful when the data arrives every few milliseconds, so the chart batches the updates. Smaller values give smoother scrolling, but more redraws. *Wired to:* the `<Chart>`'s `windowingTime` property (along with `dataUpdatePeriod`, which tells the chart how often the data arrives, so it can batch evenly).
 - **Cadence** – When checked, the time axis moves on every frame of the display, whether or not new data has arrived, so it scrolls smoothly instead of jumping forward with each batch. That's especially handy when the data arrives slowly. When the data arrives quickly, cadence is generally unnecessary. *Wired to:* the plot's `withCadence` property.
 - **Update Lag** – Not a control, but a read-out: how far the chart's time has fallen behind real time since you clicked **Run**. If the chart can't keep up with the data (too many series, arriving too often, with too little buffering), the lag grows – and the lag icon in the header turns red. This is a good way to find the limits of what a chart can handle. *Computed by:* the example, from the time the chart reports through its `onUpdateAxesBounds` (or `onUpdateChartTime`) callback.
@@ -26,17 +26,17 @@ A lot of the controls are disabled while the chart is running. Those change how 
 
 #### which example has which
 
-|                    | Scatter | Raster | Poincare | Bar | Outlier | Geo |
-|--------------------|:-------:|:------:|:--------:|:---:|:-------:|:---:|
-| drop-after         |    ✓    |   ✓    |    ✓     |  ✓  |    ✓    |  ✓  |
-| Number of Series   |    ✓    |   ✓    |          |  ✓  |         |     |
-| Update Rate        |    ✓    |   ✓    |    ✓     |  ✓  |    ✓    |  ✓  |
-| Buffering          |    ✓    |   ✓    |          |  ✓  |    ✓    |  ✓  |
-| Cadence            |    ✓    |   ✓    |          |     |    ✓    |     |
-| Update Lag         |    ✓    |   ✓    |    ✓     |  ✓  |    ✓    |     |
-| RegEx filter       |    ✓    |   ✓    |          |  ✓  |    ✓    |  ✓  |
-| tooltip            |    ✓    |   ✓    |    ✓     |  ✓  |    ✓    |  ✓  |
-| tracker            |    ✓    |   ✓    |    ✓     |  ✓  |         |     |
-| highlight axes     |    ✓    |   ✓    |    ✓     |  ✓  |    ✓    |     |
+|                    | Scatter | Raster | Heatmap | Heatmap 2D | Heatmap XY | Poincare | Bar | Outlier | Geo |
+|--------------------|:-------:|:------:|:-------:|:----------:|:----------:|:--------:|:---:|:-------:|:---:|
+| drop-after         |    ✓    |   ✓    |    ✓    |     ✓      |     ✓      |    ✓     |  ✓  |    ✓    |  ✓  |
+| Number of Series   |    ✓    |   ✓    |    ✓    |            |            |          |  ✓  |         |     |
+| Update Rate        |    ✓    |   ✓    |    ✓    |     ✓      |     ✓      |    ✓     |  ✓  |    ✓    |  ✓  |
+| Buffering          |    ✓    |   ✓    |    ✓    |     ✓      |     ✓      |          |  ✓  |    ✓    |  ✓  |
+| Cadence            |    ✓    |   ✓    |    ✓    |            |            |          |     |    ✓    |     |
+| Update Lag         |    ✓    |   ✓    |    ✓    |     ✓      |     ✓      |    ✓     |  ✓  |    ✓    |     |
+| RegEx filter       |    ✓    |   ✓    |    ✓    |     ✓      |     ✓      |          |  ✓  |    ✓    |  ✓  |
+| tooltip            |    ✓    |   ✓    |    ✓    |     ✓      |     ✓      |    ✓     |  ✓  |    ✓    |  ✓  |
+| tracker            |    ✓    |   ✓    |    ✓    |     ✓      |     ✓      |    ✓     |  ✓  |         |     |
+| highlight axes     |    ✓    |   ✓    |    ✓    |     ✓      |     ✓      |    ✓     |  ✓  |    ✓    |     |
 
 The next pages go through the examples one at a time – what each chart shows, and the controls that are specific to it.

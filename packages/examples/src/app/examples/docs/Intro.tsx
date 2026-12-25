@@ -18,6 +18,9 @@ import anatomy_of_example_page from "./anatomy-of-example.md?raw";
 import common_controls_page from "./common-controls.md?raw";
 import scatter_chart_page from "./scatter-chart.md?raw";
 import raster_chart_page from "./raster-chart.md?raw";
+import heatmap_chart_page from "./heatmap-chart.md?raw";
+import heatmap_2d_chart_page from "./heatmap-2d-chart.md?raw";
+import heatmap_xy_chart_page from "./heatmap-xy-chart.md?raw";
 import poincare_chart_page from "./poincare-chart.md?raw";
 import bar_chart_page from "./bar-chart.md?raw";
 import outlier_chart_page from "./outlier-chart.md?raw";
@@ -61,6 +64,9 @@ const pages = [
     common_controls_page,
     scatter_chart_page,
     raster_chart_page,
+    heatmap_chart_page,
+    heatmap_2d_chart_page,
+    heatmap_xy_chart_page,
     poincare_chart_page,
     bar_chart_page,
     outlier_chart_page,

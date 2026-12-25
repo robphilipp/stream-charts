@@ -7,7 +7,7 @@ import {
     redirect,
 } from "@tanstack/react-router";
 import Intro from "./examples/docs/Intro";
-import {BarRoute, GeoRoute, OutlierRoute, PoincareRoute, RasterRoute, RootLayout, ScatterRoute} from "./routeComponents";
+import {BarRoute, GeoRoute, HeatmapContinuous2DRoute, HeatmapOrdinal2DRoute, HeatmapRoute, OutlierRoute, PoincareRoute, RasterRoute, RootLayout, ScatterRoute} from "./routeComponents";
 
 /*
     Route tree
@@ -45,6 +45,24 @@ const rasterRoute = createRoute({
     component: RasterRoute,
 })
 
+const heatmapRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/heatmap",
+    component: HeatmapRoute,
+})
+
+const heatmapOrdinal2DRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/heatmap-2d",
+    component: HeatmapOrdinal2DRoute,
+})
+
+const heatmapContinuous2DRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/heatmap-xy",
+    component: HeatmapContinuous2DRoute,
+})
+
 const poincareRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: "/poincare",
@@ -74,6 +92,9 @@ const routeTree = rootRoute.addChildren([
     introRoute,
     scatterRoute,
     rasterRoute,
+    heatmapRoute,
+    heatmapOrdinal2DRoute,
+    heatmapContinuous2DRoute,
     poincareRoute,
     barRoute,
     outlierRoute,

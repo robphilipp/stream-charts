@@ -2,7 +2,7 @@ import type {CanvasContext, DrawHandle} from "../d3types";
 import {containerDimensionsFrom, type Dimensions, type Margin} from "../styling/margins";
 import {fontStringFor, mouseInPlotAreaFor, textDimensions} from "../utils";
 import {canvasLocalPoint} from "../plots/plot-utils/hitTesting";
-import {AxisLocation, type ContinuousNumericAxis} from "../axes/axes";
+import {AxisLocation, AxisType, type BaseAxis, type ContinuousNumericAxis, type OrdinalStringAxis} from "../axes/axes";
 import {type TrackerAxisInfo, type TrackerAxisUpdate} from "./Tracker";
 
 /**
@@ -42,6 +42,31 @@ export const defaultTrackerStyle: TrackerStyle = {
     color: '#d2933f',
     lineWidth: 1,
 }
+
+/**
+ * An axis the tracker can report on
+ */
+export type TrackedAxis = ContinuousNumericAxis | OrdinalStringAxis
+
+/**
+ * An axis' value at a position: for a continuous axis, the number there; for a category axis, the
+ * category there, and its index in the axis' categories as the number
+ * @param axis The axis
+ * @param position The position (px) from the plot's left (x-axis) or top (y-axis) edge
+ * @return The value, and for a category axis, the category (the nearest one, when the position is
+ * past either end of the axis). When the axis has no categories, the value is `NaN`.
+ */
+export function axisValueAt(axis: TrackedAxis, position: number): {value: number, category?: string} {
+    if (!isOrdinal(axis)) return {value: axis.scale.invert(position)}
+    const {scale} = axis
+    const categories = scale.domain()
+    if (categories.length === 0) return {value: NaN}
+    const index = Math.floor((position - scale.range()[0]) / scale.step())
+    const value = Math.min(categories.length - 1, Math.max(0, index))
+    return {value, category: categories[value]}
+}
+
+const isOrdinal = (axis: BaseAxis): axis is OrdinalStringAxis => axis.axisType === AxisType.OrdinalString
 
 const TRACKER_ID = "stream-chart-tracker"
 
@@ -92,7 +117,7 @@ export function trackerControlInstance(
     margin: Margin,
     style: TrackerStyle,
     labelFont: TrackerLabelFont,
-    label: Map<ContinuousNumericAxis, (x: number) => string>,
+    label: Map<TrackedAxis, (x: number) => string>,
     labelStyle: TrackerLabelLocation,
     onTrackerUpdate: (update: TrackerAxisUpdate) => void,
     axisLocation: AxisLocation = AxisLocation.Bottom,
@@ -133,7 +158,7 @@ function verticalTrackerControlInstance(
     margin: Margin,
     style: TrackerStyle,
     labelFont: TrackerLabelFont,
-    label: Map<ContinuousNumericAxis, (x: number) => string>,
+    label: Map<TrackedAxis, (x: number) => string>,
     labelStyle: TrackerLabelLocation,
     onTrackerUpdate: (update: TrackerAxisUpdate) => void,
     backgroundColor: string
@@ -163,9 +188,9 @@ function verticalTrackerControlInstance(
         const updateInfo: Array<[string, TrackerAxisInfo]> = []
 
         label.forEach((trackerLabel, axis) => {
+            const {value, category} = axisValueAt(axis, mouseX! - margin.left)
             if (labelStyle === TrackerLabelLocation.ByAxis) {
-                const value = axis.scale.invert(mouseX! - margin.left)
-                const text = trackerLabel(value)
+                const text = category ?? trackerLabel(value)
 
                 context2D.save()
                 context2D.font = fontStringFor(labelFont.size, labelFont.family, labelFont.weight)
@@ -202,8 +227,9 @@ function verticalTrackerControlInstance(
             }
 
             updateInfo.push([axis.axisId, {
-                x: axis.scale.invert(mouseX! - margin.left),
-                axisLocation: axis.location
+                x: value,
+                axisLocation: axis.location,
+                ...(category !== undefined && {category}),
             }])
         })
 
@@ -259,7 +285,7 @@ function horizontalTrackerControlInstance(
     margin: Margin,
     style: TrackerStyle,
     labelFont: TrackerLabelFont,
-    label: Map<ContinuousNumericAxis, (x: number) => string>,
+    label: Map<TrackedAxis, (x: number) => string>,
     labelStyle: TrackerLabelLocation,
     onTrackerUpdate: (update: TrackerAxisUpdate) => void,
     backgroundColor: string
@@ -286,7 +312,9 @@ function horizontalTrackerControlInstance(
         context2D.restore()
 
         type AxisAndLabelInfo = {
-            axis: ContinuousNumericAxis
+            axis: TrackedAxis
+            value: number
+            category?: string
             text: string
             labelWidth: number
             labelHeight: number
@@ -302,9 +330,10 @@ function horizontalTrackerControlInstance(
         context2D.font = fontStringFor(labelFont.size, labelFont.family, labelFont.weight)
         const boundingBoxes: Map<AxisLocation, AxisAndLabelInfo> = new Map(Array.from(label.entries())
             .map(([axis, trackerLabel]) => {
-                const text = trackerLabel(axis.scale.invert(mouseY! - margin.top))
+                const {value, category} = axisValueAt(axis, mouseY! - margin.top)
+                const text = category ?? trackerLabel(value)
                 const {width: labelWidth, height: labelHeight} = textDimensions(context2D, text)
-                return [axis.location, {axis, text, labelWidth, labelHeight}]
+                return [axis.location, {axis, value, category, text, labelWidth, labelHeight}]
             }))
 
         // place the labels so that they remain in the plot area
@@ -312,7 +341,7 @@ function horizontalTrackerControlInstance(
         const rightLabelWidth = (boundingBoxes.get(AxisLocation.Right)?.labelWidth || -space) + space
 
         const updateInfo: Array<[string, TrackerAxisInfo]> = Array.from(boundingBoxes.entries())
-            .map(([location, {axis, text, labelWidth, labelHeight}]) => {
+            .map(([location, {axis, value, category, text, labelWidth, labelHeight}]) => {
                 if (labelStyle === TrackerLabelLocation.ByAxis) {
                     const labelX = location === AxisLocation.Left ?
                         margin.left + space :
@@ -346,8 +375,9 @@ function horizontalTrackerControlInstance(
                 }
 
                 const trackerInfo: TrackerAxisInfo = {
-                    x: axis.scale.invert(mouseY! - margin.top + margin.bottom),
-                    axisLocation: axis.location
+                    x: value,
+                    axisLocation: axis.location,
+                    ...(category !== undefined && {category}),
                 }
                 return [axis.axisId, trackerInfo]
             })

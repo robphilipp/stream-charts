@@ -266,7 +266,8 @@ export function timeSeriesAxisTimes(
         const times = new Map<string, number>()
         data.newPoints.forEach((_, name) => {
             const axisId = groupFor(name)
-            times.set(axisId, groupTimes.get(axisId) || data.maxTime)
+            const time = groupTimes.get(axisId) || data.maxTime
+            if (Number.isFinite(time)) times.set(axisId, time)
         })
         return times
     }
@@ -484,6 +485,35 @@ export function ordinalViewDriverFor(
             if (data.newPoints.size > 0) setCurrentTime(data.stats.maxDatum.time.time || NaN)
             updateTimingAndPlot()
         }))
+}
+
+/**
+ * The view driver for a plot whose axes don't follow time, such as the 2D heatmaps: reports the time of the
+ * latest value and asks the plot to redraw (once for each batch) as new data arrives. Like the bar plot's
+ * driver, it has no axis ranges to advance.
+ * @param dataSource The data source whose updates drive the view
+ * @param windowingTime The time (ms) over which updates are batched before redrawing
+ * @param updatePlot Redraws the plot
+ * @param setCurrentTime Records the time of the latest value
+ * @param dataUpdatePeriod The period (ms) at which the source emits, when known (see {@link renderBatching})
+ * @return The driver's subscription, to unsubscribe when the plot unmounts
+ * @template CD The type of the chart data
+ */
+export function latestTimeViewDriverFor<CD extends ChartData & {maxTime: number}>(
+    dataSource: ViewDriverSource<CD>,
+    windowingTime: number,
+    updatePlot: () => void,
+    setCurrentTime: (currentTime: number) => void,
+    dataUpdatePeriod?: number,
+): Subscription {
+    return dataSource.chartDataUpdatesObservable
+        .pipe(renderBatching<CD>(windowingTime, dataUpdatePeriod))
+        .subscribe(dataList => {
+            if (dataList.length === 0) return
+            const latest = dataList.reduce((time, {maxTime}) => Math.max(time, maxTime), -Infinity)
+            if (Number.isFinite(latest)) setCurrentTime(latest)
+            updatePlot()
+        })
 }
 
 /**

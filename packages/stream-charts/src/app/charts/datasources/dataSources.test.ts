@@ -217,6 +217,45 @@ describe('TimeSeriesDataSource', () => {
         expect(Array.from(dataSource.series.get('slow')!.data).map(datum => datum.x)).toEqual([0, 10])
     })
 
+    const timesOf = (dataSource: TimeSeriesDataSource, name: string): Array<number> =>
+        Array.from(dataSource.series.get(name)!.data).map(datum => datum.x)
+
+    it('drops the old data of a series that has gone quiet', () => {
+        const {source, generator} = controllableGenerator<TimeSeriesChartData>()
+        const dataSource = new TimeSeriesDataSource({
+            initialData: ['a', 'quiet', 'other'].map(name => seriesFrom<Datum>(name, [datumOf(0, 1), datumOf(500, 1)])),
+            generator,
+            dropDataAfter: 1000,
+            timeGroupFor: name => name === 'other' ? 'x-2' : 'x-1',
+        })
+        dataSource.start()
+        source.next(timeSeriesData(new Map([['a', [datumOf(1200, 1)]]])))
+        expect(timesOf(dataSource, 'quiet')).toEqual([500])
+        source.next(timeSeriesData(new Map([['a', [datumOf(5000, 1)]]])))
+        expect(timesOf(dataSource, 'quiet')).toEqual([])
+        expect(dataSource.latestTime()).toBe(5000)
+        // (its group's clock hasn't moved)
+        expect(timesOf(dataSource, 'other')).toEqual([0, 500])
+        // it carries on when it has new data
+        source.next(timeSeriesData(new Map([['quiet', [datumOf(5100, 1)]]])))
+        expect(timesOf(dataSource, 'quiet')).toEqual([5100])
+    })
+
+    it('leaves out points without a time, so that they do not keep older ones from being dropped', () => {
+        const {source, generator} = controllableGenerator<TimeSeriesChartData>()
+        const dataSource = new TimeSeriesDataSource({
+            initialData: [seriesFrom<Datum>('a', [datumOf(NaN, 1), datumOf(0, 1), datumOf(NaN, 1)])],
+            generator,
+            dropDataAfter: 100,
+        })
+        expect(dataSource.latestTime()).toBe(0)
+        dataSource.start()
+        source.next(timeSeriesData(new Map([['a', [datumOf(50, 1), datumOf(NaN, 1)]]])))
+        expect(timesOf(dataSource, 'a')).toEqual([0, 50])
+        source.next(timeSeriesData(new Map([['a', [datumOf(120, 1)]]])))
+        expect(timesOf(dataSource, 'a')).toEqual([50, 120])
+    })
+
     it('applies a changed dropDataAfter to subsequently arriving data', () => {
         const {source, generator} = controllableGenerator<TimeSeriesChartData>()
         const dataSource = new TimeSeriesDataSource({

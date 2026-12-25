@@ -61,6 +61,18 @@ export {
     type GeoMapColors,
     type Props as GeoPlotProps,
 } from "./plots/GeoPlot"
+export {HeatmapPlot, type Props as HeatmapPlotProps} from "./plots/HeatmapPlot"
+export {HeatmapPlotOrdinal2D, type Props as HeatmapPlotOrdinal2DProps} from "./plots/HeatmapPlotOrdinal2D"
+export {HeatmapPlotContinuous2D, type Props as HeatmapPlotContinuous2DProps} from "./plots/HeatmapPlotContinuous2D"
+export {type ContinuousZoomState} from "./plots/hooks/useContinuousZoomPan"
+export {type Aggregation, type AggregationFunction, type AggregationName} from "./plots/plot-utils/aggregation"
+export {type GridCell} from "./plots/plot-utils/pointGrid"
+export {type MissingDataPolicy} from "./plots/plot-utils/missingData"
+export {type TimeCell} from "./plots/plot-utils/timeCells"
+export {type OrdinalCell} from "./plots/plot-utils/ordinalBins"
+export {type CellInterpolation} from "./plots/plot-utils/smoothGrid"
+export {type OrdinalZoomState} from "./plots/hooks/useOrdinalZoomPan"
+export type {ZoomFractions} from "./plots/plot-utils/ordinalZoom";
 export {GeoProjections, type GeoPlotViewState, type GeoProjectionName} from "./plots/geo-utils/geoProjections"
 export {type GeoTooltipMetadata} from "./plots/geo-utils/geoMarkers"
 export {type GeoFlash, type GeoFlashOptions} from "./plots/geo-utils/geoFlashes"
@@ -102,6 +114,21 @@ export {PoincarePlotTooltipContent, type Props as PoincarePlotTooltipContentProp
 export {BarPlotTooltipContent, type Props as BarPlotTooltipContentProps} from "./tooltips/BarPlotTooltipContent"
 export {OutlierPlotTooltipContent, type Props as OutlierPlotTooltipContentProps} from "./tooltips/OutlierPlotTooltipContent"
 export {GeoPlotTooltipContent, type Props as GeoPlotTooltipContentProps} from "./tooltips/GeoPlotTooltipContent"
+export {
+    HeatmapTooltipContent,
+    type HeatmapTooltipMetadata,
+    type Props as HeatmapTooltipContentProps,
+} from "./tooltips/HeatmapTooltipContent"
+export {
+    HeatmapOrdinal2DTooltipContent,
+    type HeatmapOrdinal2DTooltipMetadata,
+    type Props as HeatmapOrdinal2DTooltipContentProps,
+} from "./tooltips/HeatmapOrdinal2DTooltipContent"
+export {
+    HeatmapContinuous2DTooltipContent,
+    type HeatmapContinuous2DTooltipMetadata,
+    type Props as HeatmapContinuous2DTooltipContentProps,
+} from "./tooltips/HeatmapContinuous2DTooltipContent"
 export {DefaultOutlierTooltipContent} from "./tooltips/DefaultOutlierTooltipContent"
 export {
     useOutlierTooltip,
@@ -131,6 +158,8 @@ export {
 } from "./trackers/trackerUtils"
 export {Legend, type Props as LegendProps, type LegendStyle} from "./legends/Legend"
 export {defaultLegendStyle, LegendLocation} from "./legends/constants"
+export {ColorBar, LiveColorBar, type Props as ColorBarProps} from "./legends/ColorBar"
+export {RangeStore} from "./legends/rangeStore"
 
 /*
  | DATA SOURCES
@@ -174,6 +203,9 @@ export {
     type OrdinalDataSourceOptions,
     type WindowedOrdinalStats,
 } from "./datasources/ordinalDataSource"
+export {type PointDataSourceOptions} from "./datasources/PointDataSource"
+export {Continuous2DDataSource, type Continuous2DDataSourceOptions} from "./datasources/continuous2DDataSource"
+export {Ordinal2DDataSource, type Ordinal2DDataSourceOptions} from "./datasources/ordinal2DDataSource"
 export {OutlierDataSource, type OutlierDataSourceOptions} from "./datasources/outlierDataSource"
 
 /*
@@ -188,7 +220,7 @@ export {
     type BaseSeries,
 } from "./series/baseSeries"
 
-// time series (scatter and raster)
+// time series (scatter, raster, and heatmap)
 export {datumOf, timeSeriesFromTuples, type Datum, type TimeSeries} from "./series/timeSeries"
 export {
     initialTimeSeriesChartData,
@@ -204,7 +236,7 @@ export {
 } from "./series/iterateSeries"
 export {iteratesObservable, type IterateChartData} from "./observables/iterates"
 
-// ordinals (bar)
+// ordinals (bar, and the heatmap with two category axes)
 export {
     calculateOrdinalStats,
     initialOrdinalChartData,
@@ -220,6 +252,10 @@ export {
     type OrdinalStats,
     type OrdinalValueStats,
 } from "./observables/ordinals"
+
+export {ordinal2DChartDataOf, type Ordinal2DChartData} from "./observables/ordinals2d"
+export {continuous2DChartDataOf, type Continuous2DChartData} from "./observables/continuous2d"
+export {continuous2DDatumOf, type Continuous2DDatum, type Continuous2DSeries} from "./series/continuous2DSeries"
 
 // outliers
 export {

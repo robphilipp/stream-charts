@@ -9,7 +9,7 @@ Why would you want that? Because it shows you structure that a plain time-series
 <figure>
     <img src="./images/poincare-chart.png" alt="The Poincaré chart example: ten seconds of the tent map at a lag of 1, with colorized lines">
     <figcaption>
-        <b>Figure 8</b> The Poincaré chart after running the tent map for ten seconds (at a lag of 1), with <b>colorize lines</b> on. The orbit circles the map's fixed point (about 0.64, where the diagonal crosses the tent), and the line's color drifts as the iterates come in.
+        <b>Figure 15</b> The Poincaré chart after running the tent map for ten seconds (at a lag of 1), with <b>colorize lines</b> on. The orbit circles the map's fixed point (about 0.64, where the diagonal crosses the tent), and the line's color drifts as the iterates come in.
     </figcaption>
 </figure>
 
@@ -28,7 +28,7 @@ The chart has a tracker on *both* axes, so with the tracker on, you get a crossh
 <figure>
     <img src="./images/poincare-controls.png" alt="The Poincaré chart's expanded control panel, with the controls just for the Poincaré chart outlined: interpolation, colorize lines, lag, iterate function, and its parameter" width="500px">
     <figcaption>
-        <b>Figure 9</b> The Poincaré chart's control panel, opened with the expand button. The outlined controls are just for the Poincaré chart, and the rest are the common controls (see the common controls page).
+        <b>Figure 16</b> The Poincaré chart's control panel, opened with the expand button. The outlined controls are just for the Poincaré chart, and the rest are the common controls (see the common controls page).
     </figcaption>
 </figure>
 
