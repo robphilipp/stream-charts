@@ -56,7 +56,7 @@ describe('the heatmap example\'s state', () => {
         store().reset()
 
         expect(store()).toMatchObject({
-            colorScale: 'magma', autoScaleColors: false, numberOfSeries: 32, dataUpdatePeriod: 25, binSize: 25, running: false, visibility: {tooltip: false}
+            colorScale: undefined, autoScaleColors: false, numberOfSeries: 32, dataUpdatePeriod: 25, binSize: 25, running: false, visibility: {tooltip: false}
         })
         expect(store().dataSource.seriesList()).toEqual([])
     })

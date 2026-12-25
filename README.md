@@ -731,7 +731,7 @@ Binned values over time: each series is a row, and each datum is a cell colored 
 
 | prop | type | description |
 |---|---|---|
-| `colorInterpolator` | `(fraction: number) => string` | Maps a value's place in the range (0 at the bottom, 1 at the top) to a color (default d3's `interpolateMagma`). Any d3 `interpolate…` scale works; for changes, a diverging one such as `t => interpolateRdBu(1 - t)`. |
+| `colorInterpolator` | `(fraction: number) => string` | Maps a value's place in the range (0 at the bottom, 1 at the top) to a color (default d3's `interpolateMagma`). Any d3 `interpolate…` scale works; for changes, a diverging one such as `t => interpolateRdBu(1 - t)`. The default suits a dark background; on a light one, use a scale that starts with a light color. |
 | `valueDomain` | `[min, max]` | The values at the bottom and top of the colors; values outside take the end colors. Without it, the bottom is 0 and the top follows the data, so set it for data that can be negative. |
 | `autoScalePercentile` | `number` (0 to 1) | Without a `valueDomain`, the top of the colors is this percentile of the visible values (default 0.99), so a few very high cells don't wash out the rest. It moves up at once and eases down. |
 | `colorLevels` | `number` | The number of distinct colors (default 64); cells are drawn in one batch per color. |

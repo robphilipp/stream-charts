@@ -41,7 +41,7 @@ import {ExpandableControlBar} from "../ui/ExpandableControlBar.tsx";
 import {CommonExecutionControls} from "./controls/CommonExecutionControls.tsx";
 import {CommonControls} from "./controls/CommonControls.tsx";
 import {ColorScaleControl} from "./controls/ColorScaleControl.tsx";
-import {COLOR_SCALES} from "./options/colorScales.ts";
+import {COLOR_SCALES, defaultColorScaleFor} from "./options/colorScales.ts";
 import {DROP_AFTER_20_SEC, dropDataOptionForMs} from "./options/dropDataAfter.ts";
 import {FilterIcon, HighlightAxesIcon, LagIcon, TooltipIcon, TrackerIcon} from "../ui/Icons.tsx";
 import {SeriesFilter} from "./controls/SeriesFilter.tsx";
@@ -173,7 +173,9 @@ export function StreamingHeatmapChart(props: Props): JSX.Element {
     // whether the store has already been seeded with the initial data from the props
     const seededInitialDataRef = useRef<boolean>(false)
 
-    const colorScale = useHeatmapChartStore(state => state.colorScale)
+    // (the colors follow the theme, until the user picks a color scale)
+    const pickedColorScale = useHeatmapChartStore(state => state.colorScale)
+    const colorScale = pickedColorScale ?? defaultColorScaleFor(theme)
     const setColorScale = useHeatmapChartStore(state => state.setColorScale)
     const colorInterpolator = COLOR_SCALES[colorScale][1]
 

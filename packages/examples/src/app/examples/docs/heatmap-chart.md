@@ -7,7 +7,7 @@ The heatmap is the one to reach for when there are too many series for lines, or
 #### what you're looking at
 
 <figure>
-    <img src="./images/heatmap-chart.png" alt="The heatmap example: thirty-two rows of place cells, their firing rates as colors from black (low) to yellow (high). Striped diagonal bands run down and back up the rows, with thin, almost vertical lines between them, and a color bar above the chart">
+    <img src="./images/heatmap-chart.png" alt="The heatmap example: thirty-two rows of place cells, their firing rates as colors, from ones that blend in with the background (low) to ones that stand out (high). Striped diagonal bands run down and back up the rows, with thin, almost vertical lines between them, and a color bar above the chart">
     <figcaption>
         <b>Figure 8</b> The heatmap, with its color bar. Each row is a group of place cells, and each cell of the heatmap is their firing rate over 25 ms. The wide bands are a rat running back and forth on a track. The thin lines between them are its brain replaying the runs.
     </figcaption>
@@ -39,7 +39,7 @@ The **color bar**, above the chart, says which colors stand for which values.
 </figure>
 
 - **Bin Size (ms)** – The length of the time bins in which the spikes are counted (25 ms to start with, and at least 5 ms). It isn't the same as the **Update Rate**, which is how often the data arrives: an update hands over the bins that have ended since the last one, whether that's several, or none. Changing the bin size only affects the new data, so you can compare it with what's already in the chart. Like the update rate, it can only be changed while the chart is paused. *Wired to:* nothing in the library. The bins belong to the data, and the plot draws whatever bins it's handed.
-- **Colors** – The color scale: how a low value fades into a high one. *Wired to:* the plot's `colorInterpolator` property (and the color bar's). The scales come from [d3](https://d3js.org/d3-scale-chromatic/sequential), and any function that turns a number from 0 to 1 into a color will do.
+- **Colors** – The color scale: how a low value fades into a high one. *Wired to:* the plot's `colorInterpolator` property (and the color bar's). The scales come from [d3](https://d3js.org/d3-scale-chromatic/sequential), and any function that turns a number from 0 to 1 into a color will do. "Daylight", which starts with white, is the example's own (see `src/app/examples/options/colorScales.ts`). Until you pick a scale, the example uses the one that suits the theme: Daylight for the light theme, and Magma for the dark one. That way, the quiet stretches blend in with the background, and the activity stands out.
 - **colors follow the data** – When unchecked, the colors span a fixed range (0 to 50 Hz), so a color always means the same value. When checked, the top of the range follows the data that's in view. That's handy when you don't know beforehand how high the values go. *Wired to:* the plot's `valueDomain` property, which is left out when the box is checked.
 
 When the colors follow the data, the top of the range is the 99th percentile of the values in view, rather than the highest one, so that a few extreme values don't leave everything else in the dark. (Set the plot's `autoScalePercentile` to change that.) It moves up as soon as there are higher values, and eases down when there aren't, so the colors don't flicker.

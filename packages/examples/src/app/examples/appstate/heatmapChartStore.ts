@@ -73,7 +73,8 @@ type HeatmapChartState = {
     dataUpdatePeriod: number
     // the length (ms) of the time bins
     binSize: number
-    colorScale: ColorScaleName
+    // the color scale the user picked, or `undefined` for the one that suits the theme
+    colorScale: ColorScaleName | undefined
     // whether the top of the colors follows the data, or is fixed
     autoScaleColors: boolean
 }
@@ -87,7 +88,7 @@ const initialState: HeatmapChartState = {
     cadence: true,
     dataUpdatePeriod: DEFAULT_DATA_UPDATE_PERIOD,
     binSize: DEFAULT_BIN_SIZE,
-    colorScale: 'magma',
+    colorScale: undefined,
     autoScaleColors: false,
 }
 

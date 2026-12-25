@@ -58,6 +58,16 @@ export function ColorBar(props: Props): ReactElement {
                     </linearGradient>
                 </defs>
                 <rect width={width} height={height} fill={`url(#${id})`}/>
+                {/* a faint outline, so that an end in the page's own color (e.g. white) shows */}
+                <rect
+                    x={0.5}
+                    y={0.5}
+                    width={Math.max(0, width - 1)}
+                    height={Math.max(0, height - 1)}
+                    fill="none"
+                    stroke="currentColor"
+                    strokeOpacity={0.3}
+                />
             </svg>
             <span style={{fontVariantNumeric: "tabular-nums"}}>{formatter(max)}{label ? ` ${label}` : ""}</span>
         </span>
