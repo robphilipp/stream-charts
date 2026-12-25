@@ -3,10 +3,10 @@
 ## version 2.2.0 (heatmap plot), unreleased
 
 **New**
-1. Added the `<HeatmapPlot>`: binned values over time, a row per series and a cell per datum, coloured by its value (`TimeSeriesDataSource`, an `<OrdinalAxis>` of the series names). A datum is a bin ending at its time, so rates, counts and means plot directly. The colors span a fixed `valueDomain`, or run from 0 to a percentile of the visible values (`autoScalePercentile`, default 0.99) that eases as the data scrolls. It reports the range they span (`onValueRangeChange`), draws the visible cells in one batch per color (`colorLevels`), and takes the time plots' cadence, zoom, pan and hover settings.
-2. Added `<HeatmapTooltipContent>`: the hovered cell's row, time bin and value, and the row's mean, maximum and sparkline over the window.
+1. Added the `<HeatmapPlot>`: binned values over time, a row per series and a cell per datum, colored by its value (`TimeSeriesDataSource`, an `<OrdinalAxis>` of the series names). A datum is a bin ending at its time, so rates, counts and means plot directly. The colors span a fixed `valueDomain`, or run from 0 to a percentile of the visible values (`autoScalePercentile`, default 0.99) that moves up at once and eases down. It reports the range they span (`onValueRangeChange`), draws the visible cells in one batch per color (`colorLevels`), and takes the time plots' cadence, zoom, pan and hover settings. A cell whose value isn't finite (e.g. `NaN`) is left empty.
+2. Added `<HeatmapTooltipContent>`: the hovered cell's row, time bin and value, and the row's mean, highest value, and a sparkline of its values.
 3. Added `<ColorBar>`, a color key for a range, and `<LiveColorBar>` with `RangeStore`, a key that follows the heatmap's automatic range without redrawing the chart.
-4. The example app has a heatmap page.
+4. The example app has a heatmap tab, with a page in its guide.
 
 ## version 2.1.3 (raster tile placement)
 

@@ -26,7 +26,7 @@ export interface Props {
     style?: Partial<TooltipStyle>
 }
 
-// the size of the tooltip's sparkline (of the row's values over the window)
+// the size of the tooltip's sparkline (of the row's values)
 const SPARKLINE_WIDTH = 180
 const SPARKLINE_HEIGHT = 36
 
@@ -43,8 +43,8 @@ interface Content {
 
 /**
  * The content of a {@link HeatmapPlot}'s tooltip (a child of the {@link Tooltip}): the hovered cell's
- * row, its time bin and value, the row's mean and highest value over the window, and a sparkline of
- * the row's values over the window with the cell marked.
+ * row, its time bin and value, the row's mean and highest value over the data the chart holds, and a
+ * sparkline of those values with the cell marked.
  */
 export function HeatmapTooltipContent(props: Props): ReactElement | null {
     const {axes} = useChart<Datum, SeriesLineStyle, Partial<HeatmapTooltipMetadata>, ContinuousAxisRange, OrdinalStringAxis>()

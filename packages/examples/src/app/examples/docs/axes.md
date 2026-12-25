@@ -39,7 +39,7 @@ A continuous y-axis can also **auto-scale** – grow to fit the data on screen �
 
 #### &lt;OrdinalAxis&gt; – categories
 
-A category axis, with one band per category. The raster chart uses one for its y-axis (one row per neuron), and the bar chart uses one for its x-axis (one bar per neuron).
+A category axis, with one band per category. The raster and heatmap charts use one for their y-axis (one row per neuron), and the bar chart uses one for its x-axis (one bar per neuron).
 
 ```tsx
 <OrdinalAxis 
@@ -54,7 +54,7 @@ A category axis, with one band per category. The raster chart uses one for its y
 |---|---|
 | `axisId` | **Required.** The axis' ID, unique within the chart. |
 | `location` | **Required.** Which side of the chart it's on. |
-| `categories` | **Required.** The category names, in the order they're shown. On a y-axis, the first category is at the top. For the raster and bar charts, these are the series' names. |
+| `categories` | **Required.** The category names, in the order they're shown. On a y-axis, the first category is at the top. For the raster, heatmap, and bar charts, these are the series' names. |
 | `label` | **Required.** The axis' label. |
 | `axisTickStyle` | The tick labels' `rotation` (in degrees). The bar chart rotates its bottom labels by 90°, and its top ones by 40°, so that fifty neuron names fit. |
 | `font` | The font of the tick labels and the label: any of `size`, `color`, `family`, and `weight`. |
@@ -63,7 +63,7 @@ A category axis, with one band per category. The raster chart uses one for its y
 
 #### &lt;EmptyAxis&gt; – just a line
 
-A plain line where an axis would be, without ticks or a label. It frames the plot on a side that has no axis of its own: the raster chart's top and right sides are empty axes.
+A plain line where an axis would be, without ticks or a label. It frames the plot on a side that has no axis of its own: the top and right sides of the raster and heatmap charts are empty axes.
 
 ```tsx
 <EmptyAxis 
@@ -82,6 +82,7 @@ Each plot needs particular kinds of axes:
 |---|---|---|
 | `<ScatterPlot>` | `<ContinuousAxis>` | `<ContinuousAxis>` |
 | `<RasterPlot>` | `<ContinuousAxis>` | `<OrdinalAxis>` |
+| `<HeatmapPlot>` | `<ContinuousAxis>` | `<OrdinalAxis>` |
 | `<PoincarePlot>` | `<ContinuousAxis>` | `<ContinuousAxis>` |
 | `<BarPlot>` | `<OrdinalAxis>` | `<ContinuousAxis>` |
 | `<OutlierPlot>` | `<ContinuousAxis>` | `<ContinuousAxis>` |

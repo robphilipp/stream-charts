@@ -26,17 +26,17 @@ A lot of the controls are disabled while the chart is running. Those change how 
 
 #### which example has which
 
-|                    | Scatter | Raster | Poincare | Bar | Outlier | Geo |
-|--------------------|:-------:|:------:|:--------:|:---:|:-------:|:---:|
-| drop-after         |    ✓    |   ✓    |    ✓     |  ✓  |    ✓    |  ✓  |
-| Number of Series   |    ✓    |   ✓    |          |  ✓  |         |     |
-| Update Rate        |    ✓    |   ✓    |    ✓     |  ✓  |    ✓    |  ✓  |
-| Buffering          |    ✓    |   ✓    |          |  ✓  |    ✓    |  ✓  |
-| Cadence            |    ✓    |   ✓    |          |     |    ✓    |     |
-| Update Lag         |    ✓    |   ✓    |    ✓     |  ✓  |    ✓    |     |
-| RegEx filter       |    ✓    |   ✓    |          |  ✓  |    ✓    |  ✓  |
-| tooltip            |    ✓    |   ✓    |    ✓     |  ✓  |    ✓    |  ✓  |
-| tracker            |    ✓    |   ✓    |    ✓     |  ✓  |         |     |
-| highlight axes     |    ✓    |   ✓    |    ✓     |  ✓  |    ✓    |     |
+|                    | Scatter | Raster | Heatmap | Poincare | Bar | Outlier | Geo |
+|--------------------|:-------:|:------:|:-------:|:--------:|:---:|:-------:|:---:|
+| drop-after         |    ✓    |   ✓    |    ✓    |    ✓     |  ✓  |    ✓    |  ✓  |
+| Number of Series   |    ✓    |   ✓    |    ✓    |          |  ✓  |         |     |
+| Update Rate        |    ✓    |   ✓    |    ✓    |    ✓     |  ✓  |    ✓    |  ✓  |
+| Buffering          |    ✓    |   ✓    |    ✓    |          |  ✓  |    ✓    |  ✓  |
+| Cadence            |    ✓    |   ✓    |    ✓    |          |     |    ✓    |     |
+| Update Lag         |    ✓    |   ✓    |    ✓    |    ✓     |  ✓  |    ✓    |     |
+| RegEx filter       |    ✓    |   ✓    |    ✓    |          |  ✓  |    ✓    |  ✓  |
+| tooltip            |    ✓    |   ✓    |    ✓    |    ✓     |  ✓  |    ✓    |  ✓  |
+| tracker            |    ✓    |   ✓    |    ✓    |    ✓     |  ✓  |         |     |
+| highlight axes     |    ✓    |   ✓    |    ✓    |    ✓     |  ✓  |    ✓    |     |
 
 The next pages go through the examples one at a time – what each chart shows, and the controls that are specific to it.

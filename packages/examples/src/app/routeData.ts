@@ -3,6 +3,7 @@
 import {initialRandomWeightData} from "./examples/dataproviders/randomWeightData.ts";
 import {initialRandomSpikeData} from "./examples/dataproviders/randomSpikeData.ts";
 import {SPIKE_MEAN_VALUE, SPIKE_VALUE_SPREAD} from "./examples/appstate/rasterChartStore.ts";
+import {initialRateData} from "./examples/dataproviders/randomRateData.ts";
 import {initialTentMapData} from "./examples/dataproviders/randomIterateData.ts";
 import {initialBarDanceData} from "./examples/dataproviders/randomOrdinalData.ts";
 
@@ -23,6 +24,7 @@ for (let i = 0; i < 50; ++i) {
     spikeSeriesNames.push(`HC ${i + 1}`)
 }
 export const initialSpikeData = initialRandomSpikeData(spikeSeriesNames, 10, 200, 10, SPIKE_MEAN_VALUE, SPIKE_VALUE_SPREAD)
+export const initialHeatmapData = initialRateData(spikeSeriesNames.slice(0, 32), 50, 40)
 export const initialBarData = initialBarDanceData(spikeSeriesNames.slice(), 1000, 4)
 
 /*

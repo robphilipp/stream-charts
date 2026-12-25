@@ -19,6 +19,7 @@ Each kind of chart takes its own shape of data, and each shape has its own data 
 |------------------------------------------------|-------------------------|-----------------------|--------------------|
 | values over time                               | `TimeSeriesChartData`   | `TimeSeriesDataSource` | `<ScatterPlot>`    |
 | events over time                               | `TimeSeriesChartData`   | `TimeSeriesDataSource` | `<RasterPlot>`     |
+| binned values over time (rates, means)         | `TimeSeriesChartData`   | `TimeSeriesDataSource` | `<HeatmapPlot>`    |
 | a sequence, plotted against itself (`x[n+1]` vs `x[n]`) | `IterateChartData` | `IteratesDataSource`  | `<PoincarePlot>`   |
 | the latest value of each category              | `OrdinalChartData`      | `OrdinalDataSource`   | `<BarPlot>`        |
 | values over time, with model bounds            | `OutlierChartData`      | `OutlierDataSource`   | `<OutlierPlot>`    |

@@ -7,7 +7,7 @@ import {
     redirect,
 } from "@tanstack/react-router";
 import Intro from "./examples/docs/Intro";
-import {BarRoute, GeoRoute, OutlierRoute, PoincareRoute, RasterRoute, HeatmapRoute, RootLayout, ScatterRoute} from "./routeComponents";
+import {BarRoute, GeoRoute, HeatmapRoute, OutlierRoute, PoincareRoute, RasterRoute, RootLayout, ScatterRoute} from "./routeComponents";
 
 /*
     Route tree

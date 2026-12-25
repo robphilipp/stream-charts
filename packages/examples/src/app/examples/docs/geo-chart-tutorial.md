@@ -13,7 +13,7 @@ Our sensors measure air quality – fine particulate matter, PM2.5, in µg/m³ �
 <figure>
     <img src="./images/geo-tutorial.png" alt="The tutorial's chart: Europe, in the azimuthal equal-area projection, with the air-quality monitors' readings as circles, sized by their PM2.5 – the city monitors in blue, in eight cities from Madrid to Athens, and the train monitors in purple, between them – and a legend of the two series" width="640px">
     <figcaption>
-        <b>Figure 18</b> The chart we'll build, after its readings have streamed for a while: each reading a circle, at its monitor, sized by its PM2.5 – the city monitors in blue, and the train monitors in purple, riding between the cities. Pick a roll-up, and it shows the readings aggregated instead.
+        <b>Figure 20</b> The chart we'll build, after its readings have streamed for a while: each reading a circle, at its monitor, sized by its PM2.5 – the city monitors in blue, and the train monitors in purple, riding between the cities. Pick a roll-up, and it shows the readings aggregated instead.
     </figcaption>
 </figure>
 

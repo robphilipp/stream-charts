@@ -44,7 +44,8 @@ export function ColorBar(props: Props): ReactElement {
         formatter = defaultFormatter,
         style,
     } = props
-    const id = useId()
+    // (without the punctuation in React's IDs, which would have to be escaped in the `url(#...)`)
+    const id = `color-bar-${useId().replace(/\W/g, "")}`
     return (
         <span style={{display: "inline-flex", alignItems: "center", gap: 6, fontSize, color, ...style}}>
             <span style={{fontVariantNumeric: "tabular-nums"}}>{formatter(min)}</span>
@@ -56,7 +57,7 @@ export function ColorBar(props: Props): ReactElement {
                         ))}
                     </linearGradient>
                 </defs>
-                <rect width={width} height={height} fill={`url(#${CSS.escape(id)})`}/>
+                <rect width={width} height={height} fill={`url(#${id})`}/>
             </svg>
             <span style={{fontVariantNumeric: "tabular-nums"}}>{formatter(max)}{label ? ` ${label}` : ""}</span>
         </span>
@@ -67,6 +68,7 @@ export function ColorBar(props: Props): ReactElement {
 export function LiveColorBar(props: Omit<Props, "range"> & { store: RangeStore }): ReactElement | null {
     const {store, ...rest} = props
     const subscribe = useCallback((onChange: () => void) => store.subscribe(onChange), [store])
-    const range = useSyncExternalStore(subscribe, () => store.current())
+    const currentRange = useCallback(() => store.current(), [store])
+    const range = useSyncExternalStore(subscribe, currentRange, currentRange)
     return range === undefined ? null : <ColorBar {...rest} range={range}/>
 }

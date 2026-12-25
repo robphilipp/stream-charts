@@ -23,7 +23,20 @@ import {useDataSource, useDataSourceRunning, useInitialData} from "../hooks/useD
 import type {TimeSeriesChartData} from "../series/timeSeriesChartData";
 import {usePlotDimensions} from "../hooks/usePlotDimensions";
 import type {ContinuousAxisRange} from "../axes/ContinuousAxisRange";
-import {cellIndexAt, cellSpan, colorLevel, firstVisibleIndex, percentile, smoothedTop} from "./plot-utils/heatmapCells";
+import {
+    cellIndexAt,
+    cellRectangles,
+    cellSpan,
+    finiteValuesOf,
+    type HeatmapRow,
+    percentile,
+    smoothedTop,
+    snappedRow,
+    visibleCells,
+} from "./plot-utils/heatmapCells";
+
+// (one map, rather than a new one for each render, so that the plot isn't updated for each render)
+const NO_ASSIGNMENTS = new Map<string, AxesAssignment>()
 
 /**
  * The properties of the {@link HeatmapPlot}
@@ -91,9 +104,8 @@ export interface Props {
  * whose categories are the series' names, and it must be a child of the {@link Chart}. It never
  * subscribes to the data itself (see {@link ScatterPlot}): its time axes follow the data source
  * through the same view driver as the other time plots. Each repaint draws the visible cells,
- * batched by color. Hovering a cell, while the data source is paused, reports it to the tooltip
- * with the row's values as the metadata, so the {@link HeatmapTooltipContent} shows the cell's
- * row, time bin and value, and the row's values over the window (see {@link HeatmapTooltipContent}).
+ * batched by color; a cell whose value isn't finite (e.g. `NaN`) is left empty. Hovering a cell, while
+ * the data source is paused, shows it in the tooltip (see {@link HeatmapTooltipContent}).
  *
  * @param props The properties of the heatmap
  * @return `null` (the plot draws onto the chart's canvas)
@@ -123,7 +135,7 @@ export function HeatmapPlot(props: Props): null {
     const {initialData} = useInitialData<Datum>()
 
     const {
-        axisAssignments = new Map<string, AxesAssignment>(),
+        axisAssignments = NO_ASSIGNMENTS,
         panEnabled = false,
         zoomEnabled = false,
         zoomKeyModifiersRequired = true,
@@ -133,10 +145,14 @@ export function HeatmapPlot(props: Props): null {
         colorInterpolator = interpolateMagma,
         valueDomain,
         autoScalePercentile = 0.99,
-        colorLevels = 64,
+        colorLevels: requestedColorLevels = 64,
         onValueRangeChange = noop,
         cellDuration,
     } = props
+    const colorLevels = Math.max(1, Math.floor(requestedColorLevels))
+    // (the range's values, rather than the tuple, so that a tuple literal doesn't update the plot with
+    // each render)
+    const [domainBottom, domainTop] = valueDomain ?? []
 
     // the series, read by each repaint (the data source updates them in place), and by name, for hovering
     const dataRef = useRef<Array<TimeSeries>>(initialData.slice())
@@ -153,21 +169,13 @@ export function HeatmapPlot(props: Props): null {
         () => Array.from({length: colorLevels}, (_, i) => colorInterpolator(colorLevels > 1 ? i / (colorLevels - 1) : 1)),
         [colorInterpolator, colorLevels]
     )
-    const palette = useRef<Array<string>>(colors)
-    useEffect(
-        () => {
-            palette.current = colors
-            canvasContext?.requestRedraw()
-        },
-        [colors, canvasContext]
-    )
 
     const updatePlot = useCallback(
         (cc: CanvasContext) => {
             const draw = (context: CanvasContext): void => {
                 const {context2D} = context
 
-                // the rows to draw, with their axes and places, and the visible cells' first index
+                // the rows to draw, with their places and visible cells
                 const rows: Array<DrawnRow> = []
                 dataRef.current.forEach(series => {
                     if (!series.name.match(seriesFilter)) return
@@ -180,35 +188,31 @@ export function HeatmapPlot(props: Props): null {
                     if (xAxis === undefined || yAxis === undefined) return
                     const y = yAxis.scale(series.name)
                     if (y === undefined) return
-                    const start = xAxis.scale.domain()[0] ?? 0
+                    const [start, end] = xAxis.scale.domain()
                     rows.push({
                         name: series.name,
-                        data: series.data,
                         xAxis,
-                        y,
-                        height: Math.max(1, yAxis.scale.bandwidth()),
-                        from: firstVisibleIndex(series.data, start),
+                        xOf: time => xAxis.scale(time),
+                        ...snappedRow(y, yAxis.scale.bandwidth(), window.devicePixelRatio || 1),
+                        cells: visibleCells(series.data, start, end, cellDuration),
                     })
                 })
                 rowsRef.current = rows
 
                 // the colors' range: given, or 0 to a percentile of the visible values
-                let bottom: number
+                let bottom = 0
                 let top: number
-                if (valueDomain !== undefined) {
-                    [bottom, top] = valueDomain
+                if (domainBottom !== undefined && domainTop !== undefined) {
+                    bottom = domainBottom
+                    top = domainTop
                 } else {
-                    const visible: Array<number> = []
-                    rows.forEach(row => {
-                        const end = row.xAxis.scale.domain()[1] ?? Infinity
-                        for (let i = row.from; i < row.data.length && row.data[i]!.x - cellSpan(row.data, i, cellDuration) <= end; i++) {
-                            const value = row.data[i]!.y
-                            if (isFinite(value)) visible.push(value)
-                        }
-                    })
-                    bottom = 0
-                    autoTopRef.current = smoothedTop(autoTopRef.current, percentile(visible, autoScalePercentile))
-                    top = autoTopRef.current
+                    const target = percentile(finiteValuesOf(rows), autoScalePercentile)
+                    top = smoothedTop(autoTopRef.current, target)
+                    autoTopRef.current = top
+                    // while the data streams, the top eases down as the new data is drawn. When it's paused,
+                    // nothing else would repaint the plot, so keep going until the top gets there
+                    // (otherwise the colors would change a little whenever the mouse moves over the plot)
+                    if (!running && target !== undefined && top > target) context.requestRedraw()
                 }
                 if (!(top > bottom)) top = bottom + 1
                 const reported = reportedRef.current
@@ -217,31 +221,14 @@ export function HeatmapPlot(props: Props): null {
                     onValueRangeChange([bottom, top])
                 }
 
-                // the visible cells, batched by color
-                const levels: Array<Array<number>> = Array.from({length: colorLevels}, () => [])
-                rows.forEach(row => {
-                    const scale = row.xAxis.scale
-                    const end = scale.domain()[1] ?? Infinity
-                    for (let i = row.from; i < row.data.length; i++) {
-                        const datum = row.data[i]!
-                        const t0 = datum.x - cellSpan(row.data, i, cellDuration)
-                        if (t0 > end) break
-                        if (!isFinite(datum.y)) continue
-                        const x0 = scale(t0)
-                        const x1 = scale(datum.x)
-                        // (a hair wider, so neighbouring cells don't leave a seam)
-                        levels[colorLevel(datum.y, bottom, top, colorLevels)]!.push(x0, row.y, Math.max(1, x1 - x0 + 0.5), row.height)
-                    }
-                })
-
                 context2D.save()
                 clipToArea(context, plotDimensions, {x: margin.left, y: margin.top})
                 context2D.translate(margin.left, margin.top)
-                levels.forEach((rects, level) => {
-                    if (rects.length === 0) return
-                    context2D.fillStyle = palette.current[level]!
-                    for (let k = 0; k < rects.length; k += 4) {
-                        context2D.fillRect(rects[k]!, rects[k + 1]!, rects[k + 2]!, rects[k + 3]!)
+                cellRectangles(rows, [bottom, top], colorLevels).forEach((rectangles, level) => {
+                    if (rectangles.length === 0) return
+                    context2D.fillStyle = colors[level]
+                    for (let i = 0; i < rectangles.length; i += 4) {
+                        context2D.fillRect(rectangles[i], rectangles[i + 1], rectangles[i + 2], rectangles[i + 3])
                     }
                 })
                 // the hovered row, outlined in its highlight color
@@ -260,8 +247,8 @@ export function HeatmapPlot(props: Props): null {
         },
         [
             axisAssignments, chartId, plotDimensions, seriesFilter, seriesStyles, xAxesState, yAxesState,
-            hoveredSeriesName, margin.left, margin.top, valueDomain, autoScalePercentile, colorLevels,
-            onValueRangeChange, cellDuration,
+            hoveredSeriesName, margin.left, margin.top, domainBottom, domainTop, autoScalePercentile, colors,
+            colorLevels, onValueRangeChange, cellDuration, running,
         ]
     )
 
@@ -310,16 +297,23 @@ export function HeatmapPlot(props: Props): null {
                 const row = px >= 0 && px <= plotDimensions.width
                     ? rowsRef.current.find(r => py >= r.y && py < r.y + r.height)
                     : undefined
-                const time = row?.xAxis.scale.invert(px)
-                const index = row !== undefined && time !== undefined ? cellIndexAt(row.data, time, cellDuration) : -1
-                if (row === undefined || index < 0) return leave()
-                if (lastHoveredRef.current !== undefined && lastHoveredRef.current !== row.name) leave()
-                const series = seriesRef.current.get(row.name)
-                if (series === undefined) return leave()
+                const series = row !== undefined ? seriesRef.current.get(row.name) : undefined
+                if (row === undefined || series === undefined) return leave()
+
+                // (a missing value has no cell to hover)
+                const time = row.xAxis.scale.invert(px)
+                const index = cellIndexAt(series.data, time, cellDuration)
+                if (index < 0 || !Number.isFinite(series.data[index].y)) return leave()
+
+                if (lastHoveredRef.current !== row.name) leave()
+                const datum = series.data[index]
                 mouseOverHandlerFor(`tooltip-${chartId}`)?.(
                     row.name,
-                    Math.round(time!),
-                    {series: [row.data[index]!], metadata: {cells: series.data, cellStart: row.data[index]!.x - cellSpan(row.data, index, cellDuration)}},
+                    Math.round(time),
+                    {
+                        series: [datum],
+                        metadata: {cells: series.data, cellStart: datum.x - cellSpan(series.data, index, cellDuration)}
+                    },
                     [x, y]
                 )
                 lastHoveredRef.current = row.name
@@ -354,14 +348,12 @@ export function HeatmapPlot(props: Props): null {
     return null
 }
 
-/** A row as last drawn: its data, its time axis, where it is, and the index of its first visible cell */
-interface DrawnRow {
+/**
+ * A row as last drawn, with its series' name and time axis
+ */
+interface DrawnRow extends HeatmapRow {
     name: string
-    data: Array<Datum>
     xAxis: ContinuousNumericAxis
-    y: number
-    height: number
-    from: number
 }
 
 /**

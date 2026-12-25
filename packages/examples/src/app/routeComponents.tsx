@@ -25,7 +25,7 @@ import {StreamingOutlierChart} from "./examples/StreamingOutlierChart";
 import {StreamingGeoChart} from "./examples/StreamingGeoChart";
 import {useThemeStore} from "./examples/appstate/themeStore.ts";
 import {useIntroStore} from "./examples/appstate/introStore.ts";
-import {TABS, initialBarData, initialIterateData, initialScatterData, initialSpikeData} from "./routeData";
+import {TABS, initialBarData, initialHeatmapData, initialIterateData, initialScatterData, initialSpikeData} from "./routeData";
 
 /**
  * Routed replacement for the old <Tabs> header: renders one <Link> per tab, reusing the tab
@@ -246,12 +246,12 @@ export function RasterRoute(): JSX.Element {
 }
 
 /**
- * The route for the heatmap example: the example, in the current theme
+ * The route for the heatmap example: the example, in the current theme, with `initialHeatmapData`
  * @return The heatmap example
  */
 export function HeatmapRoute(): JSX.Element {
     const {theme} = useThemeStore()
-    return <StreamingHeatmapChart theme={theme}/>
+    return <StreamingHeatmapChart theme={theme} initialData={initialHeatmapData}/>
 }
 
 /**
