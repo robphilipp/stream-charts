@@ -6,7 +6,7 @@ import {
     type TimeSeries,
     type TimeSeriesChartData,
 } from "stream-charts";
-import {DEFAULT_BIN_SIZE, rateDataObservable} from "../dataproviders/placeCellData.ts";
+import {DEFAULT_BIN_SIZE, rateDataObservable} from "../dataproviders/waveRateData.ts";
 import type {ColorScaleName} from "../options/colorScales.ts";
 import {createInitialVisibility} from "../options/visibility.ts";
 import {devtools} from "zustand/middleware";

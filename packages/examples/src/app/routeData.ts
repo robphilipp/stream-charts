@@ -3,7 +3,7 @@
 import {initialRandomWeightData} from "./examples/dataproviders/randomWeightData.ts";
 import {initialRandomSpikeData} from "./examples/dataproviders/randomSpikeData.ts";
 import {SPIKE_MEAN_VALUE, SPIKE_VALUE_SPREAD} from "./examples/appstate/rasterChartStore.ts";
-import {DEFAULT_BIN_SIZE, initialRateData} from "./examples/dataproviders/placeCellData.ts";
+import {DEFAULT_BIN_SIZE, initialRateData} from "./examples/dataproviders/waveRateData.ts";
 import {initialTentMapData} from "./examples/dataproviders/randomIterateData.ts";
 import {COLUMNS, initialWaveData, ROWS} from "./examples/dataproviders/waveData.ts";
 import {initialBarDanceData} from "./examples/dataproviders/randomOrdinalData.ts";

@@ -15,7 +15,7 @@ Use it for anything that's a table of numbers that keeps changing: the strengths
 
 The example has fifty rows ("row 1" through "row 50") and seventy-five columns ("col 1" through "col 75"), so 3,750 cells, and by default every one of them gets a new value every 25 ms. The values are the heights of waves on a surface, from -1 to 1. There are two sets of waves, added together: ripples that spread from a center that slowly wanders around the surface, and a wave that crosses it diagonally. They take turns being the stronger one.
 
-Click **Run** to set them in motion.
+Click **Run** to set them in motion. (The heatmap on the previous page shows the same waves, as they pass over the column in the middle.)
 
 #### getting a closer look
 

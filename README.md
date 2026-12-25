@@ -740,7 +740,7 @@ Binned values over time: each series is a row, and each datum is a cell colored 
 
 <picture>
     <source media="(prefers-color-scheme: dark)" srcset="packages/examples/public/images/heatmap-chart-dark.png">
-    <img src="packages/examples/public/images/heatmap-chart-light.png" alt="the heatmap chart example: the firing rates of simulated place cells, one row for each place on a track, as a rat runs back and forth">
+    <img src="packages/examples/public/images/heatmap-chart-light.png" alt="the heatmap chart example: the firing rates of simulated neurons, one row for each, as waves of activity pass over them">
 </picture>
 
 | prop | type | description |

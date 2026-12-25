@@ -1,4 +1,4 @@
-import {initialRateData} from "../dataproviders/placeCellData";
+import {initialRateData} from "../dataproviders/waveRateData";
 import {useHeatmapChartStore} from "./heatmapChartStore";
 
 const store = () => useHeatmapChartStore.getState()
