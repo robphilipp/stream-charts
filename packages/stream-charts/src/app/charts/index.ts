@@ -64,6 +64,7 @@ export {
 export {HeatmapPlot, type Props as HeatmapPlotProps} from "./plots/HeatmapPlot"
 export {HeatmapPlotOrdinal2D, type Props as HeatmapPlotOrdinal2DProps} from "./plots/HeatmapPlotOrdinal2D"
 export {type OrdinalZoomState} from "./plots/hooks/useOrdinalZoomPan"
+export type {ZoomFractions} from "./plots/plot-utils/ordinalZoom";
 export {GeoProjections, type GeoPlotViewState, type GeoProjectionName} from "./plots/geo-utils/geoProjections"
 export {type GeoTooltipMetadata} from "./plots/geo-utils/geoMarkers"
 export {type GeoFlash, type GeoFlashOptions} from "./plots/geo-utils/geoFlashes"
