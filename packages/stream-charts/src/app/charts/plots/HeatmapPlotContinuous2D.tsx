@@ -33,6 +33,7 @@ import {
     pointGridOf,
 } from "./plot-utils/pointGrid";
 import {HEATMAP_Z_INDEX} from "./plot-utils/heatmapCells";
+import {drawEmptyCells, EMPTY_CELL_COLOR} from "./plot-utils/emptyCells";
 
 // (one map, rather than a new one for each render, so that the plot isn't updated for each render)
 const NO_ASSIGNMENTS = new Map<string, AxesAssignment>()
@@ -95,6 +96,13 @@ export interface Props {
      * changes.
      */
     autoScalePercentile?: number
+    /**
+     * The color of the diagonal lines (and the faint tint behind them) that mark the cells without a value
+     * (default: gray). The lines set missing data apart from low values, whatever the color scale. Use
+     * `'transparent'` to leave the cells empty. (The cells with a value are drawn over the lines, so they
+     * show through a translucent color.)
+     */
+    emptyCellColor?: string
     /** The number of distinct colors (default 64): cells are drawn in batches, one per color */
     colorLevels?: number
     /**
@@ -113,7 +121,7 @@ export interface Props {
  * The points are {@link Continuous2DDatum}s, held by a {@link Continuous2DDataSource}. Its `dropDataAfter`
  * sets how long a point counts. The points of all the series that the chart's filter lets through (and
  * that have the same axes) go into the same cells. A cell without points, or whose aggregate isn't finite,
- * is left empty.
+ * is hatched (see `emptyCellColor`).
  *
  * It needs a {@link ContinuousAxis} for x and one for y, and must be a child of the {@link Chart}.
  * Zooming and panning change both axes, within their domains; the cells keep their size, in the axes'
@@ -164,6 +172,7 @@ export function HeatmapPlotContinuous2D(props: Props): null {
         valueDomain,
         autoScalePercentile = 0.99,
         colorLevels: requestedColorLevels = 64,
+        emptyCellColor = EMPTY_CELL_COLOR,
         onValueRangeChange = noop,
     } = props
     const colorLevels = Math.max(1, Math.floor(requestedColorLevels))
@@ -237,6 +246,7 @@ export function HeatmapPlotContinuous2D(props: Props): null {
             context2D.save()
             clipToArea(context, plotDimensions, {x: margin.left, y: margin.top})
             context2D.translate(margin.left, margin.top)
+            drawEmptyCells(context2D, [[0, 0, plotDimensions.width, plotDimensions.height]], emptyCellColor)
             placedCellRectangles(placed, [bottom, top], colorLevels).forEach((rectangles, level) => {
                 if (rectangles.length === 0) return
                 context2D.fillStyle = colors[level]
@@ -258,7 +268,8 @@ export function HeatmapPlotContinuous2D(props: Props): null {
         },
         [
             initialData, seriesFilter, seriesStyles, axesForSeries, plotDimensions, margin.left, margin.top,
-            xBinSize, yBinSize, aggregation, domainBottom, domainTop, autoScalePercentile, colors, colorLevels, onValueRangeChange, running,
+            xBinSize, yBinSize, aggregation, domainBottom, domainTop, autoScalePercentile, colors, colorLevels, emptyCellColor,
+            onValueRangeChange, running,
         ]
     )
 

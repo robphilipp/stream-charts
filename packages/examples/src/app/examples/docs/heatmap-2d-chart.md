@@ -40,7 +40,7 @@ The zoom is still there when you switch to another tab and come back. **Reset** 
 
 There's no **drop-after** control, because there's no old data to drop: a cell's new value replaces its previous one. And there's no **Cadence**, because there's no time axis to move.
 
-The **RegEx filter** matches the names of the *rows*. Try `[05]$`, which leaves every fifth row. The other rows keep their places, and are left empty.
+The **RegEx filter** matches the names of the *rows*. Try `[05]$`, which leaves every fifth row. The other rows keep their places, and are left blank.
 
 #### things to know when you use your own data
 
@@ -48,7 +48,7 @@ The **RegEx filter** matches the names of the *rows*. Try `[05]$`, which leaves 
 - **Send only what changed.** The data source keeps the latest value of each cell, so an update needs to hold only the cells with new values.
 - **The axes decide what's shown, and in which order.** Values for a category that isn't in its axis' `categories` aren't drawn.
 - **Every row needs a series from the start.** Like the other data sources, this one ignores new values for a series that wasn't in its initial data. The series can be empty, though: `emptySeriesFor(rows)` creates them.
-- **A cell without a value is left empty**, and so is one whose value is `NaN`.
+- **A cell without a value is hatched** with gray lines, and so is one whose value is `NaN`, so that you can tell missing values from low ones. The plot's `emptyCellColor` sets the color of the lines (`'transparent'` turns them off), and the color bar's `emptyLabel` adds a key for them.
 - **The automatic range starts at 0**, unless there are negative values in view. Then its bottom follows the data, too.
 - **Mind the labels.** An axis draws the label of every category, whether or not there's room. The example uses a small font, and turns the columns' labels by 90 degrees (see the axes' `axisTickStyle`).
 

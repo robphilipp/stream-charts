@@ -373,6 +373,7 @@ export function StreamingHeatmapContinuous2DChart(props: Props): JSX.Element {
                             store={rangeStore}
                             format={valueFormat}
                             fixedWidthFont={true}
+                            emptyLabel="no data"
                             color={theme.color as string}
                         /> :
                         <ColorBar
@@ -380,6 +381,7 @@ export function StreamingHeatmapContinuous2DChart(props: Props): JSX.Element {
                             range={FIXED_RANGE}
                             format={valueFormat}
                             fixedWidthFont={true}
+                            emptyLabel="no data"
                             color={theme.color as string}
                         />
                     }

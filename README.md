@@ -780,6 +780,7 @@ It also takes the time plots' `withCadence`, `panEnabled`, `zoomEnabled`, `zoomK
 | `format` | `string` | The format of the values, as a [d3 format specifier](https://d3js.org/d3-format) (default: up to 3 significant figures). |
 | `formatter` | `(value: number) => string` | Formats the values, for what a `format` can't do. Used instead of the `format`. |
 | `fixedWidthFont` | `boolean` | Whether the values are in a fixed-width (monospace) font (default `false`). |
+| `emptyLabel`, `emptyCellColor` | `string` | `emptyLabel` (e.g. `"no data"`) adds a key for the cells without a value, which the 2D and XY heatmaps hatch. Give it the plot's `emptyCellColor` if you changed that. |
 | `width`, `height`, `color`, `fontSize`, `style` | | The bar's size (px; default 160 × 10), the labels' color and font size (px; default 11), and CSS for the whole element. |
 
 With an automatic scale, the numbers change all the time, and a bar whose numbers change width moves. To hold it still, use a `format` with a fixed number of decimals and a width, along with the `fixedWidthFont`: `"6.2f"` always takes six characters, with shorter values padded with spaces. Pick a width that fits the longest value you expect, its minus sign included.
@@ -812,10 +813,11 @@ A heatmap with categories on both axes: each cell is colored by the latest value
 | `colorInterpolator`, `colorLevels`, `onValueRangeChange` | | As for the [heatmap](#heatmap-plot). |
 | `valueDomain` | `[min, max]` | The values at the bottom and top of the colors; values outside take the end colors. Without it, the range follows the visible values. |
 | `autoScalePercentile` | `number` (0 to 1) | Without a `valueDomain`, the colors run from 0 to this percentile of the visible values (default 0.99). When there are negative values, the bottom is the opposite percentile instead of 0. |
+| `emptyCellColor` | `string` | The color of the diagonal lines (on a faint tint) that mark the cells without a value, to set them apart from low values (default gray). `'transparent'` leaves them blank. |
 | `zoomState` | `OrdinalZoomState` | The zoom and pan to start from, so that they survive the chart being unmounted. Only read when the plot mounts. |
 | `onZoomStateChange` | `(zoomState: OrdinalZoomState) => void` | Called with the zoom and pan whenever the user changes them. |
 
-It also takes `panEnabled`, `zoomEnabled`, `zoomKeyModifiersRequired`, `highlightAxesOnMouseOver`, `onZoomReset` and `axisAssignments`. Zooming and panning change both axes. It has no time axis, so it doesn't take `withCadence`. A cell without a value, or whose value isn't finite (e.g. `NaN`), is left empty. As for the heatmap, keep the identity of the `colorInterpolator` and `onValueRangeChange` the same from one render to the next.
+It also takes `panEnabled`, `zoomEnabled`, `zoomKeyModifiersRequired`, `highlightAxesOnMouseOver`, `onZoomReset` and `axisAssignments`. Zooming and panning change both axes. It has no time axis, so it doesn't take `withCadence`. A cell without a value, or whose value isn't finite (e.g. `NaN`), is hatched, and the rows that the chart's filter leaves out are blank. As for the heatmap, keep the identity of the `colorInterpolator` and `onValueRangeChange` the same from one render to the next.
 
 ```tsx
 const strengths = new Ordinal2DDataSource({
@@ -848,11 +850,11 @@ A heatmap of points on a surface, with numbers on both axes: the plot divides th
 |---|---|---|
 | `xBinSize`, `yBinSize` | `number` | **Required.** The width and height of the cells, in the units of the axes. The cells' edges are at the multiples of the bin size. |
 | `aggregation` | `Aggregation` | **Required.** How the points in a cell are turned into its value: `'count'`, `'sum'`, `'mean'`, `'median'`, `'min'`, `'max'`, `'variance'`, `'stdDev'` (both of the sample, so they take at least two points), or `'latest'`; or a function, `(points: ReadonlyArray<Continuous2DDatum>) => number`. |
-| `colorInterpolator`, `colorLevels`, `valueDomain`, `autoScalePercentile`, `onValueRangeChange` | | As for the [2D heatmap](#heatmap-plot-ordinal-2d). |
+| `colorInterpolator`, `colorLevels`, `valueDomain`, `autoScalePercentile`, `emptyCellColor`, `onValueRangeChange` | | As for the [2D heatmap](#heatmap-plot-ordinal-2d). |
 | `zoomState` | `ContinuousZoomState` | The zoom and pan to start from, so that they survive the chart being unmounted. Only read when the plot mounts. |
 | `onZoomStateChange` | `(zoomState: ContinuousZoomState) => void` | Called with the zoom and pan whenever the user changes them. |
 
-It also takes `panEnabled`, `zoomEnabled`, `zoomKeyModifiersRequired`, `highlightAxesOnMouseOver`, `onZoomReset` and `axisAssignments`. Zooming and panning change both axes, within their domains. It has no time axis, so it doesn't take `withCadence`. Series with the same axes share their cells. A cell without points, or whose value isn't finite (e.g. `NaN`), is left empty. Keep the identity of an `aggregation` function, the `colorInterpolator`, and `onValueRangeChange` the same from one render to the next.
+It also takes `panEnabled`, `zoomEnabled`, `zoomKeyModifiersRequired`, `highlightAxesOnMouseOver`, `onZoomReset` and `axisAssignments`. Zooming and panning change both axes, within their domains. It has no time axis, so it doesn't take `withCadence`. Series with the same axes share their cells. A cell without points, or whose value isn't finite (e.g. `NaN`), is hatched. Keep the identity of an `aggregation` function, the `colorInterpolator`, and `onValueRangeChange` the same from one render to the next.
 
 ```tsx
 const readings = new Continuous2DDataSource({

@@ -13,8 +13,9 @@
 5. Added the `Ordinal2DDataSource`, which holds the latest value of each cell (so its data doesn't grow), its chart data (`Ordinal2DChartData`, created with `ordinal2DChartDataOf`), and `<HeatmapOrdinal2DTooltipContent>`: the hovered cell's row, column and value, the mean and highest value of its row and its column, and a sparkline of the row's values.
 6. Added the `<HeatmapPlotContinuous2D>`: a heatmap of points on a surface, with numeric axes. It puts the points into cells of `xBinSize` by `yBinSize`, and colors each cell by the `aggregation` of its points: `count`, `sum`, `mean`, `median`, `min`, `max`, `variance`, `stdDev`, `latest`, or a function of the points. Otherwise, it works as the `<HeatmapPlotOrdinal2D>` does.
 7. Added the `Continuous2DDataSource`, which holds the points (`Continuous2DDatum`: `{x, y, time, value}`) for as long as its `dropDataAfter`, its chart data (`Continuous2DChartData`, created with `continuous2DChartDataOf`), and `<HeatmapContinuous2DTooltipContent>`: the hovered cell's place, value and number of points, the mean and highest value of its row and its column, and a sparkline of the row's values.
-8. The `<Tracker>` works on category axes: its label is the category under the mouse, and `onTrackerUpdate` reports the category's index.
-9. The example app has a tab for each heatmap, with a page for each in its guide.
+8. The `<HeatmapPlotOrdinal2D>` and `<HeatmapPlotContinuous2D>` mark the cells without a value with faint diagonal lines (`emptyCellColor`), so that missing data doesn't look like a low value. The color bars' `emptyLabel` adds a key for them.
+9. The `<Tracker>` works on category axes: its label is the category under the mouse, and `onTrackerUpdate` reports the category's index.
+10. The example app has a tab for each heatmap, with a page for each in its guide.
 
 ## version 2.1.3 (raster tile placement)
 

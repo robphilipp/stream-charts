@@ -31,6 +31,7 @@ import {
     visibleValuesOf,
 } from "./plot-utils/ordinalCells";
 import {HEATMAP_Z_INDEX} from "./plot-utils/heatmapCells";
+import {type Area, drawEmptyCells, EMPTY_CELL_COLOR} from "./plot-utils/emptyCells";
 
 // (one map, rather than a new one for each render, so that the plot isn't updated for each render)
 const NO_ASSIGNMENTS = new Map<string, AxesAssignment>()
@@ -79,6 +80,13 @@ export interface Props {
      * changes.
      */
     autoScalePercentile?: number
+    /**
+     * The color of the diagonal lines (and the faint tint behind them) that mark the cells without a value
+     * (default: gray). The lines set missing data apart from low values, whatever the color scale. Use
+     * `'transparent'` to leave the cells empty. (The cells with a value are drawn over the lines, so they
+     * show through a translucent color.)
+     */
+    emptyCellColor?: string
     /** The number of distinct colors (default 64): cells are drawn in batches, one per color */
     colorLevels?: number
     /**
@@ -94,7 +102,7 @@ export interface Props {
  *
  * Each series is a row: its name is the y-category, and each of its data (an {@link OrdinalDatum})
  * holds the value for one x-category (its `ordinal`). An {@link Ordinal2DDataSource} keeps the latest
- * value of each cell. A cell without a value, or whose value isn't finite (e.g. `NaN`), is left empty,
+ * value of each cell. A cell without a value, or whose value isn't finite (e.g. `NaN`), is hatched,
  * and values for categories that aren't on the axes aren't shown.
  *
  * It needs an {@link OrdinalAxis} for x and one for y, and must be a child of the {@link Chart}.
@@ -142,6 +150,7 @@ export function HeatmapPlotOrdinal2D(props: Props): null {
         valueDomain,
         autoScalePercentile = 0.99,
         colorLevels: requestedColorLevels = 64,
+        emptyCellColor = EMPTY_CELL_COLOR,
         onValueRangeChange = noop,
     } = props
     const colorLevels = Math.max(1, Math.floor(requestedColorLevels))
@@ -234,6 +243,14 @@ export function HeatmapPlotOrdinal2D(props: Props): null {
             context2D.save()
             clipToArea(context, plotDimensions, {x: margin.left, y: margin.top})
             context2D.translate(margin.left, margin.top)
+            // (the rows that are filtered out are hidden, rather than missing, so they stay blank)
+            drawEmptyCells(context2D, rows.flatMap(({band, columns}): Array<Area> => {
+                const bands = Array.from(columns.values())
+                if (bands.length === 0) return []
+                const start = Math.min(...bands.map(column => column.start))
+                const end = Math.max(...bands.map(column => column.start + column.size))
+                return [[start, band.start, end - start, band.size]]
+            }), emptyCellColor)
             ordinalCellRectangles(rows, [bottom, top], colorLevels).forEach((rectangles, level) => {
                 if (rectangles.length === 0) return
                 context2D.fillStyle = colors[level]
@@ -255,7 +272,8 @@ export function HeatmapPlotOrdinal2D(props: Props): null {
         },
         [
             initialData, seriesFilter, seriesStyles, axesForSeries, plotDimensions, margin.left, margin.top,
-            domainBottom, domainTop, autoScalePercentile, colors, colorLevels, onValueRangeChange, running,
+            domainBottom, domainTop, autoScalePercentile, colors, colorLevels, emptyCellColor,
+            onValueRangeChange, running,
         ]
     )
 
