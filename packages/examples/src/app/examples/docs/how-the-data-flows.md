@@ -5,7 +5,7 @@ Let's follow a data point from the moment it's created to the moment it shows up
 <figure>
     <img src="./images/data-flow.png" alt="How the data flows: the example's data generator (an RxJS observable) feeds the library's data source (held by the example's store, started and stopped by Run/Pause), which feeds a view driver (one per mounted plot), which feeds the plot">
     <figcaption>
-        <b>Figure 23</b> How the data flows, from the example's data generator, through the library's data source and view driver, to the plot.
+        <b>Figure 24</b> How the data flows, from the example's data generator, through the library's data source and view driver, to the plot.
     </figcaption>
 </figure>
 

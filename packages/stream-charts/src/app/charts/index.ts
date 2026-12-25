@@ -66,6 +66,7 @@ export {HeatmapPlotOrdinal2D, type Props as HeatmapPlotOrdinal2DProps} from "./p
 export {HeatmapPlotContinuous2D, type Props as HeatmapPlotContinuous2DProps} from "./plots/HeatmapPlotContinuous2D"
 export {type ContinuousZoomState} from "./plots/hooks/useContinuousZoomPan"
 export {type Aggregation, type AggregationFunction, type AggregationName, type GridCell} from "./plots/plot-utils/pointGrid"
+export {type CellInterpolation} from "./plots/plot-utils/smoothGrid"
 export {type OrdinalZoomState} from "./plots/hooks/useOrdinalZoomPan"
 export type {ZoomFractions} from "./plots/plot-utils/ordinalZoom";
 export {GeoProjections, type GeoPlotViewState, type GeoProjectionName} from "./plots/geo-utils/geoProjections"

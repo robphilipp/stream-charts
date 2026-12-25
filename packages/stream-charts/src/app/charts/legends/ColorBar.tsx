@@ -41,6 +41,11 @@ export interface Props {
      */
     fixedWidthFont?: boolean
     /**
+     * The number of colors, as the plot's `colorLevels`: shows the bar in that many steps, to match a plot with
+     * only a few of them (default: a smooth bar)
+     */
+    colorLevels?: number
+    /**
      * When given (e.g. "no data"), adds a key, with this label, for the cells without a value, which the 2D
      * heatmaps hatch
      */
@@ -76,12 +81,14 @@ export function ColorBar(props: Props): ReactElement {
         format,
         formatter = format === undefined ? defaultFormatter : (value: number): string => formatNumber(value, format),
         fixedWidthFont = false,
+        colorLevels,
         emptyLabel,
         emptyCellColor = EMPTY_CELL_COLOR,
         style,
     } = props
     // (without the punctuation in React's IDs, which would have to be escaped in the `url(#...)`)
     const id = `color-bar-${useId().replace(/\W/g, "")}`
+    const steps = colorLevels === undefined ? undefined : Math.max(1, Math.floor(colorLevels))
     const valueStyle: CSSProperties = {
         fontVariantNumeric: "tabular-nums",
         // (keeps the spaces that pad a value to the format's width)
@@ -99,7 +106,19 @@ export function ColorBar(props: Props): ReactElement {
                         ))}
                     </linearGradient>
                 </defs>
-                <rect width={width} height={height} fill={`url(#${id})`}/>
+                {steps === undefined ?
+                    <rect width={width} height={height} fill={`url(#${id})`}/> :
+                    Array.from({length: steps}, (_, i) => (
+                        <rect
+                            key={i}
+                            x={i * width / steps}
+                            width={width / steps}
+                            height={height}
+                            fill={colorInterpolator(steps > 1 ? i / (steps - 1) : 1)}
+                            shapeRendering="crispEdges"
+                        />
+                    ))
+                }
                 {/* a faint outline, so that an end in the page's own color (e.g. white) shows */}
                 <rect
                     x={0.5}

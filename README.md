@@ -780,6 +780,7 @@ It also takes the time plots' `withCadence`, `panEnabled`, `zoomEnabled`, `zoomK
 | `format` | `string` | The format of the values, as a [d3 format specifier](https://d3js.org/d3-format) (default: up to 3 significant figures). |
 | `formatter` | `(value: number) => string` | Formats the values, for what a `format` can't do. Used instead of the `format`. |
 | `fixedWidthFont` | `boolean` | Whether the values are in a fixed-width (monospace) font (default `false`). |
+| `colorLevels` | `number` | Shows the bar in this many steps, to match a plot with only a few `colorLevels` (default: a smooth bar). |
 | `emptyLabel`, `emptyCellColor` | `string` | `emptyLabel` (e.g. `"no data"`) adds a key for the cells without a value, which the 2D and XY heatmaps hatch. Give it the plot's `emptyCellColor` if you changed that. |
 | `width`, `height`, `color`, `fontSize`, `style` | | The bar's size (px; default 160 × 10), the labels' color and font size (px; default 11), and CSS for the whole element. |
 
@@ -850,6 +851,7 @@ A heatmap of points on a surface, with numbers on both axes: the plot divides th
 |---|---|---|
 | `xBinSize`, `yBinSize` | `number` | **Required.** The width and height of the cells, in the units of the axes. The cells' edges are at the multiples of the bin size. |
 | `aggregation` | `Aggregation` | **Required.** How the points in a cell are turned into its value: `'count'`, `'sum'`, `'mean'`, `'median'`, `'min'`, `'max'`, `'variance'`, `'stdDev'` (both of the sample, so they take at least two points), or `'latest'`; or a function, `(points: ReadonlyArray<Continuous2DDatum>) => number`. |
+| `interpolation` | `'none'`, `'linear'`, or `'smooth'` | Fills in the values between the cells' centers, for a smooth surface rather than rectangles (default `'none'`). `'linear'` keeps each cell's value at its center. `'smooth'` has no kinks, and evens out noise a little. With few `colorLevels` (e.g. 10), the surface has bands, like a filled contour plot. |
 | `colorInterpolator`, `colorLevels`, `valueDomain`, `autoScalePercentile`, `emptyCellColor`, `onValueRangeChange` | | As for the [2D heatmap](#heatmap-plot-ordinal-2d). |
 | `zoomState` | `ContinuousZoomState` | The zoom and pan to start from, so that they survive the chart being unmounted. Only read when the plot mounts. |
 | `onZoomStateChange` | `(zoomState: ContinuousZoomState) => void` | Called with the zoom and pan whenever the user changes them. |

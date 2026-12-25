@@ -47,7 +47,8 @@ export function NumberControl(props: Props): JSX.Element {
     const [prevValue, setPrevValue] = useState<number>(value)
     if (value !== prevValue) {
         setPrevValue(value)
-        setText(String(value))
+        // (but leaves alone what's being typed: "1.0" is the number 1, and on its way to being 1.05)
+        if (Number(text) !== value) setText(String(value))
     }
 
     function handleChange(typed: string): void {

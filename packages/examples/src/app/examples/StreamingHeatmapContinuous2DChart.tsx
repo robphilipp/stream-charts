@@ -48,8 +48,11 @@ import {DataUpdateRateControl} from "./controls/DataUpdateRateControl.tsx";
 import {X_DOMAIN, Y_DOMAIN} from "./dataproviders/wavePointData.ts";
 import {AGGREGATIONS} from "./options/aggregations.ts";
 import {AggregationControl} from "./controls/AggregationControl.tsx";
+import {CellInterpolationControl} from "./controls/CellInterpolationControl.tsx";
+import {ChartControlsHeader} from "./controls/ChartControlHeader.tsx";
+import {ChartControls} from "./controls/ChartControls.tsx";
 import {NumberControl} from "./controls/NumberControl.tsx";
-import {useHeatmapContinuous2DChartStore} from "./appstate/heatmapContinuous2DChartStore.ts";
+import {DEFAULT_COLOR_LEVELS, useHeatmapContinuous2DChartStore} from "./appstate/heatmapContinuous2DChartStore.ts";
 
 /**
  * The properties of the example of a heatmap with two numeric axes
@@ -68,7 +71,7 @@ const CHART_ID = Math.floor(Math.random() * Number.MAX_SAFE_INTEGER)
 const FIXED_RANGE: [number, number] = [-1, 1]
 
 // the smallest cells (m)
-const MIN_BIN_SIZE = 0.05
+const MIN_BIN_SIZE = 0.01
 
 const formatPlace = (place: number): string => `${formatNumber(place, ",.2f")} m`
 
@@ -133,6 +136,10 @@ export function StreamingHeatmapContinuous2DChart(props: Props): JSX.Element {
 
     const aggregation = useHeatmapContinuous2DChartStore(state => state.aggregation)
     const setAggregation = useHeatmapContinuous2DChartStore(state => state.setAggregation)
+    const interpolation = useHeatmapContinuous2DChartStore(state => state.interpolation)
+    const setInterpolation = useHeatmapContinuous2DChartStore(state => state.setInterpolation)
+    const colorLevels = useHeatmapContinuous2DChartStore(state => state.colorLevels)
+    const setColorLevels = useHeatmapContinuous2DChartStore(state => state.setColorLevels)
     const {likeThePoints, format: valueFormat} = AGGREGATIONS[aggregation]
 
     const zoomState = useHeatmapContinuous2DChartStore(state => state.zoomState)
@@ -349,10 +356,25 @@ export function StreamingHeatmapContinuous2DChart(props: Props): JSX.Element {
                                 labelColor={theme.color}
                                 onChange={() => setVisibility({...visibility, highlightAxes: !visibility.highlightAxes})}
                             />
-                            <Divider theme={theme}/>
+                        </CommonControls>
+                    </ExpandableControlBar>
+                    <ExpandableControlBar
+                        expandButtonStyle={buttonStyle(theme)}
+                        backgroundColor={theme.backgroundColor}
+                        borderColor={theme.disabledBackgroundColor}
+                        borderRadius={10}
+                        minHeight={46}
+                        autoExpandOnMouseEnter={false}
+                    >
+                        <ChartControlsHeader type="header" theme={theme}>
+                            <div style={{paddingRight: 10}}>Heatmap Controls</div>
+                        </ChartControlsHeader>
+                        <ChartControls type="controls">
                             <NumberControl theme={theme} label="x Bin Size (m)" value={xBinSize} onChange={setXBinSize} min={MIN_BIN_SIZE}/>
                             <NumberControl theme={theme} label="y Bin Size (m)" value={yBinSize} onChange={setYBinSize} min={MIN_BIN_SIZE}/>
                             <AggregationControl theme={theme} aggregation={aggregation} setAggregation={setAggregation}/>
+                            <CellInterpolationControl theme={theme} interpolation={interpolation} setInterpolation={setInterpolation}/>
+                            <NumberControl theme={theme} label="Color Levels" value={colorLevels} onChange={setColorLevels} min={2} integer={true}/>
                             <NumberControl theme={theme} label="Keep Points for (ms)" value={keepMs} onChange={setKeepMs} min={25} integer={true}/>
                             <ColorScaleControl
                                 theme={theme}
@@ -361,7 +383,7 @@ export function StreamingHeatmapContinuous2DChart(props: Props): JSX.Element {
                                 autoScale={autoScaleColors}
                                 setAutoScale={setAutoScaleColors}
                             />
-                        </CommonControls>
+                        </ChartControls>
                     </ExpandableControlBar>
                 </div>
             </GridItem>
@@ -373,6 +395,7 @@ export function StreamingHeatmapContinuous2DChart(props: Props): JSX.Element {
                             store={rangeStore}
                             format={valueFormat}
                             fixedWidthFont={true}
+                            colorLevels={colorLevels < DEFAULT_COLOR_LEVELS ? colorLevels : undefined}
                             emptyLabel="no data"
                             color={theme.color as string}
                         /> :
@@ -381,6 +404,7 @@ export function StreamingHeatmapContinuous2DChart(props: Props): JSX.Element {
                             range={FIXED_RANGE}
                             format={valueFormat}
                             fixedWidthFont={true}
+                            colorLevels={colorLevels < DEFAULT_COLOR_LEVELS ? colorLevels : undefined}
                             emptyLabel="no data"
                             color={theme.color as string}
                         />
@@ -446,6 +470,8 @@ export function StreamingHeatmapContinuous2DChart(props: Props): JSX.Element {
                         xBinSize={xBinSize}
                         yBinSize={yBinSize}
                         aggregation={aggregation}
+                        interpolation={interpolation}
+                        colorLevels={colorLevels}
                         colorInterpolator={colorInterpolator}
                         valueDomain={followData ? undefined : FIXED_RANGE}
                         onValueRangeChange={rangeStore.report}

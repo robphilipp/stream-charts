@@ -3,6 +3,7 @@ import {create, type StoreApi} from 'zustand';
 import {
     Continuous2DDataSource,
     type AggregationName,
+    type CellInterpolation,
     type DataGenerator,
     type Continuous2DChartData,
     type Continuous2DSeries,
@@ -24,6 +25,7 @@ import {
  */
 const DEFAULT_DATA_UPDATE_PERIOD = 25
 const DEFAULT_CELL_SIZE = 0.25
+export const DEFAULT_COLOR_LEVELS = 64
 
 /**
  * Creates the generator of the sensors' points for the specified update period. The data source calls it with
@@ -66,6 +68,9 @@ type HeatmapContinuous2DChartState = {
     yBinSize: number
     // how a cell's points are turned into its value
     aggregation: AggregationName
+    // how the values between the cells' centers are filled in, and the number of colors
+    interpolation: CellInterpolation
+    colorLevels: number
     // the color scale the user picked, or `undefined` for the one that suits the theme
     colorScale: ColorScaleName | undefined
     // whether the range of the colors follows the data, or is fixed
@@ -83,6 +88,8 @@ const initialState: HeatmapContinuous2DChartState = {
     xBinSize: DEFAULT_CELL_SIZE,
     yBinSize: DEFAULT_CELL_SIZE,
     aggregation: 'mean',
+    interpolation: 'none',
+    colorLevels: DEFAULT_COLOR_LEVELS,
     colorScale: undefined,
     autoScaleColors: false,
     zoomState: undefined,
@@ -96,6 +103,8 @@ type HeatmapContinuous2DChartActions = {
     setXBinSize: (xBinSize: number) => void
     setYBinSize: (yBinSize: number) => void
     setAggregation: (aggregation: AggregationName) => void
+    setInterpolation: (interpolation: CellInterpolation) => void
+    setColorLevels: (colorLevels: number) => void
     setColorScale: (colorScale: ColorScaleName) => void
     setAutoScaleColors: (autoScaleColors: boolean) => void
     setZoomState: (zoomState: ContinuousZoomState) => void
@@ -145,6 +154,10 @@ export const useHeatmapContinuous2DChartStore: UseBoundStore<StoreApi<HeatmapCon
         setYBinSize: (yBinSize: number) => set({yBinSize}),
 
         setAggregation: (aggregation: AggregationName) => set({aggregation}),
+
+        setInterpolation: (interpolation: CellInterpolation) => set({interpolation}),
+
+        setColorLevels: (colorLevels: number) => set({colorLevels}),
 
         setColorScale: (colorScale: ColorScaleName) => set({colorScale}),
 

@@ -60,6 +60,8 @@ describe('the state of the heatmap example with two numeric axes', () => {
         store().setXBinSize(1)
         store().setYBinSize(2)
         store().setAggregation('variance')
+        store().setInterpolation('smooth')
+        store().setColorLevels(8)
         store().setKeepMs(50)
         store().setAutoScaleColors(true)
         store().setZoomState({k: 0.5, ranges: {x: [2, 9]}})
@@ -68,7 +70,7 @@ describe('the state of the heatmap example with two numeric axes', () => {
         store().reset()
 
         expect(store()).toMatchObject({
-            colorScale: undefined, xBinSize: 0.25, yBinSize: 0.25, aggregation: 'mean', keepMs: 750, autoScaleColors: false, zoomState: undefined, dataUpdatePeriod: 25, running: false, visibility: {tooltip: false}
+            colorScale: undefined, xBinSize: 0.25, yBinSize: 0.25, aggregation: 'mean', interpolation: 'none', colorLevels: 64, keepMs: 750, autoScaleColors: false, zoomState: undefined, dataUpdatePeriod: 25, running: false, visibility: {tooltip: false}
         })
         expect(store().dataSource.seriesList()).toEqual([])
     })
