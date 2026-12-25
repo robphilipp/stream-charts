@@ -3,7 +3,7 @@ import {Subject} from "rxjs";
 import {
     iteratesViewDriverFor,
     geoViewDriverFor,
-    ordinal2DViewDriverFor,
+    latestTimeViewDriverFor,
     ordinalViewDriverFor,
     outlierAxisTimes,
     timeAxisViewDriverFor,
@@ -509,14 +509,14 @@ describe('ordinalViewDriverFor', () => {
     })
 })
 
-describe('ordinal2DViewDriverFor', () => {
+describe('latestTimeViewDriverFor', () => {
     beforeEach(() => jest.useFakeTimers())
 
     it('reports the time of the latest value and redraws once per batch', () => {
         const source = fakeSource<Ordinal2DChartData>()
         const updatePlot = jest.fn()
         const setCurrentTime = jest.fn()
-        track(ordinal2DViewDriverFor(source, 100, updatePlot, setCurrentTime))
+        track(latestTimeViewDriverFor(source, 100, updatePlot, setCurrentTime))
         const emit = (time: number) =>
             source.chartDataUpdatesObservable.next(ordinal2DChartDataOf(new Map([['row', [ordinalDatumOf(time, 'col', 1)]]])))
 

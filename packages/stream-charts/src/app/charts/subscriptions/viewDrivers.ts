@@ -8,7 +8,6 @@ import type {ChartData} from "../observables/ChartData";
 import type {TimeSeriesChartData} from "../series/timeSeriesChartData";
 import type {OutlierChartData} from "../observables/outliers";
 import type {OrdinalChartData} from "../observables/ordinals";
-import type {Ordinal2DChartData} from "../observables/ordinals2d";
 import type {IterateChartData} from "../observables/iterates";
 import {type GeoChartData, geoChartDataLatestTime} from "../observables/geo";
 import type {StreamingDataSource} from "../datasources/StreamingDataSource";
@@ -267,7 +266,8 @@ export function timeSeriesAxisTimes(
         const times = new Map<string, number>()
         data.newPoints.forEach((_, name) => {
             const axisId = groupFor(name)
-            times.set(axisId, groupTimes.get(axisId) || data.maxTime)
+            const time = groupTimes.get(axisId) || data.maxTime
+            if (Number.isFinite(time)) times.set(axisId, time)
         })
         return times
     }
@@ -488,8 +488,8 @@ export function ordinalViewDriverFor(
 }
 
 /**
- * The view driver for a plot whose x- and y-axes are both categories: reports the time of the latest
- * value and asks the plot to redraw (once for each batch) as new data arrives. Like the bar plot's
+ * The view driver for a plot whose axes don't follow time, such as the 2D heatmaps: reports the time of the
+ * latest value and asks the plot to redraw (once for each batch) as new data arrives. Like the bar plot's
  * driver, it has no axis ranges to advance.
  * @param dataSource The data source whose updates drive the view
  * @param windowingTime The time (ms) over which updates are batched before redrawing
@@ -497,16 +497,17 @@ export function ordinalViewDriverFor(
  * @param setCurrentTime Records the time of the latest value
  * @param dataUpdatePeriod The period (ms) at which the source emits, when known (see {@link renderBatching})
  * @return The driver's subscription, to unsubscribe when the plot unmounts
+ * @template CD The type of the chart data
  */
-export function ordinal2DViewDriverFor(
-    dataSource: ViewDriverSource<Ordinal2DChartData>,
+export function latestTimeViewDriverFor<CD extends ChartData & {maxTime: number}>(
+    dataSource: ViewDriverSource<CD>,
     windowingTime: number,
     updatePlot: () => void,
     setCurrentTime: (currentTime: number) => void,
     dataUpdatePeriod?: number,
 ): Subscription {
     return dataSource.chartDataUpdatesObservable
-        .pipe(renderBatching<Ordinal2DChartData>(windowingTime, dataUpdatePeriod))
+        .pipe(renderBatching<CD>(windowingTime, dataUpdatePeriod))
         .subscribe(dataList => {
             if (dataList.length === 0) return
             const latest = dataList.reduce((time, {maxTime}) => Math.max(time, maxTime), -Infinity)

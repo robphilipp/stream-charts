@@ -77,6 +77,21 @@ describe("the color bar", () => {
         expect(fontsIn(true)).toBe(2)
     })
 
+    it("shows the colors in steps when given their number", () => {
+        const html = renderToStaticMarkup(<ColorBar colorInterpolator={gray} range={[0, 1]} colorLevels={5}/>)
+        expect(html.match(/crispEdges/g)).toHaveLength(5)
+        expect(html).toContain(`fill="${gray(0.25)}"`)
+    })
+
+    it("has a key for the cells without a value only when it's given a label", () => {
+        expect(renderToStaticMarkup(<ColorBar colorInterpolator={gray} range={[0, 1]}/>)).not.toContain('<line ')
+        const html = renderToStaticMarkup(
+            <ColorBar colorInterpolator={gray} range={[0, 1]} emptyLabel="no data" emptyCellColor="tomato"/>
+        )
+        expect(html).toContain('no data')
+        expect(html).toContain('stroke="tomato"')
+    })
+
     it("shows nothing, when live, until a range is reported, and then the reported range", () => {
         const store = new RangeStore()
         const bar = <LiveColorBar colorInterpolator={gray} store={store} label="Hz"/>

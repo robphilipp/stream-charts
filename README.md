@@ -21,14 +21,15 @@
 
 **The demo app** (in [`packages/examples`](#run-demo)) has a tab for each chart type, each with a control bar for trying out the chart's options while the data streams – buffering, update rates, markers, interpolation, legends, and so on. Its intro walks through the charts and the library's design, with tutorials on adding your own data source, writing your own tooltips, building a scatter chart from sensor data, and building a geo chart of sensor events.
 
-Eight plot types are available:
+Nine plot types are available:
 
 | plot | for | example |
 |---|---|---|
 | [&lt;ScatterPlot/&gt;](#scatter-plot) | values over time (lines, with optional markers) | sensor readings, weights |
 | [&lt;RasterPlot/&gt;](#raster-plot) | events over time, one row per category | neuron spikes |
-| [&lt;HeatmapPlot/&gt;](#heatmap-plot) | binned values over time, one row per category, colored by value | firing rates of thousands of cells |
-| [&lt;HeatmapPlotOrdinal2D/&gt;](#heatmap-plot-ordinal-2d) | the latest value of each pair of categories, colored by value | connection strengths, correlations between sensors |
+| [&lt;HeatmapPlot/&gt;](#heatmap-plot) | points over time, collected into time bins, one row per category, colored by value | firing rates of thousands of cells |
+| [&lt;HeatmapPlotOrdinal2D/&gt;](#heatmap-plot-ordinal-2d) | the latest points of each pair of categories, collected into cells, colored by value | connection strengths, correlations between sensors |
+| [&lt;HeatmapPlotContinuous2D/&gt;](#heatmap-plot-continuous-2d) | points on a surface, collected into cells, colored by their count, mean, variance, ... | sensor readings at places, densities |
 | [&lt;BarPlot/&gt;](#bar-plot) | the current value and running statistics of each category | min, max, mean, and windowed min/max/mean |
 | [&lt;PoincarePlot/&gt;](#poincare-plot) | a sequence plotted against itself (`f[n+m](x)` vs `f[n](x)`) | iterated maps, chaotic systems |
 | [&lt;OutlierPlot/&gt;](#outlier-plot) | values over time, with confidence bands that flag outliers | a price index with 1σ, 2σ, 3σ bands |
@@ -65,6 +66,7 @@ Eight plot types are available:
   - [&lt;RasterPlot/&gt;](#raster-plot)
   - [&lt;HeatmapPlot/&gt;](#heatmap-plot)
   - [&lt;HeatmapPlotOrdinal2D/&gt;](#heatmap-plot-ordinal-2d)
+  - [&lt;HeatmapPlotContinuous2D/&gt;](#heatmap-plot-continuous-2d)
   - [&lt;BarPlot/&gt;](#bar-plot)
   - [&lt;PoincarePlot/&gt;](#poincare-plot)
   - [&lt;OutlierPlot/&gt;](#outlier-plot)
@@ -98,7 +100,7 @@ What to install depends on what you'd like to do:
 npm install stream-charts react react-dom rxjs d3
 ```
 
-> This README describes version 2.1. New in 2.1: the [&lt;GeoPlot/&gt;](#geo-plot), which plots sensor events on a globe or a map, with a `GeoDataSource` that [rolls them up](#geo-rollups) by place; and smoother scrolling with [cadence](#performance) (`withCadence`). The plots now need React 19.2 or later. See [changes.md](changes.md) for the full list.
+> This README describes version 2.2. New in 2.2: three heatmaps, [over time](#heatmap-plot), [of two categories](#heatmap-plot-ordinal-2d), and [of points on a surface](#heatmap-plot-continuous-2d). New in 2.1: the [&lt;GeoPlot/&gt;](#geo-plot), which plots sensor events on a globe or a map, with a `GeoDataSource` that [rolls them up](#geo-rollups) by place; and smoother scrolling with [cadence](#performance) (`withCadence`). Since 2.1, the plots need React 19.2 or later. See [changes.md](changes.md) for the full list.
 >
 > Version 2's API is different from version 1's. To upgrade from 1.x, see [migrating from 1.x](#migrating).
 
@@ -307,10 +309,11 @@ A data source owns the stream. It holds the series, subscribes to the generator 
 |---|---|---|---|---|
 | values over time | `TimeSeriesDataSource` | `TimeSeriesChartData` | `Datum` (`{x, y}`) | `<ScatterPlot>` |
 | events over time | `TimeSeriesDataSource` | `TimeSeriesChartData` | `Datum` (`{x, y}`) | `<RasterPlot>` |
-| binned values over time (rates, counts, means) | `TimeSeriesDataSource` | `TimeSeriesChartData` | `Datum` (`{x, y}`: the bin's end and its value) | `<HeatmapPlot>` |
+| points over time, to collect into time bins (rates, counts, means) | `TimeSeriesDataSource` | `TimeSeriesChartData` | `Datum` (`{x: time, y: value}`) | `<HeatmapPlot>` |
 | a sequence plotted against itself | `IteratesDataSource` | `IterateChartData` | `IterateDatum` (`{time, iterateN, iterateN_1}`) | `<PoincarePlot>` |
 | the latest value of each category | `OrdinalDataSource` | `OrdinalChartData` | `OrdinalDatum` (`{time, ordinal, value}`) | `<BarPlot>` |
-| the latest value of each pair of categories | `Ordinal2DDataSource` | `Ordinal2DChartData` | `OrdinalDatum` (`{time, ordinal, value}`: `ordinal` is the x-category) | `<HeatmapPlotOrdinal2D>` |
+| points for pairs of categories, to collect into cells | `Ordinal2DDataSource` | `Ordinal2DChartData` | `OrdinalDatum` (`{time, ordinal, value}`: `ordinal` is the x-category) | `<HeatmapPlotOrdinal2D>` |
+| points on a surface, to be collected into cells | `Continuous2DDataSource` | `Continuous2DChartData` | `Continuous2DDatum` (`{x, y, time, value}`) | `<HeatmapPlotContinuous2D>` |
 | values over time, with confidence bounds | `OutlierDataSource` | `OutlierChartData` | `OutlierDatum` (`{datum, bounds}`) | `<OutlierPlot>` |
 | events at places on the earth | `GeoDataSource` | `GeoChartData` | `GeoDatum` (`{sensorId, latitude, longitude, time, payload}`) | `<GeoPlot>` |
 
@@ -327,9 +330,9 @@ const dataSource = new TimeSeriesDataSource({
 
 | option | description |
 |---|---|
-| `initialData` | The series to start with. The data source takes ownership of these series, and changes them in place as data arrives. For the time-series, iterates, and ordinal data sources, **the initial data decides the series**: points for a series that isn't in the initial data are ignored. So start with one (possibly empty) series for each series you expect. The outlier and geo data sources are the exceptions: they add a series the first time it appears in the stream. |
+| `initialData` | The series to start with. The data source takes ownership of these series, and changes them in place as data arrives. For all but the outlier and geo data sources, **the initial data decides the series**: points for a series that isn't in the initial data are ignored. So start with one (possibly empty) series for each series you expect. The outlier and geo data sources add a series the first time it appears in the stream. |
 | `generator` | A [generator](#generators): the function that creates the observable of chart data each time the data source starts. |
-| `dropDataAfter` | Optional time-to-live (ms, in data time, not wall-clock time) for the data. As new data arrives, points older than this, relative to the latest time, are dropped. Defaults to `Infinity` (keep everything). See [performance](#performance). |
+| `dropDataAfter` | Optional time-to-live (ms, in data time, not wall-clock time) for the data. As new data arrives, points older than this, relative to the latest time, are dropped. The time-series, 2D and XY heatmap data sources drop them from every series, including those that have gone quiet (which can leave a series empty). Defaults to `Infinity` (keep everything). See [performance](#performance). |
 | `onUpdateData` | Optional callback that is handed each series' new points as they arrive, for example to store the data elsewhere before it's dropped. |
 | `rollups` | `GeoDataSource` only, optional. The roll-ups to keep, by name: aggregates of the events, by place. See [roll-ups](#geo-rollups). |
 | `timeGroupFor` | `TimeSeriesDataSource` only, optional. Assigns each series to a "time group" whose latest time `dropDataAfter` is measured against. Use it when series on different x-axes run on different clocks, for example `name => axisAssignments.get(name)?.xAxis ?? 'x-axis-1'`. By default, all series share one clock. |
@@ -384,7 +387,7 @@ interface TimeSeriesChartData {
     currentTime?: number
 }
 ```
-For a raster plot, each datum is an event (for example, a neuron's spike) at time `x`. Its `y` is shown in the tooltip. For a heatmap, each datum is a cell: `x` is the end of its time bin, and `y` its value.
+For a raster plot, each datum is an event (for example, a neuron's spike) at time `x`. Its `y` is shown in the tooltip. For a heatmap, each datum is a point too: `x` is its time, and `y` its value. The plot collects the points into cells.
 
 **`IterateChartData`** (Poincaré plot)
 
@@ -423,11 +426,21 @@ const generator: DataGenerator<OrdinalChartData, OrdinalSeries> =
 ```ts
 interface Ordinal2DChartData {
     seriesNames: Set<string>
-    newPoints: Map<string, Array<OrdinalDatum>>  // for each row (y-category), its cells' new values
-    maxTime: number                              // the latest time of the new values
+    newPoints: Map<string, Array<OrdinalDatum>>  // each row's (y-category's) new points, in time order
+    maxTime: number                              // the latest time of the new points
 }
 ```
-Each `OrdinalDatum` is a cell's new value: `{time, ordinal, value}`, where `ordinal` is the column (the x-category). Only the cells that changed need to be there. Create the chart data with `ordinal2DChartDataOf(newPoints)`, which fills in the rest.
+Each `OrdinalDatum` is a point: `{time, ordinal, value}`, where `ordinal` is the column (the x-category). A cell can have any number of them, or none. Create the chart data with `ordinal2DChartDataOf(newPoints)`, which fills in the rest.
+
+**`Continuous2DChartData`** (XY heatmap plot)
+```ts
+interface Continuous2DChartData {
+    seriesNames: Set<string>
+    newPoints: Map<string, Array<Continuous2DDatum>>  // each series' new points, in time order
+    maxTime: number                                   // the latest time of the new points
+}
+```
+Each `Continuous2DDatum` is a point: `{x, y, time, value}`. Create it with `continuous2DDatumOf(x, y, time, value)`. Without a `value` (for points that are just events at a place), it's 1. The plot puts the points into cells. Create the chart data with `continuous2DChartDataOf(newPoints)`, which fills in the rest.
 
 **`OutlierChartData<M>`** (outlier plot)
 ```ts
@@ -469,7 +482,7 @@ A series is a named array of data. Its data is held in a `FastShiftArray`, so th
 | `ordinateSeriesFromTuples(name, [[time, ordinal, value], ...])` | an ordinal series (bar, 2D heatmap) |
 | `outlierSeriesFor(name, measures, [[time, value, bounds], ...])`, `outlierSeriesFrom(name, data, measures)` | an outlier series |
 | `geoSeriesFrom<P>(name, events)` | a series of sensor events (geo) |
-| `datumOf(time, value)`, `iterateDatumOf(...)`, `ordinalDatumOf(...)`, `geoDatumOf(...)` | a single datum |
+| `datumOf(time, value)`, `iterateDatumOf(...)`, `ordinalDatumOf(...)`, `continuous2DDatumOf(...)`, `geoDatumOf(...)` | a single datum |
 | `initialTimeSeriesChartData(series)`, `initialOrdinalChartData(series)` | chart data to start a stream from |
 
 > **Ownership:** `seriesFrom` wraps the array you hand it *by reference*. As data streams in and ages out, the library changes that array in place. If you keep your own reference to it, pass a copy (`data.slice()`) instead.
@@ -582,6 +595,7 @@ Each plot needs particular kinds of axes:
 | `<RasterPlot>` | `<ContinuousAxis>` | `<OrdinalAxis>` |
 | `<HeatmapPlot>` | `<ContinuousAxis>` | `<OrdinalAxis>` |
 | `<HeatmapPlotOrdinal2D>` | `<OrdinalAxis>` | `<OrdinalAxis>` |
+| `<HeatmapPlotContinuous2D>` | `<ContinuousAxis>` | `<ContinuousAxis>` |
 | `<PoincarePlot>` | `<ContinuousAxis>` | `<ContinuousAxis>` |
 | `<BarPlot>` | `<OrdinalAxis>` | `<ContinuousAxis>` |
 | `<OutlierPlot>` | `<ContinuousAxis>` | `<ContinuousAxis>` |
@@ -661,8 +675,8 @@ The geo plot has no axes and no time axis, so of these it only takes `zoomEnable
 | `panEnabled` | `boolean` | all | Lets the user drag the plot to pan (default `false`). |
 | `zoomEnabled` | `boolean` | all | Lets the user scroll to zoom (default `false`). |
 | `zoomKeyModifiersRequired` | `boolean` | all | When `true` (the default), zooming requires holding shift (or ctrl) while scrolling, so that zooming doesn't get in the way of scrolling the page. |
-| `withCadence` | `boolean` | all but the 2D heatmap | Moves the time axis on every frame of the display, between data updates, for smooth scrolling of slow data. See [performance](#performance). (The Poincaré plot accepts it, but doesn't use it, since its axes don't show time.) |
-| `withCadenceOf` | `number` | all but the 2D heatmap | Deprecated: use `withCadence`. Any value turns cadence on (the period isn't used). |
+| `withCadence` | `boolean` | scatter, raster, heatmap (over time), outlier, Poincaré | Moves the time axis on every frame of the display, between data updates, for smooth scrolling of slow data. See [performance](#performance). (The Poincaré plot accepts it, but doesn't use it, since its axes don't show time.) |
+| `withCadenceOf` | `number` | scatter, raster, outlier, Poincaré | Deprecated: use `withCadence`. Any value turns cadence on (the period isn't used). |
 | `highlightAxesOnMouseOver` | `boolean` | all | When `true`, hovering over a series also highlights the axes it's plotted against (default `false`). |
 | `onZoomReset` | `(resetZoom: () => void) => void` | all | Hands you a `resetZoom` function, to call when you reset the axes yourself (for example, from a **Reset** button). The zoom keeps its own state, separate from the axes' ranges. Without `resetZoom`, the next zoom gesture after such a reset jumps back to the old zoom. |
 
@@ -719,6 +733,7 @@ Events over time: each series is a row, and each datum is a short vertical line 
 | prop | type | description |
 |---|---|---|
 | `spikeMargin` | `number` (px) | Space above and below each spike, within its row (default 2). Set it per series with the series style's `margin`. |
+| `incremental` | `boolean` | When `true` (the default), each frame only draws the spikes that arrived since the last one, so its cost doesn't grow with the number of spikes in the window. Set it to `false` to redraw all the visible spikes every frame. A plot on a non-linear time axis (e.g. a log axis) always does. |
 
 ```tsx
 <Chart chartId={2} width={width} height={height} dataSource={dataSource} seriesStyles={seriesStyles} windowingTime={50}>
@@ -736,7 +751,7 @@ Events over time: each series is a row, and each datum is a short vertical line 
 
 #### <span id="heatmap-plot">&lt;HeatmapPlot/&gt;</span>
 
-Binned values over time: each series is a row, and each datum is a cell colored by its value. A datum stands for the stretch of time since the row's previous datum (a bin ending at `x`), so rates, counts and means plot directly, and the bins needn't all be the same length. Where a raster of thousands of rows is a blur, a heatmap of their rates (or of rows that each pool a few cells) shows what fires together, and when. Like the raster, the x-axis is a `<ContinuousAxis>` and the y-axis an `<OrdinalAxis>` whose categories are the series names. Uses a `TimeSeriesDataSource`. ([full example](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/StreamingHeatmapChart.tsx), [walkthrough](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/heatmap-chart.md))
+Points over time, collected into time bins: each series is a row, and each bin is a cell, colored by the `aggregation` of the row's points in it (such as their mean). A point is a `Datum`, `{x: time, y: value}`. Where a raster of thousands of rows is a blur, a heatmap of their rates (or of rows that each pool a few cells) shows what fires together, and when. Like the raster, the x-axis is a `<ContinuousAxis>` and the y-axis an `<OrdinalAxis>` whose categories are the series names. Uses a `TimeSeriesDataSource`. ([full example](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/StreamingHeatmapChart.tsx), [walkthrough](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/heatmap-chart.md))
 
 <picture>
     <source media="(prefers-color-scheme: dark)" srcset="packages/examples/public/images/heatmap-chart-dark.png">
@@ -745,16 +760,19 @@ Binned values over time: each series is a row, and each datum is a cell colored 
 
 | prop | type | description |
 |---|---|---|
+| `timeBinSize` | `number` | **Required.** The length of the time bins, in the units of the time axis. The bins start at the multiples of it. |
+| `aggregation` | `Aggregation<Datum>` | **Required.** How the points in a cell are turned into its value: `'count'`, `'sum'`, `'mean'`, `'median'`, `'min'`, `'max'`, `'variance'`, `'stdDev'`, `'latest'`, or a function of the cell's points that returns a number. Define a function outside of the component, because a new one recalculates all the cells. |
 | `colorInterpolator` | `(fraction: number) => string` | Maps a value's place in the range (0 at the bottom, 1 at the top) to a color (default d3's `interpolateMagma`). Any d3 `interpolate…` scale works; for changes, a diverging one such as `t => interpolateRdBu(1 - t)`. The default suits a dark background; on a light one, use a scale that starts with a light color. |
 | `valueDomain` | `[min, max]` | The values at the bottom and top of the colors; values outside take the end colors. Without it, the bottom is 0 and the top follows the data, so set it for data that can be negative. |
 | `autoScalePercentile` | `number` (0 to 1) | Without a `valueDomain`, the top of the colors is this percentile of the visible values (default 0.99), so a few very high cells don't wash out the rest. It moves up at once and eases down. |
 | `colorLevels` | `number` | The number of distinct colors (default 64); cells are drawn in one batch per color. |
 | `onValueRangeChange` | `(range: [min, max]) => void` | Called with the range the colors span whenever it changes, e.g. to draw a `<ColorBar>`. |
-| `cellDuration` | `number` | The first cell's duration in each row, where the data can't tell it (default: the gap between the row's first two values). |
+| `missingData` | `'hatch'` or `'interpolate'` | What to do about cells without data. `'hatch'` (the default) marks them with diagonal lines. `'interpolate'` fills them in from the nearest cells with data in their row and in their column, the closest ones counting the most. Cells that aren't between cells with data are still hatched, and so are all of them with more than 400,000 cells in view. It suits rows whose order means something. Don't use it for a `'count'` or `'sum'` of events, because it would make up events. |
+| `emptyCellColor` | `string` | The color of the diagonal lines (on a faint tint) that mark the cells without data, to set them apart from low values (default gray). `'transparent'` leaves them blank. |
 
-A cell starts where the row's previous one ends, so a bin left out of the data isn't a gap: the next cell stretches back over it. To leave a hole, send the bin with a value of `NaN`. The `colorInterpolator` and `onValueRangeChange` should keep the same identity from one render to the next (e.g. a d3 function, or a `RangeStore`'s `report`).
+A cell without points, or whose aggregate isn't finite, has no data, and is hatched. That goes for the bins between the first and the latest point of all the rows, so a row that has gone quiet is hatched, too. (The latest bin is drawn as it fills up.) With `'count'`, a cell in which nothing happened has no data, rather than a count of 0. The `colorInterpolator` and `onValueRangeChange` should keep the same identity from one render to the next (e.g. a d3 function, or a `RangeStore`'s `report`).
 
-It also takes the time plots' `withCadence`, `panEnabled`, `zoomEnabled`, `zoomKeyModifiersRequired`, `highlightAxesOnMouseOver`, `onZoomReset` and `axisAssignments`. Its tooltip content, `<HeatmapTooltipContent>`, shows the hovered cell's row, time bin and value, and the row's mean, highest value, and a sparkline of its values.
+It also takes the time plots' `withCadence`, `panEnabled`, `zoomEnabled`, `zoomKeyModifiersRequired`, `highlightAxesOnMouseOver`, `onZoomReset` and `axisAssignments`. Its tooltip content, `<HeatmapTooltipContent>`, shows the hovered cell's row, time bin, value and number of points, and the row's mean, highest value, and a sparkline of its values.
 
 `<ColorBar>` draws the colors' key (an HTML element: put it beside the chart). With an automatic scale, hand a `RangeStore`'s `report` to `onValueRangeChange` and the store to a `<LiveColorBar>`: only the bar redraws as the range moves, not the chart.
 
@@ -766,6 +784,8 @@ It also takes the time plots' `withCadence`, `panEnabled`, `zoomEnabled`, `zoomK
 | `format` | `string` | The format of the values, as a [d3 format specifier](https://d3js.org/d3-format) (default: up to 3 significant figures). |
 | `formatter` | `(value: number) => string` | Formats the values, for what a `format` can't do. Used instead of the `format`. |
 | `fixedWidthFont` | `boolean` | Whether the values are in a fixed-width (monospace) font (default `false`). |
+| `colorLevels` | `number` | Shows the bar in this many steps, to match a plot with only a few `colorLevels` (default: a smooth bar). |
+| `emptyLabel`, `emptyCellColor` | `string` | `emptyLabel` (e.g. `"no data"`) adds a key for the cells without a value, which the heatmaps hatch. Give it the plot's `emptyCellColor` if you changed that. |
 | `width`, `height`, `color`, `fontSize`, `style` | | The bar's size (px; default 160 × 10), the labels' color and font size (px; default 11), and CSS for the whole element. |
 
 With an automatic scale, the numbers change all the time, and a bar whose numbers change width moves. To hold it still, use a `format` with a fixed number of decimals and a width, along with the `fixedWidthFont`: `"6.2f"` always takes six characters, with shorter values padded with spaces. Pick a width that fits the longest value you expect, its minus sign included.
@@ -777,7 +797,7 @@ const range = useMemo(() => new RangeStore(), [])
 <Chart chartId={7} width={width} height={height} dataSource={rates} windowingTime={50}>
     <ContinuousAxis axisId="x-axis-1" location={AxisLocation.Bottom} domain={[0, 5000]} label="t (ms)"/>
     <OrdinalAxis axisId="y-axis-1" location={AxisLocation.Left} categories={rows} label="cells"/>
-    <HeatmapPlot colorInterpolator={interpolateMagma} onValueRangeChange={range.report} withCadence={true}/>
+    <HeatmapPlot timeBinSize={50} aggregation="mean" colorInterpolator={interpolateMagma} onValueRangeChange={range.report} withCadence={true}/>
     <Tooltip visible={true}>
         <HeatmapTooltipContent xFormatter={t => `${t} ms`} yFormatter={v => `${v.toFixed(1)} Hz`}/>
     </Tooltip>
@@ -786,7 +806,7 @@ const range = useMemo(() => new RangeStore(), [])
 
 #### <span id="heatmap-plot-ordinal-2d">&lt;HeatmapPlotOrdinal2D/&gt;</span>
 
-A heatmap with categories on both axes: each cell is colored by the latest value for its x- and y-category. Use it for a matrix whose values change, such as connection strengths. Each series is a row (its name is the y-category), and each of its data holds the value for one column (the x-category, in the datum's `ordinal`). Both axes are `<OrdinalAxis>`. Uses an `Ordinal2DDataSource`, which keeps only the latest value of each cell, so the data doesn't grow as it streams. ([full example](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/StreamingHeatmapOrdinal2DChart.tsx), [walkthrough](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/heatmap-2d-chart.md))
+A heatmap with categories on both axes: each cell is colored by the `aggregation` (such as the mean) of the latest points for its x- and y-category. Use it for a matrix whose values change, such as connection strengths. Each series is a row (its name is the y-category), and each of its points has a column (the x-category, in the datum's `ordinal`), a time and a value. A cell holds the points of the latest `timeBinSize`. Both axes are `<OrdinalAxis>`. Uses an `Ordinal2DDataSource`, which holds the points. Set its `dropDataAfter` to the `timeBinSize` (or longer), because without it, it keeps them all. ([full example](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/StreamingHeatmapOrdinal2DChart.tsx), [walkthrough](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/heatmap-2d-chart.md))
 
 <picture>
     <source media="(prefers-color-scheme: dark)" srcset="packages/examples/public/images/heatmap-2d-chart-dark.png">
@@ -795,18 +815,24 @@ A heatmap with categories on both axes: each cell is colored by the latest value
 
 | prop | type | description |
 |---|---|---|
+| `timeBinSize` | `number` (ms) | **Required.** The length of the time bin. A cell holds the points of the latest `timeBinSize`, up to the latest point of all the series, so the bin moves along with the data. `Infinity` counts all the points that the data source holds. |
+| `aggregation` | `Aggregation<OrdinalDatum>` | **Required.** How the points in a cell are turned into its value: `'count'`, `'sum'`, `'mean'`, `'median'`, `'min'`, `'max'`, `'variance'`, `'stdDev'`, `'latest'`, or a function of the cell's points that returns a number. Define a function outside of the component, because a new one recalculates all the cells. |
 | `colorInterpolator`, `colorLevels`, `onValueRangeChange` | | As for the [heatmap](#heatmap-plot). |
 | `valueDomain` | `[min, max]` | The values at the bottom and top of the colors; values outside take the end colors. Without it, the range follows the visible values. |
 | `autoScalePercentile` | `number` (0 to 1) | Without a `valueDomain`, the colors run from 0 to this percentile of the visible values (default 0.99). When there are negative values, the bottom is the opposite percentile instead of 0. |
+| `missingData` | `'hatch'` or `'interpolate'` | What to do about cells without data. `'hatch'` (the default) marks them with diagonal lines. `'interpolate'` fills them in from the nearest cells with data in their row and in their column, the closest ones counting the most. Cells that aren't between cells with data are still hatched. It suits rows and columns whose order means something. Don't use it for a `'count'` or `'sum'` of events, because it would make up events. |
+| `emptyCellColor` | `string` | The color of the diagonal lines (on a faint tint) that mark the cells without a value, to set them apart from low values (default gray). `'transparent'` leaves them blank. |
+| `interpolation` | `'none'`, `'linear'`, or `'smooth'` | Fills in the values between the cells' centers, for a smooth surface rather than rectangles (default `'none'`). `'linear'` keeps each cell's value at its center. `'smooth'` has no kinks, and evens out noise a little. With few `colorLevels` (e.g. 10), the surface has bands, like a filled contour plot. It suits categories whose order means something, such as places in a row. |
 | `zoomState` | `OrdinalZoomState` | The zoom and pan to start from, so that they survive the chart being unmounted. Only read when the plot mounts. |
 | `onZoomStateChange` | `(zoomState: OrdinalZoomState) => void` | Called with the zoom and pan whenever the user changes them. |
 
-It also takes `panEnabled`, `zoomEnabled`, `zoomKeyModifiersRequired`, `highlightAxesOnMouseOver`, `onZoomReset` and `axisAssignments`. Zooming and panning change both axes. It has no time axis, so it doesn't take `withCadence`. A cell without a value, or whose value isn't finite (e.g. `NaN`), is left empty. As for the heatmap, keep the identity of the `colorInterpolator` and `onValueRangeChange` the same from one render to the next.
+It also takes `panEnabled`, `zoomEnabled`, `zoomKeyModifiersRequired`, `highlightAxesOnMouseOver`, `onZoomReset` and `axisAssignments`. Zooming and panning change both axes. It has no time axis, so it doesn't take `withCadence`. A cell without points in the time bin, or whose aggregate isn't finite, is hatched (or filled in, see `missingData`), and the rows that the chart's filter leaves out are blank. As for the heatmap, keep the identity of the `colorInterpolator` and `onValueRangeChange` the same from one render to the next.
 
 ```tsx
 const strengths = new Ordinal2DDataSource({
     initialData: emptySeriesFor<OrdinalDatum>(sources),   // a series for each row
     generator: () => strengthsObservable,                 // emits ordinal2DChartDataOf(newPoints)
+    dropDataAfter: 200,                                   // (at least the plot's `timeBinSize`)
 })
 
 <Chart chartId={8} width={width} height={height} dataSource={strengths} windowingTime={50}>
@@ -817,7 +843,46 @@ const strengths = new Ordinal2DDataSource({
     <Tooltip visible={true}>
         <HeatmapOrdinal2DTooltipContent valueFormatter={v => v.toFixed(2)}/>
     </Tooltip>
-    <HeatmapPlotOrdinal2D valueDomain={[0, 1]} panEnabled={true} zoomEnabled={true}/>
+    <HeatmapPlotOrdinal2D timeBinSize={200} aggregation="mean" valueDomain={[0, 1]} panEnabled={true} zoomEnabled={true}/>
+</Chart>
+```
+
+#### <span id="heatmap-plot-continuous-2d">&lt;HeatmapPlotContinuous2D/&gt;</span>
+
+A heatmap of points on a surface, with numbers on both axes: the plot divides the surface into cells of the size you choose, and colors each cell by the aggregate of the points in it, such as their count, or the mean or variance of their values. Use it for measurements at places that aren't on a grid. Both axes are `<ContinuousAxis>`. A cell holds the points of the latest `timeBinSize`. Uses a `Continuous2DDataSource`, which holds the points. Set its `dropDataAfter` to the `timeBinSize` (or longer), because without it, it keeps them all. ([full example](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/StreamingHeatmapContinuous2DChart.tsx), [walkthrough](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/heatmap-xy-chart.md))
+
+<picture>
+    <source media="(prefers-color-scheme: dark)" srcset="packages/examples/public/images/heatmap-xy-chart-dark.png">
+    <img src="packages/examples/public/images/heatmap-xy-chart-light.png" alt="the XY heatmap chart example: the mean height of waves, measured at random places on a surface of 15 by 10 meters">
+</picture>
+
+| prop | type | description |
+|---|---|---|
+| `xBinSize`, `yBinSize` | `number` | **Required.** The width and height of the cells, in the units of the axes. The cells' edges are at the multiples of the bin size. |
+| `timeBinSize` | `number` (ms) | **Required.** The length of the time bin, as for the [2D heatmap](#heatmap-plot-ordinal-2d). |
+| `aggregation` | `Aggregation` | **Required.** How the points in a cell are turned into its value: `'count'`, `'sum'`, `'mean'`, `'median'`, `'min'`, `'max'`, `'variance'`, `'stdDev'` (both of the sample, so they take at least two points), or `'latest'`; or a function, `(points: ReadonlyArray<Continuous2DDatum>) => number`. |
+| `interpolation`, `colorInterpolator`, `colorLevels`, `valueDomain`, `autoScalePercentile`, `missingData`, `emptyCellColor`, `onValueRangeChange` | | As for the [2D heatmap](#heatmap-plot-ordinal-2d). (With more than 100,000 cells in view, those without data are hatched, whatever the `missingData`.) |
+| `zoomState` | `ContinuousZoomState` | The zoom and pan to start from, so that they survive the chart being unmounted. Only read when the plot mounts. |
+| `onZoomStateChange` | `(zoomState: ContinuousZoomState) => void` | Called with the zoom and pan whenever the user changes them. |
+
+It also takes `panEnabled`, `zoomEnabled`, `zoomKeyModifiersRequired`, `highlightAxesOnMouseOver`, `onZoomReset` and `axisAssignments`. Zooming and panning change both axes, within their domains. It has no time axis, so it doesn't take `withCadence`. Series with the same axes share their cells. A cell without points, or whose value isn't finite (e.g. `NaN`), is hatched (or filled in, see `missingData`). Keep the identity of an `aggregation` function, the `colorInterpolator`, and `onValueRangeChange` the same from one render to the next.
+
+```tsx
+const readings = new Continuous2DDataSource({
+    initialData: emptySeriesFor<Continuous2DDatum>(['sensor 1', 'sensor 2']),
+    generator: () => readingsObservable,   // emits continuous2DChartDataOf(newPoints)
+    dropDataAfter: 5000,                   // (at least the plot's `timeBinSize`)
+})
+
+<Chart chartId={9} width={width} height={height} dataSource={readings} windowingTime={50}>
+    <ContinuousAxis axisId="x-axis-1" location={AxisLocation.Bottom} domain={[0, 15]} label="x (m)"/>
+    <ContinuousAxis axisId="y-axis-1" location={AxisLocation.Left} domain={[0, 10]} label="y (m)"/>
+    <Tracker visible={true}/>
+    <Tracker visible={true} trackerAxis={AxisLocation.Left}/>
+    <Tooltip visible={true}>
+        <HeatmapContinuous2DTooltipContent valueFormatter={v => v.toFixed(2)}/>
+    </Tooltip>
+    <HeatmapPlotContinuous2D xBinSize={0.5} yBinSize={0.5} timeBinSize={5000} aggregation="mean" panEnabled={true} zoomEnabled={true}/>
 </Chart>
 ```
 
@@ -1167,19 +1232,27 @@ Each content component also takes a `style` that overrides parts of the `<Toolti
 | `yFormatter` | Formats the values (the spike's value, and the mean and standard deviation of the values). |
 | `intervalFormatter` | Formats the mean time between spikes, a duration (defaults to the `xFormatter`). Give it its own formatter when the times aren't formatted as durations, for example as the time of day. |
 
-**&lt;HeatmapTooltipContent/&gt;** shows the cell under the mouse (its row, time bin, and value), with the row's mean and highest value over the data the chart holds, and a sparkline of the row's values.
+**&lt;HeatmapTooltipContent/&gt;** shows the cell under the mouse (its row, time bin, value, and number of points), with the row's mean and highest value over the data the chart holds, and a sparkline of the row's values.
 
 | prop | description |
 |---|---|
 | `xFormatter` | Formats the start and end of the cell's time bin. |
 | `yFormatter` | Formats the values (the cell's, and the row's mean and highest value). |
 
-**&lt;HeatmapOrdinal2DTooltipContent/&gt;** shows the cell under the mouse (its row, column, and value), with the mean and highest value of its row and of its column, and a sparkline of the row's values.
+**&lt;HeatmapOrdinal2DTooltipContent/&gt;** shows the cell under the mouse (its row, column, value, and number of points), with the mean and highest value of its row and of its column, and a sparkline of the row's values.
 
 | prop | description |
 |---|---|
 | `xFormatter` | Formats the column's category. |
 | `yFormatter` | Formats the row's category. |
+| `valueFormatter` | Formats the values. |
+
+**&lt;HeatmapContinuous2DTooltipContent/&gt;** shows the cell under the mouse (its x- and y-bins, its value, and its number of points), with the mean and highest value of the cells in its row and in its column, and a sparkline of the row's values.
+
+| prop | description |
+|---|---|
+| `xFormatter` | Formats the ends of the cell's x-bin. |
+| `yFormatter` | Formats the ends of the cell's y-bin. |
 | `valueFormatter` | Formats the values. |
 
 **&lt;BarPlotTooltipContent/&gt;** shows the category under the mouse, with its value and statistics, and a sparkline of its values over the data the chart holds.
@@ -1249,8 +1322,9 @@ What `tooltipData` holds (`{series, metadata}`) depends on the plot:
 |---|---|---|
 | scatter | the series' data (`Datum`s) | `ScatterTooltipMetadata`: `points`, either `{kind: 'point', before, point, after}` or `{kind: 'segment', before, after}` |
 | raster | the spike under the mouse (`series[0]`) | `RasterTooltipMetadata`: `spikes`, all of the series' spikes |
-| heatmap | the cell under the mouse (`series[0]`) | `HeatmapTooltipMetadata`: `cellStart`, the start of the cell's time bin, and `cells`, all of the row's cells |
-| 2D heatmap | the cell under the mouse (`series[0]`) | `HeatmapOrdinal2DTooltipMetadata`: `row` and `column`, all the cells of the hovered cell's row and column |
+| heatmap | the points in the cell under the mouse | `HeatmapTooltipMetadata`: `cell` (its `start`, `end`, `value` and `count`, and `interpolated`, when the plot filled it in), and `cells`, the cells of its row that have points |
+| 2D heatmap | the points in the cell under the mouse | `HeatmapOrdinal2DTooltipMetadata`: `cell` (its `ordinal`, `value`, `count`, `time` and `interpolated`), and `row` and `column`, the cells of its row and column that have points |
+| XY heatmap | the points in the cell under the mouse | `HeatmapContinuous2DTooltipMetadata`: `cell` (its `x` and `y` bins, `value`, `count`, `time` and `interpolated`), and `row` and `column`, the cells of its row and column that have points |
 | bar | the category's data | `WindowedOrdinalStats`, the lifetime and windowed statistics. `providerId` says which element is under the mouse (see `BAR_CHART_TOOLTIP_PROVIDER_IDS`). |
 | outlier | the series' data | `OutlierBandTooltipMetadata`: the `datum`, the band's `upperMeasure` and `lowerMeasure`, its `bandIndex`, and `pointsInBand` |
 | geo | the event under the mouse (empty for an aggregate) | `GeoTooltipMetadata`: either `{kind: 'event', seriesName, datum}` or `{kind: 'aggregate', rollup, aggregate, group?}`, where `group` is the group whose wedge is under the mouse (with `pies`) |
@@ -1314,7 +1388,7 @@ The full API, including the formatting helpers (`formatNumber`, `formatTime`, `f
 The [demo app](#run-demo) in `packages/examples` has one tab for each plot type, and a set of guide pages (shown in the app's intro, and readable on GitHub):
 
 - **Getting oriented:** [intro](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/intro.md), [what the pages cover](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/contents.md), [anatomy of an example](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/anatomy-of-example.md), and [the common controls](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/common-controls.md), which says which library option each control is wired to.
-- **The plots:** [scatter](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/scatter-chart.md), [raster](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/raster-chart.md), [heatmap](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/heatmap-chart.md), [2D heatmap](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/heatmap-2d-chart.md), [Poincaré](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/poincare-chart.md), [bar](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/bar-chart.md), [outlier](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/outlier-chart.md), and [geo](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/geo-chart.md).
+- **The plots:** [scatter](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/scatter-chart.md), [raster](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/raster-chart.md), [heatmap](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/heatmap-chart.md), [2D heatmap](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/heatmap-2d-chart.md), [XY heatmap](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/heatmap-xy-chart.md), [Poincaré](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/poincare-chart.md), [bar](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/bar-chart.md), [outlier](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/outlier-chart.md), and [geo](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/geo-chart.md).
 - **The extras:** [axes](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/axes.md) (the kinds of axes, their options, and which plots take which), [legends](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/legends.md), [theming](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/theming.md), and [tooltips and trackers](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/tooltips-and-trackers.md).
 - **Under the hood:** [some context](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/some-context.md) (which supporting libraries you need, sizing charts, and keeping state), [where the code lives](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/where-the-code-lives.md), and [how the data flows](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/how-the-data-flows.md).
 - **Tutorials:** [adding your own data source](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/adding-a-data-source.md), from an RxJS observable to a chart; [writing your own tooltips](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/writing-tooltips.md), one for each plot; [your own scatter chart, from sensor data](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/scatter-chart-from-sensor-data.md), with irregular readings, two y-axes, and a legend, tracker, and tooltip; and [your own geo chart](https://github.com/robphilipp/stream-charts/blob/master/packages/examples/src/app/examples/docs/geo-chart-tutorial.md), from sensor events to a globe with roll-ups.

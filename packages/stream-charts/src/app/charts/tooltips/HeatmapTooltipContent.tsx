@@ -1,5 +1,6 @@
 import type {ReactElement} from "react";
 import {categoryTooltipY, type Sparkline, sparklineFor, type TooltipStyle} from "./tooltipUtils";
+import {sourceOf} from "./heatmap2DSummary";
 import {TooltipContent} from "./TooltipContent";
 import {formatTime, formatValue} from "../utils";
 import {useChart} from "../hooks/useChart";
@@ -7,22 +8,27 @@ import type {OrdinalStringAxis, SeriesLineStyle} from "../axes/axes";
 import {usePlotDimensions} from "../hooks/usePlotDimensions";
 import type {Datum} from "../series/timeSeries";
 import type {ContinuousAxisRange} from "../axes/ContinuousAxisRange";
-import type {Series} from "../plots/plot-utils/plot";
+import type {TimeCell} from "../plots/plot-utils/timeCells";
 
 /**
- * What the {@link HeatmapPlot} hands its tooltip with the hovered cell: the cell's row's values (the
- * data the chart holds) and the time the cell starts (it ends at the cell's datum's time).
+ * What the {@link HeatmapPlot} hands its tooltip about the hovered cell (along with the points in it)
  */
 export interface HeatmapTooltipMetadata {
-    cells: Series<Datum>
-    cellStart: number
+    /** The hovered cell */
+    cell: TimeCell
+    /** The cells of the hovered cell's row that have points in them, in the order of time */
+    cells: Array<TimeCell>
 }
 
+/**
+ * The properties of the {@link HeatmapTooltipContent}
+ */
 export interface Props {
     /** Formats a time (default: the library's time format) */
     xFormatter?: (value: number) => string
     /** Formats a cell's value (default: the library's value format) */
     yFormatter?: (value: number) => string
+    /** Overrides parts of the {@link Tooltip}'s style */
     style?: Partial<TooltipStyle>
 }
 
@@ -35,6 +41,7 @@ interface Content {
     start: number
     end: number
     value: number
+    source: string
     mean: number | undefined
     max: number | undefined
     sparkline: Sparkline | undefined
@@ -43,7 +50,7 @@ interface Content {
 
 /**
  * The content of a {@link HeatmapPlot}'s tooltip (a child of the {@link Tooltip}): the hovered cell's
- * row, its time bin and value, the row's mean and highest value over the data the chart holds, and a
+ * row, its time bin, value and number of points, the row's mean and highest value over the data the chart holds, and a
  * sparkline of those values with the cell marked.
  */
 export function HeatmapTooltipContent(props: Props): ReactElement | null {
@@ -60,7 +67,7 @@ export function HeatmapTooltipContent(props: Props): ReactElement | null {
                 const axis = yAxesState
                     .axisFor(yAxisId)
                     .getOrThrow(() => new Error(`No assigned y-axis exists; axis_id: ${yAxisId}`))
-                return captureContent(seriesName, tooltipData.series[0], tooltipData.metadata, axis)
+                return captureContent(seriesName, tooltipData.metadata, axis)
             }}
             // (vertically, centered on the cell's row, as the raster's)
             topFor={(content, height) =>
@@ -76,6 +83,9 @@ export function HeatmapTooltipContent(props: Props): ReactElement | null {
                 </div>
                 <div style={{fontSize: tooltipStyle.fontSize}}>
                     {xFormatter(content.start)} – {xFormatter(content.end)}
+                </div>
+                <div style={{fontSize: tooltipStyle.fontSize}}>
+                    {content.source}
                 </div>
                 {content.mean !== undefined && content.max !== undefined &&
                     <table style={{fontSize: tooltipStyle.fontSize, borderCollapse: 'collapse', border: 'none', marginTop: 6, width: 'auto'}}>
@@ -111,35 +121,23 @@ export function HeatmapTooltipContent(props: Props): ReactElement | null {
 
 function captureContent(
     seriesName: string,
-    selected: Datum | undefined,
-    metadata: Partial<HeatmapTooltipMetadata>,
+    {cell, cells = []}: Partial<HeatmapTooltipMetadata>,
     axis: OrdinalStringAxis,
 ): Content | undefined {
-    if (selected === undefined) return undefined
-    const cells = metadata.cells
-    const points: Array<{ time: number, value: number }> = []
-    let sum = 0
-    let count = 0
-    let max = -Infinity
-    if (cells !== undefined) {
-        for (let i = 0; i < cells.length; i++) {
-            const {x, y} = cells[i]!
-            points.push({time: x, value: y})
-            if (Number.isFinite(y)) {
-                sum += y
-                count += 1
-                max = Math.max(max, y)
-            }
-        }
-    }
+    if (cell === undefined) return undefined
+    const values = cells.map(({value}) => value).filter(value => Number.isFinite(value))
     return {
         seriesName,
-        start: metadata.cellStart ?? selected.x,
-        end: selected.x,
-        value: selected.y,
-        mean: count > 0 ? sum / count : undefined,
-        max: count > 0 ? max : undefined,
-        sparkline: sparklineFor(points, SPARKLINE_WIDTH, SPARKLINE_HEIGHT, 2, undefined, selected.x),
+        start: cell.start,
+        end: cell.end,
+        value: cell.value,
+        source: sourceOf(cell),
+        mean: values.length > 0 ? values.reduce((sum, value) => sum + value, 0) / values.length : undefined,
+        max: values.length > 0 ? values.reduce((max, value) => Math.max(max, value), -Infinity) : undefined,
+        sparkline: sparklineFor(
+            cells.map(({start, value}) => ({time: start, value})),
+            SPARKLINE_WIDTH, SPARKLINE_HEIGHT, 2, undefined, cell.interpolated ? undefined : cell.start
+        ),
         axis,
     }
 }

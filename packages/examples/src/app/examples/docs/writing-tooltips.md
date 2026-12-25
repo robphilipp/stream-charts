@@ -156,44 +156,41 @@ export function MyRasterTooltip(): ReactElement {
 
 The heatmap plot hands the tooltip:
 
-- `series` – just one datum: the cell under the mouse (`series[0]`). Its `x` is the *end* of the cell's time bin
-- `metadata.cellStart` – the start of the cell's time bin
-- `metadata.cells` – all of the row's cells (that the chart holds)
+- `series` – the points in the cell under the mouse, each a `Datum`
+- `metadata.cell` – the cell: the `start` and `end` of its time bin, its `value`, and its `count` (the number of points)
+- `metadata.cell.interpolated` – `true` when the cell has no data, and its value was filled in (see the plot's `missingData`). The 2D and XY heatmaps' cells have it, too
+- `metadata.cells` – all of the row's cells that have points in them (that the chart holds)
 - `time` – the time under the mouse
 
 Our heatmap tooltip shows the cell's rate, and how that compares to the neuron's highest one:
 
 ```tsx
 import type {ReactElement} from "react";
-import {TooltipContent, type Datum, type HeatmapTooltipMetadata} from "stream-charts";
+import {TooltipContent, type Datum, type HeatmapTooltipMetadata, type TimeCell} from "stream-charts";
 
 type HeatmapContent = {
     neuron: string
-    cell: Datum
-    cellStart: number
+    cell: TimeCell
     highest: number
 }
 
 export function MyHeatmapTooltip(): ReactElement {
     return (
         <TooltipContent<Datum, HeatmapTooltipMetadata, HeatmapContent>
-            capture={(neuron, _time, {series, metadata}) => {
-                const cell = series[0]
-                if (cell === undefined) return undefined
+            capture={(neuron, _time, {metadata: {cell, cells}}) => {
                 let highest = -Infinity
-                for (let i = 0; i < metadata.cells.length; i++) {
-                    // (a missing value is NaN)
-                    const rate = metadata.cells[i].y
-                    if (rate > highest) highest = rate
-                }
-                return {neuron, cell, cellStart: metadata.cellStart, highest}
+                // (a cell whose value is NaN is never higher)
+                cells.forEach(({value}) => {
+                    if (value > highest) highest = value
+                })
+                return {neuron, cell, highest}
             }}
         >
-            {({neuron, cell, cellStart, highest}) => (
+            {({neuron, cell, highest}) => (
                 <>
                     <div style={{fontWeight: 600}}>{neuron}</div>
-                    <div>{cellStart.toFixed(0)} to {cell.x.toFixed(0)} ms</div>
-                    <div>{cell.y.toFixed(1)} Hz ({(100 * cell.y / highest).toFixed(0)}% of its highest)</div>
+                    <div>{cell.start.toFixed(0)} to {cell.end.toFixed(0)} ms</div>
+                    <div>{cell.value.toFixed(1)} Hz ({(100 * cell.value / highest).toFixed(0)}% of its highest)</div>
                 </>
             )}
         </TooltipContent>
@@ -205,9 +202,9 @@ export function MyHeatmapTooltip(): ReactElement {
 
 The 2D heatmap plot hands the tooltip:
 
-- `series` – just one datum: the cell under the mouse (`series[0]`). Its `ordinal` is the column's category, and its `value` is the cell's value
-- `metadata.row` – all of the row's cells
-- `metadata.column` – all of the column's cells
+- `series` – the points in the cell under the mouse, each an `OrdinalDatum`
+- `metadata.cell` – the cell: its `ordinal` (the column's category), its `value`, its `count` (the number of points), and the `time` of its latest point
+- `metadata.row` and `metadata.column` – the cells of its row and of its column that have points in them
 
 Our tooltip shows the cell's value, and its share of the row's total. (That's for values that aren't negative, such as counts.)
 
@@ -225,10 +222,8 @@ type CellContent = {
 export function MyHeatmap2DTooltip(): ReactElement {
     return (
         <TooltipContent<OrdinalDatum, HeatmapOrdinal2DTooltipMetadata, CellContent>
-            capture={(row, _time, {series, metadata}) => {
-                const cell = series[0]
-                if (cell === undefined) return undefined
-                const total = metadata.row.reduce(
+            capture={(row, _time, {metadata: {cell, row: cells}}) => {
+                const total = cells.reduce(
                     // (a missing value is NaN)
                     (sum, {value}) => Number.isFinite(value) ? sum + value : sum,
                     0
@@ -247,7 +242,56 @@ export function MyHeatmap2DTooltip(): ReactElement {
 }
 ```
 
-The plot updates a cell's datum in place when a new value arrives. So copy what you need from it in `capture`, as we do here, rather than holding on to the datum.
+#### the XY heatmap chart
+
+The XY heatmap plot hands the tooltip:
+
+- `series` – the points in the cell under the mouse, each a `Continuous2DDatum`
+- `metadata.cell` – the cell: its `x` and `y` (each `[start, end]`), its `value`, its `count` (the number of points), and the `time` of its latest point
+- `metadata.row` and `metadata.column` – the cells of its row and of its column that have points in them
+
+Our tooltip shows the cell's value, and the range of the values it was calculated from:
+
+```tsx
+import type {ReactElement} from "react";
+import {TooltipContent, type Continuous2DDatum, type HeatmapContinuous2DTooltipMetadata} from "stream-charts";
+
+type PlaceContent = {
+    x: number
+    y: number
+    value: number
+    lowest: number
+    highest: number
+}
+
+export function MyHeatmapXYTooltip(): ReactElement {
+    return (
+        <TooltipContent<Continuous2DDatum, HeatmapContinuous2DTooltipMetadata, PlaceContent>
+            capture={(_seriesNames, _time, {series, metadata}) => {
+                const {x, y, value} = metadata.cell
+                const values = series.map(point => point.value)
+                return {
+                    // (the middle of the cell)
+                    x: (x[0] + x[1]) / 2,
+                    y: (y[0] + y[1]) / 2,
+                    value,
+                    lowest: Math.min(...values),
+                    highest: Math.max(...values),
+                }
+            }}
+        >
+            {({x, y, value, lowest, highest}) => (
+                <>
+                    <div style={{fontWeight: 600}}>around ({x.toFixed(2)}, {y.toFixed(2)})</div>
+                    <div>{value.toFixed(2)} (from {lowest.toFixed(2)} to {highest.toFixed(2)})</div>
+                </>
+            )}
+        </TooltipContent>
+    )
+}
+```
+
+The first argument of `capture` holds the names of all the series in the grid, separated by commas, because a cell's points can come from any of them.
 
 #### the Poincaré chart
 

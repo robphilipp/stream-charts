@@ -1,5 +1,5 @@
 import type {Ordinal2DChartData} from "stream-charts";
-import {COLUMNS, initialWaveData, ROWS, waveAt, waveDataObservable} from "./waveData";
+import {COLUMNS, heightsBetween, initialWaveData, isConnected, READING_MS, readingTimes, ROWS, waveAt, waveDataObservable} from "./waveData";
 
 const places = Array.from({length: 21}, (_, i) => i / 20)
 const times = Array.from({length: 200}, (_, i) => i * 157)
@@ -22,30 +22,65 @@ describe('the waves', () => {
             expect(Math.abs(waveAt(place + 1 / 75, 0.3, time) - waveAt(place, 0.3, time))).toBeLessThan(0.3)
         }))
     })
+})
 
-    it('start with a value for each of the 75 columns in each of the 50 rows', () => {
-        const series = initialWaveData(ROWS, COLUMNS)
-        expect(series).toHaveLength(50)
-        series.forEach(({data}) => expect(Array.from(data).map(({ordinal}) => ordinal)).toEqual(COLUMNS))
+describe('the sensors', () => {
+    it('are read once in each interval, however the time is cut up', () => {
+        const all = readingTimes(7, READING_MS, 0, 200)
+        expect(all).toHaveLength(10)
+        const pieces = [0, 13, 13.5, 80, 141, 200]
+        expect(pieces.slice(1).flatMap((end, i) => readingTimes(7, READING_MS, pieces[i], end))).toEqual(all)
+    })
+
+    it('are connected most of the time, but not always', () => {
+        const states = Array.from({length: 200}, (_, sensor) => Array.from({length: 100}, (_, i) => isConnected(sensor, i * 100, 600, 0.05))).flat()
+        const down = states.filter(connected => !connected).length / states.length
+        expect(down).toBeGreaterThan(0.02)
+        expect(down).toBeLessThan(0.08)
+    })
+
+    it('read the height of the waves in (almost) each of the 75 columns of the 50 rows', () => {
+        const series = initialWaveData(ROWS, COLUMNS, 25)
+        expect(series.map(({name}) => name)).toEqual(ROWS)
+        const cells = series.map(({data}) => new Set(Array.from(data).map(({ordinal}) => ordinal)).size).reduce((a, b) => a + b)
+        expect(cells).toBeGreaterThan(0.95 * 3750)
+        expect(cells).toBeLessThan(3750)
+        series.forEach(({data}, row) => {
+            const points = Array.from(data)
+            points.slice(1).forEach(({time}, i) => expect(time).toBeGreaterThanOrEqual(points[i].time))
+            points.forEach(({time, ordinal, value}) => {
+                const x = (COLUMNS.indexOf(ordinal) + 0.5) / 75
+                expect(Math.abs(value - waveAt(x, (row + 0.5) / 50, time))).toBeLessThan(0.3)
+            })
+        })
+    })
+
+    it('leave out most of the readings of an update that is very late', () => {
+        const readings = heightsBetween(['row 1'], ['col 1'], 0, 100_000).get('row 1')!
+        expect(readings.length).toBeLessThanOrEqual(50)
+        readings.forEach(({time}) => expect(time).toBeGreaterThan(99_000))
     })
 
     describe('as a stream', () => {
         beforeEach(() => jest.useFakeTimers())
         afterEach(() => jest.useRealTimers())
 
-        it('update every cell, carrying on from the latest data', () => {
-            const series = initialWaveData(['row 1', 'row 2'], ['col 1', 'col 2'])
-            series.forEach(({data}) => data.push({time: 1000, ordinal: 'col 1', value: 0}))
+        it('carry on from the latest data, with the readings since the previous update', () => {
+            const series = initialWaveData(['row 1', 'row 2'], COLUMNS, 25)
+            series[1].data.push({time: 1000, ordinal: 'col 1', value: 0})
             const emitted: Array<Ordinal2DChartData> = []
-            const subscription = waveDataObservable(series, ['col 1', 'col 2'], 25).subscribe(data => emitted.push(data))
+            const subscription = waveDataObservable(series, COLUMNS, 25).subscribe(data => emitted.push(data))
             jest.advanceTimersByTime(50)
             subscription.unsubscribe()
 
-            expect(emitted.map(({maxTime}) => maxTime)).toEqual([1025, 1050])
-            expect(emitted[1].newPoints.get('row 2')).toEqual([
-                {time: 1050, ordinal: 'col 1', value: waveAt(0.25, 0.75, 1050)},
-                {time: 1050, ordinal: 'col 2', value: waveAt(0.75, 0.75, 1050)},
-            ])
+            expect(emitted).toHaveLength(2)
+            emitted.forEach(({newPoints}, i) => newPoints.forEach(points => {
+                expect(points.length).toBeGreaterThan(0)
+                points.forEach(({time}) => {
+                    expect(time).toBeGreaterThan(1000 + 25 * i)
+                    expect(time).toBeLessThanOrEqual(1025 + 25 * i)
+                })
+            }))
         })
     })
 })

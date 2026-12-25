@@ -119,6 +119,7 @@ const keyLabel = (value: number): string => Math.abs(value) >= 1000 ? SI_FORMAT(
  * @param size The size key: its label, the range of values, and the radius for a value
  * @param colors The color key: its label, the range of values, the color for a value, and the color
  * of the aggregates without a value (shown as "no value", when there are any)
+ * @param groups The groups' key: their labels and colors, and how many more there are
  */
 function drawKeys(
     context2D: CanvasRenderingContext2D,

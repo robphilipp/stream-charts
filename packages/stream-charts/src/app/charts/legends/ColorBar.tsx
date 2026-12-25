@@ -5,6 +5,13 @@
 import {type CSSProperties, type ReactElement, useCallback, useId, useSyncExternalStore} from "react"
 import type {RangeStore} from "./rangeStore"
 import {formatNumber} from "../utils"
+import {
+    EMPTY_CELL_COLOR,
+    EMPTY_CELL_LINE_OPACITY,
+    EMPTY_CELL_LINE_SPACING,
+    EMPTY_CELL_TINT_OPACITY,
+    hatchLines,
+} from "../plots/plot-utils/emptyCells"
 
 export interface Props {
     /** The colors, as the plot's `colorInterpolator`: a value's place in the range (0 to 1) to a color */
@@ -33,11 +40,26 @@ export interface Props {
      * characters are equally wide (default false: the page's font)
      */
     fixedWidthFont?: boolean
+    /**
+     * The number of colors, as the plot's `colorLevels`: shows the bar in that many steps, to match a plot with
+     * only a few of them (default: a smooth bar)
+     */
+    colorLevels?: number
+    /**
+     * When given (e.g. "no data"), adds a key, with this label, for the cells without a value, which the
+     * heatmaps hatch
+     */
+    emptyLabel?: string
+    /** The color of the hatching, as the plot's `emptyCellColor` (default: the plots' default) */
+    emptyCellColor?: string
     style?: CSSProperties
 }
 
 // the gradient's stops (enough for any of d3's color scales to look smooth)
 const STOPS = 16
+
+// the width (px) of the key for the cells without a value
+const EMPTY_KEY_WIDTH = 20
 
 const defaultFormatter = (value: number): string => value.toLocaleString(undefined, {maximumSignificantDigits: 3})
 
@@ -59,10 +81,14 @@ export function ColorBar(props: Props): ReactElement {
         format,
         formatter = format === undefined ? defaultFormatter : (value: number): string => formatNumber(value, format),
         fixedWidthFont = false,
+        colorLevels,
+        emptyLabel,
+        emptyCellColor = EMPTY_CELL_COLOR,
         style,
     } = props
     // (without the punctuation in React's IDs, which would have to be escaped in the `url(#...)`)
     const id = `color-bar-${useId().replace(/\W/g, "")}`
+    const steps = colorLevels === undefined ? undefined : Math.max(1, Math.floor(colorLevels))
     const valueStyle: CSSProperties = {
         fontVariantNumeric: "tabular-nums",
         // (keeps the spaces that pad a value to the format's width)
@@ -80,7 +106,19 @@ export function ColorBar(props: Props): ReactElement {
                         ))}
                     </linearGradient>
                 </defs>
-                <rect width={width} height={height} fill={`url(#${id})`}/>
+                {steps === undefined ?
+                    <rect width={width} height={height} fill={`url(#${id})`}/> :
+                    Array.from({length: steps}, (_, i) => (
+                        <rect
+                            key={i}
+                            x={i * width / steps}
+                            width={width / steps}
+                            height={height}
+                            fill={colorInterpolator(steps > 1 ? i / (steps - 1) : 1)}
+                            shapeRendering="crispEdges"
+                        />
+                    ))
+                }
                 {/* a faint outline, so that an end in the page's own color (e.g. white) shows */}
                 <rect
                     x={0.5}
@@ -93,6 +131,15 @@ export function ColorBar(props: Props): ReactElement {
                 />
             </svg>
             <span><span style={valueStyle}>{formatter(max)}</span>{label ? ` ${label}` : ""}</span>
+            {emptyLabel !== undefined && <>
+                <svg width={EMPTY_KEY_WIDTH} height={height} aria-hidden="true" style={{display: "block", marginLeft: 8}}>
+                    <rect width={EMPTY_KEY_WIDTH} height={height} fill={emptyCellColor} fillOpacity={EMPTY_CELL_TINT_OPACITY}/>
+                    {hatchLines([0, 0, EMPTY_KEY_WIDTH, height], EMPTY_CELL_LINE_SPACING).map(([x1, y1, x2, y2]) => (
+                        <line key={x1} x1={x1} y1={y1} x2={x2} y2={y2} stroke={emptyCellColor} strokeOpacity={EMPTY_CELL_LINE_OPACITY}/>
+                    ))}
+                </svg>
+                <span>{emptyLabel}</span>
+            </>}
         </span>
     )
 }

@@ -33,3 +33,6 @@ export type ColorScaleName = keyof typeof COLOR_SCALES
  * @return The name of the color scale
  */
 export const defaultColorScaleFor = (theme: Theme): ColorScaleName => theme.name === 'light' ? 'daylight' : 'magma'
+
+/** The number of colors the heatmaps start with: enough for them to look like a smooth range */
+export const DEFAULT_COLOR_LEVELS = 64

@@ -21,7 +21,7 @@ The sliding column is the example's doing, not the library's. The library just r
 
 #### the color bar
 
-In a heatmap (either kind), the colors stand for *values* rather than for series, so it has a color bar instead of a legend: `<ColorBar>`, or `<LiveColorBar>` when the range of the colors follows the data. It isn't part of the chart, so put it wherever you like. Its `format` sets how its numbers look, and `fixedWidthFont` whether they're in a fixed-width font, which keeps the bar still while they change. The heatmap chart's page has the details.
+In a heatmap (any kind), the colors stand for *values* rather than for series, so it has a color bar instead of a legend: `<ColorBar>`, or `<LiveColorBar>` when the range of the colors follows the data. It isn't part of the chart, so put it wherever you like. Its `format` sets how its numbers look, and `fixedWidthFont` whether they're in a fixed-width font, which keeps the bar still while they change. The heatmap chart's page has the details.
 
 #### styling
 

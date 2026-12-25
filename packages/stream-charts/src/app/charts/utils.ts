@@ -161,3 +161,12 @@ export function formatLatLon(latitude: number, longitude: number): string {
     const east = `${Math.abs(longitude).toFixed(2)}° ${longitude < 0 ? 'W' : 'E'}`
     return `${north}, ${east}`
 }
+
+/**
+ * Whether two arrays hold the same items (by identity), in the same order
+ * @param a An array
+ * @param b Another array
+ * @return `true` when they hold the same items
+ */
+export const sameItems = (a: Array<unknown>, b: Array<unknown>): boolean =>
+    a.length === b.length && a.every((item, i) => item === b[i])

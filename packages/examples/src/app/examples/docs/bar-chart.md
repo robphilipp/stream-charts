@@ -9,7 +9,7 @@ So where the scatter chart shows you the *history* of each series, the bar chart
 <figure>
     <img src="./images/bar-chart.png" alt="The bar chart example: fifty neurons, each with its value, min/max, and mean drawn on top of each other">
     <figcaption>
-        <b>Figure 14</b> The bar chart after running for ten seconds. Each of the fifty neurons gets a stack of bars and lines: its current value, its lifetime and windowed min/max, and its lifetime and windowed mean.
+        <b>Figure 17</b> The bar chart after running for ten seconds. Each of the fifty neurons gets a stack of bars and lines: its current value, its lifetime and windowed min/max, and its lifetime and windowed mean.
     </figcaption>
 </figure>
 
@@ -34,7 +34,7 @@ The tracker on this chart is horizontal, and labels the value on the y-axis – 
 <figure>
     <img src="./images/bar-controls.png" alt="The bar chart's two expanded control bars, with what's just for the bar chart outlined: the whole stats control bar, and the auto-scale y-axes checkbox" width="560px">
     <figcaption>
-        <b>Figure 15</b> The bar chart's two control bars, both opened with their expand buttons. The outlined controls are just for the bar chart – the whole stats control bar, and <b>auto-scale y-axes</b> – and the rest are the common controls (see the common controls page).
+        <b>Figure 18</b> The bar chart's two control bars, both opened with their expand buttons. The outlined controls are just for the bar chart – the whole stats control bar, and <b>auto-scale y-axes</b> – and the rest are the common controls (see the common controls page).
     </figcaption>
 </figure>
 

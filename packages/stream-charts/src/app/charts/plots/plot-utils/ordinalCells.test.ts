@@ -1,7 +1,7 @@
 import {scaleBand} from "d3";
-import {ordinalDatumOf} from "../../series/ordinalSeries";
-import {automaticRange, type Band, bandAt, ordinalCellRectangles, visibleBands, visibleValuesOf} from "./ordinalCells";
+import {automaticRange, cellsByIndex, type Band, bandAt, ordinalCellRectangles, visibleBands, visibleValuesOf} from "./ordinalCells";
 
+const cellOf = (ordinal: string, value: number) => ({time: 0, ordinal, value, count: 1})
 const band = (category: string, start: number, size: number): Band => ({category, start, size})
 const columnsOf = (...bands: Array<Band>) => new Map(bands.map(b => [b.category, b]))
 
@@ -41,7 +41,7 @@ describe('the cells of a heatmap with two category axes', () => {
         const rows = [{
             band: band('row', 10, 5),
             columns: columnsOf(band('a', 0, 20), band('b', 20, 20), band('c', 40, 20)),
-            cells: [ordinalDatumOf(1, 'c', 1), ordinalDatumOf(1, 'a', 0), ordinalDatumOf(1, 'b', NaN), ordinalDatumOf(1, 'elsewhere', 1)],
+            cells: [cellOf('c', 1), cellOf('a', 0), cellOf('b', NaN), cellOf('elsewhere', 1)],
         }]
         expect(ordinalCellRectangles(rows, [0, 1], 2)).toEqual([[0, 10, 20, 5], [40, 10, 20, 5]])
         expect(visibleValuesOf(rows)).toEqual([1, 0])
@@ -72,5 +72,17 @@ describe('the cells of a heatmap with two category axes', () => {
             expect(automaticRange(undefined, [], 0.99)).toEqual({range: [0, 1], settled: true})
             expect(automaticRange([-3, 3], [], 0.99)).toEqual({range: [-3, 3], settled: true})
         })
+    })
+})
+
+describe('cellsByIndex', () => {
+    it('finds the cells by the places of their categories on the axes', () => {
+        const cells = cellsByIndex(
+            [{category: 'r2', cells: [cellOf('c3', 5), cellOf('c1', 6), cellOf('other', 7)]}, {category: 'other', cells: [cellOf('c1', 8)]}],
+            ['c1', 'c2', 'c3'],
+            ['r1', 'r2']
+        )
+        expect(Array.from(cells.keys())).toEqual([1])
+        expect(cells.get(1)).toEqual(new Map([[2, cellOf('c3', 5)], [0, cellOf('c1', 6)]]))
     })
 })

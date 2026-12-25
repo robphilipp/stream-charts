@@ -19,10 +19,11 @@ Each kind of chart takes its own shape of data, and each shape has its own data 
 |------------------------------------------------|-------------------------|-----------------------|--------------------|
 | values over time                               | `TimeSeriesChartData`   | `TimeSeriesDataSource` | `<ScatterPlot>`    |
 | events over time                               | `TimeSeriesChartData`   | `TimeSeriesDataSource` | `<RasterPlot>`     |
-| binned values over time (rates, means)         | `TimeSeriesChartData`   | `TimeSeriesDataSource` | `<HeatmapPlot>`    |
+| many series over time, collected into time bins | `TimeSeriesChartData`   | `TimeSeriesDataSource` | `<HeatmapPlot>`    |
 | a sequence, plotted against itself (`x[n+1]` vs `x[n]`) | `IterateChartData` | `IteratesDataSource`  | `<PoincarePlot>`   |
 | the latest value of each category              | `OrdinalChartData`      | `OrdinalDataSource`   | `<BarPlot>`        |
-| the latest value of each pair of categories    | `Ordinal2DChartData`    | `Ordinal2DDataSource` | `<HeatmapPlotOrdinal2D>` |
+| points for each pair of categories             | `Ordinal2DChartData`    | `Ordinal2DDataSource` | `<HeatmapPlotOrdinal2D>` |
+| points on a surface, collected into cells     | `Continuous2DChartData` | `Continuous2DDataSource` | `<HeatmapPlotContinuous2D>` |
 | values over time, with model bounds            | `OutlierChartData`      | `OutlierDataSource`   | `<OutlierPlot>`    |
 | events at places on the earth                  | `GeoChartData`          | `GeoDataSource`       | `<GeoPlot>`        |
 
