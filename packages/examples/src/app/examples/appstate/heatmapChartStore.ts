@@ -10,8 +10,10 @@ import {
 } from "stream-charts";
 import {rateDataObservable} from "../dataproviders/waveRateData.ts";
 import type {ColorScaleName} from "../options/colorScales.ts";
+import {REAL_TIME_SPEED} from "../options/speeds.ts";
 import {createInitialVisibility} from "../options/visibility.ts";
 import {devtools} from "zustand/middleware";
+import {type ClockSlice, clockSlice, createClock} from "./stateslices/clockStateSlice.ts";
 import {type DataSourceSlice, dataSourceSlice} from "./stateslices/dataSourceStateSlice.ts";
 import {
     type VisibilitySlice,
@@ -25,6 +27,8 @@ export type Range = [start: number, end: number]
     set up the data state
  */
 export const DEFAULT_DATA_UPDATE_PERIOD = 25
+// the simulation's clock, which the data generator and the chart share
+const clock = createClock()
 
 /**
  * Creates the firing-rate generator for the specified update period. The data source calls it with its
@@ -34,7 +38,7 @@ export const DEFAULT_DATA_UPDATE_PERIOD = 25
  * @return The data generator
  */
 const rates = (updatePeriod: number): DataGenerator<TimeSeriesChartData, TimeSeries> =>
-    currentSeries => rateDataObservable(currentSeries, updatePeriod)
+    currentSeries => rateDataObservable(currentSeries, updatePeriod, clock)
 
 /**
  * Creates the chart's data source
@@ -115,6 +119,7 @@ type HeatmapChartActions = {
 
 type HeatmapChartStore = HeatmapChartState & HeatmapChartActions &
     DataSourceSlice<TimeSeriesDataSource, TimeSeries> &
+    ClockSlice &
     VisibilitySlice
 
 export const useHeatmapChartStore: UseBoundStore<StoreApi<HeatmapChartStore>> = create<HeatmapChartStore>()(
@@ -138,6 +143,9 @@ export const useHeatmapChartStore: UseBoundStore<StoreApi<HeatmapChartStore>> = 
         setColorScale: (colorScale: ColorScaleName) => set({colorScale}),
 
         setAutoScaleColors: (autoScaleColors: boolean) => set({autoScaleColors}),
+
+        // the simulation's clock, and its speed
+        ...clockSlice(set, clock),
 
         // holds status of the visibility for tooltip and tracker
         ...createVisibilitySlice(set, get, store),
@@ -170,6 +178,7 @@ export const useHeatmapChartStore: UseBoundStore<StoreApi<HeatmapChartStore>> = 
         // resets the settings, and replaces the data source with an empty one (which disposes of,
         // and so stops, the current one) -- the chart re-seeds it with its initial data
         reset: (): void => {
+            get().setSpeed(REAL_TIME_SPEED)
             set({...initialState, ...initialVisibilityState})
             get().setInitialData([])
         }

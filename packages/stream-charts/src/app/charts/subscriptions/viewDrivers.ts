@@ -12,6 +12,7 @@ import type {IterateChartData} from "../observables/iterates";
 import {type GeoChartData, geoChartDataLatestTime} from "../observables/geo";
 import type {StreamingDataSource} from "../datasources/StreamingDataSource";
 import {currentTimesByGroup, type TimeGroupFor} from "../datasources/timeSeriesDataSource";
+import {realTimeClock, type StreamClock} from "./streamClock";
 import {iteratesCurrentTime} from "../datasources/iteratesDataSource";
 
 /*
@@ -182,7 +183,7 @@ function isCadenceTick<CD>(update: CD | CadenceTick): update is CadenceTick {
  * The ticks come once per animation frame, not from a timer: a timer's period rarely divides the
  * display's frame period (a 25 ms period on a 60 Hz display ticks on two frames out of three), so
  * the axes would move unevenly from frame to frame, which shows as jitter. Each tick carries its
- * frame's time, from which the driver projects the stream time with its wall-clock anchor (so the
+ * frame's time, from which the driver projects the stream time (see {@link cadenceAnchor}; so the
  * axes don't fall behind when frames are skipped or paused, e.g. in a hidden tab).
  * @param updates$ The data source's updates
  * @param windowingTime The time (ms) over which the data updates are batched
@@ -206,7 +207,8 @@ function withCadence<CD>(updates$: Observable<CD>, windowingTime: number): Obser
 interface CadenceAnchor {
     /**
      * @param at The (`performance.now()`) time to project to; defaults to now
-     * @return The stream time at that moment, projected from the last known time and the time since
+     * @return The stream time at that moment, projected from the last known time and the stream
+     * time that has passed since, by the stream's clock
      */
     now: (at?: number) => number
     /** @return `true` when there's a known stream time to project from */
@@ -218,27 +220,73 @@ interface CadenceAnchor {
     correctTo: (realTime: number) => void
 }
 
+/** The number of (latest) data arrivals from which to tell whether the projection runs ahead of the data */
+const LEAD_ARRIVALS = 10
+/** How quickly (ms) the projection gives up its lead over the data: about two thirds of it in this time */
+const LEAD_EASING_TIME = 500
+/** The largest share of the clock's speed that's given up for that, so that the axes keep moving */
+const MAX_SLOWDOWN = 0.9
+
 /**
- * Tracks the best-known stream time and when it was measured, so a cadence tick can project the
- * current stream time as `knownTime + (now - measuredAt)`. Seeded from the data source -- which
+ * Tracks the best-known stream time, and moves it on with the stream's clock, so that a cadence
+ * tick can project the current stream time. Seeded from the data source -- which
  * kept ingesting while the plot was unmounted, so this is the true current time even right after
  * a remount -- and corrected forward whenever real data overtakes the projection (but never
  * backward, which would make cadence stutter by the data's processing latency on every tick).
+ *
+ * When the application supplies the clock, the stream may well be slower than its clock says (a
+ * simulation's speed varies), and the projection would creep further and further ahead of the data. So
+ * then, the projection's lead over the data is measured each time data arrives. As the projection is
+ * corrected to the data that arrives the earliest, the *smallest* lead of the latest arrivals stays
+ * around 0 when the clock is right, however irregularly the data arrives. When it's larger, the
+ * projection is slowed down, in proportion to that lead, until it's gone.
  * @param seedTime The best-known stream time to start from (`-Infinity` when there's no data yet)
+ * @param streamClock The stream's clock, when it has its own; defaults to real time
  * @return The anchor
  */
-function cadenceAnchor(seedTime: number): CadenceAnchor {
-    let knownTime = seedTime
+function cadenceAnchor(seedTime: number, streamClock?: StreamClock): CadenceAnchor {
+    const clock = streamClock ?? realTimeClock
+    let projectedTime = seedTime
     let measuredAt = performance.now()
-    const now = (at: number = performance.now()): number => knownTime + (at - measuredAt)
+    let lastReading = clock(measuredAt)
+    // the projection's lead over the data, at each of the latest arrivals (the last one first goes to
+    // `newLead`, as a batch of data arrives as a number of chunks, of which only the latest counts)
+    let leads: Array<number> = []
+    let newLead: number | undefined = undefined
+
+    const now = (at: number = performance.now()): number => {
+        // (a frame's time is that of its start, which can be before the data that came in last)
+        const moment = Math.max(at, measuredAt)
+        const elapsed = moment - measuredAt
+        measuredAt = moment
+
+        const reading = clock(moment)
+        // without a valid reading, the time holds still (and catches up with the next valid one)
+        if (!Number.isFinite(reading)) return projectedTime
+        const advance = Number.isFinite(lastReading) ? reading - lastReading : 0
+        // (when the clock was set back, this starts over from its new time)
+        lastReading = reading
+        if (advance <= 0) return projectedTime
+
+        const lead = leads.length > 0 ? Math.min(...leads) : 0
+        const slowdown = Math.min(lead * (1 - Math.exp(-elapsed / LEAD_EASING_TIME)), advance * MAX_SLOWDOWN)
+        if (slowdown > 0) leads = leads.map(value => value - slowdown)
+        projectedTime += advance - slowdown
+        return projectedTime
+    }
+
     return {
-        now,
-        isKnown: (): boolean => isFinite(knownTime),
-        correctTo: (realTime: number): void => {
-            if (realTime > now()) {
-                knownTime = realTime
-                measuredAt = performance.now()
+        now: (at?: number): number => {
+            if (newLead !== undefined) {
+                leads = [...leads, newLead].slice(-LEAD_ARRIVALS)
+                newLead = undefined
             }
+            return now(at)
+        },
+        isKnown: (): boolean => isFinite(projectedTime),
+        correctTo: (realTime: number): void => {
+            projectedTime = Math.max(now(), realTime)
+            if (streamClock !== undefined) newLead = Math.min(newLead ?? Infinity, projectedTime - realTime)
         }
     }
 }
@@ -317,6 +365,11 @@ export interface TimeAxisViewDriverOptions {
      */
     cadence?: boolean
     /**
+     * The stream's clock, by which cadence moves the axes (see {@link StreamClock}). Defaults to
+     * real time.
+     */
+    clock?: StreamClock
+    /**
      * Whether the time axes scroll or squeeze as data passes their ends (without cadence).
      * Defaults to SCROLL.
      */
@@ -334,7 +387,7 @@ export interface TimeAxisViewDriverOptions {
  *
  * Without cadence, each axis's window advances (SCROLL or SQUEEZE) as new data passes its end.
  * With cadence, cadence ticks advance every axis's window smoothly between data arrivals, to the
- * stream time projected from a wall-clock anchor; real data (treated as ground truth) re-syncs the
+ * stream time projected by the stream's clock (real time, unless there's a `clock`); real data (treated as ground truth) re-syncs the
  * axes, and corrects the anchor when cadence has fallen behind. The driver also catches the axes up
  * to the data source's latest time when it starts (e.g. after a remount), and whenever the page
  * becomes visible again.
@@ -360,6 +413,7 @@ export function timeAxisViewDriverFor<CD extends ChartData>(
         windowingTime,
         dataUpdatePeriod,
         cadence = false,
+        clock,
         timeWindowBehavior = TimeWindowBehavior.SCROLL,
         initialTimes = new Map<string, number>(),
     } = options
@@ -389,7 +443,7 @@ export function timeAxisViewDriverFor<CD extends ChartData>(
             }))
     }
 
-    const anchor = cadenceAnchor(dataSource.latestTime())
+    const anchor = cadenceAnchor(dataSource.latestTime(), clock)
     const catchUp = (): void => {
         if (!anchor.isKnown()) return
         xAxesState.axisIds().forEach(axisId => advanceAxisRangeInMapTo(timesWindows, axisId, anchor.now()))

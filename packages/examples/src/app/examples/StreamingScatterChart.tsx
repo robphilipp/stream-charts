@@ -51,6 +51,7 @@ import {NumberOfSeriesControl} from "./controls/NumberOfSeriesControl.tsx";
 import {DataUpdateRateControl} from "./controls/DataUpdateRateControl.tsx";
 import {BufferingControl} from "./controls/BufferingControl.tsx";
 import {CadenceControl} from "./controls/CadenceControl.tsx";
+import {SpeedControl} from "./controls/SpeedControl.tsx";
 import {LagDisplay} from "./controls/LagDisplay.tsx";
 import {Divider} from "../ui/Divider.tsx";
 import {useScatterChartStore} from "./appstate/scatterChartStore.ts";
@@ -180,6 +181,10 @@ export function StreamingScatterChart(props: Props): JSX.Element {
     const cadence = useScatterChartStore(state => state.cadence)
     const setCadence = useScatterChartStore(state => state.setCadence)
 
+    const speed = useScatterChartStore(state => state.speed)
+    const setSpeed = useScatterChartStore(state => state.setSpeed)
+    const clock = useScatterChartStore(state => state.clock)
+
     const autoScaleYAxes = useScatterChartStore(state => state.autoScaleYAxes)
     const setAutoScaleYAxes = useScatterChartStore(state => state.setAutoScaleYAxes)
     // the auto-scaled y-axes' domains, kept in the store so that their growth survives navigating
@@ -240,8 +245,8 @@ export function StreamingScatterChart(props: Props): JSX.Element {
         resetZoomRef.current = resetZoom
     }, [])
 
-    // elapsed time
-    const startTimeRef = useRef<number>(new Date().valueOf())
+    // elapsed time, by the simulation's clock
+    const startTimeRef = useRef<number>(0)
     const intervalRef = useRef<ReturnType<typeof setTimeout>>(undefined)
     const [elapsed, setElapsed] = useState<number>(0)
 
@@ -404,9 +409,9 @@ export function StreamingScatterChart(props: Props): JSX.Element {
 
     function handleRunPauseClick(): void {
         if (!running) {
-            startTimeRef.current = new Date().valueOf()
+            startTimeRef.current = clock(performance.now())
             setElapsed(0)
-            intervalRef.current = setInterval(() => setElapsed(new Date().valueOf() - startTimeRef.current), 1000)
+            intervalRef.current = setInterval(() => setElapsed(clock(performance.now()) - startTimeRef.current), 1000)
         } else {
             if (intervalRef.current) clearInterval(intervalRef.current)
             intervalRef.current = undefined
@@ -522,6 +527,11 @@ export function StreamingScatterChart(props: Props): JSX.Element {
                                 handleCadenceChange={handleCadenceChange}
                                 disabled={running}
                             />
+                            <SpeedControl
+                                theme={theme}
+                                speed={speed}
+                                handleSpeedChange={setSpeed}
+                            />
                             <LagDisplay
                                 theme={theme}
                                 lag={elapsed - chartTime}
@@ -628,6 +638,7 @@ export function StreamingScatterChart(props: Props): JSX.Element {
                     onUpdateAxesBounds={handleChartTimeUpdate}
                     windowingTime={windowingTime}
                     dataUpdatePeriod={dataUpdatePeriod}
+                    clock={clock}
                 >
                     <ContinuousAxis
                         axisId="x-axis-1"

@@ -86,6 +86,7 @@ export {
     lineColorScale,
 } from "./plots/plot-utils/colorizedLine"
 export {TimeWindowBehavior} from "./subscriptions/viewDrivers"
+export {scaledClock, type ScaledClock, type StreamClock} from "./subscriptions/streamClock"
 
 /*
  | STYLING

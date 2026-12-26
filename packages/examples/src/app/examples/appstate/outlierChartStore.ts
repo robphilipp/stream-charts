@@ -13,6 +13,7 @@ import {
     randomOutlierDataObservable
 } from "../dataproviders/randomOutlierData.ts";
 import {DEFAULT_DROP_AFTER_100} from "../options/dropDataAfter.ts";
+import {type ClockSlice, clockSlice, createClock} from "./stateslices/clockStateSlice.ts";
 import {type DataSourceSlice, dataSourceSlice} from "./stateslices/dataSourceStateSlice.ts";
 
 /*
@@ -23,6 +24,8 @@ export const MEASURES = [0.68, 0.95, 0.997] as const
 export type Measures = typeof MEASURES
 export const SERIES_NAME = "Spot Price Index"
 export const DEFAULT_DATA_UPDATE_PERIOD = 25
+// the simulation's clock, which the data generator and the chart share
+const clock = createClock()
 export const NOISE_SIGMA = 0.5
 const PERIODS: Array<[period: number, offset: number]> = [[4000, -1], [970, 1.3], [310, 2.1]]
 const PERIOD_MAGNITUDE = 30
@@ -54,7 +57,7 @@ function lastTimeIn(seriesList: Array<OutlierSeries<Measures>>): number {
  */
 const randomData = (updatePeriod: number): DataGenerator<OutlierChartData<Measures>, OutlierSeries<Measures>> =>
     currentSeries => randomOutlierDataObservable<Measures>(
-        SERIES_NAME, baseDataFnFactory(), MEASURES, NOISE_SIGMA, updatePeriod, lastTimeIn(currentSeries)
+        SERIES_NAME, baseDataFnFactory(), MEASURES, NOISE_SIGMA, updatePeriod, lastTimeIn(currentSeries), clock
     )
 
 /**
@@ -131,7 +134,8 @@ type OutlierChartActions = {
 }
 
 type OutlierChartStore = OutlierChartState & OutlierChartActions &
-    DataSourceSlice<OutlierDataSource<Measures>, OutlierSeries<Measures>>
+    DataSourceSlice<OutlierDataSource<Measures>, OutlierSeries<Measures>> &
+    ClockSlice
 
 /**
  * The outlier chart's state, which survives the chart being unmounted (e.g. navigating to another
@@ -148,6 +152,9 @@ export const useOutlierChartStore: UseBoundStore<StoreApi<OutlierChartStore>> = 
             newDataSource([], initialState.dataUpdatePeriod, initialState.dropAfterMs),
             initialData => newDataSource(initialData, get().dataUpdatePeriod, get().dropAfterMs)
         ),
+
+        // the simulation's clock, and its speed
+        ...clockSlice(set, clock),
 
         setXAxisRange: (xAxisRange: Range) => set({xAxisRange}),
 

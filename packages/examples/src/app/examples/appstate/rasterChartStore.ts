@@ -8,8 +8,10 @@ import {
     type TimeSeriesChartData,
 } from "stream-charts";
 import {randomSpikeDataObservable} from "../dataproviders/randomSpikeData.ts";
+import {REAL_TIME_SPEED} from "../options/speeds.ts";
 import {createInitialVisibility} from "../options/visibility.ts";
 import {devtools} from "zustand/middleware";
+import {type ClockSlice, clockSlice, createClock} from "./stateslices/clockStateSlice.ts";
 import {type DataSourceSlice, dataSourceSlice} from "./stateslices/dataSourceStateSlice.ts";
 import {
     type VisibilitySlice,
@@ -24,6 +26,8 @@ export type Range = [start: number, end: number]
  */
 const SPIKE_PROBABILITY = 0.1
 const DEFAULT_DATA_UPDATE_PERIOD = 50
+// the simulation's clock, which the data generator and the chart share
+const clock = createClock()
 // the spikes' values (mV): uniformly random within the spread around the mean -- shared with the
 // initial data (see routeData.ts and StreamingRasterChart.tsx), so the initial and streamed spikes match
 export const SPIKE_MEAN_VALUE = 55
@@ -37,7 +41,7 @@ export const SPIKE_VALUE_SPREAD = 5
  * @return The data generator
  */
 const randomData = (updatePeriod: number): DataGenerator<TimeSeriesChartData, TimeSeries> =>
-    currentSeries => randomSpikeDataObservable(currentSeries, updatePeriod, SPIKE_PROBABILITY, SPIKE_MEAN_VALUE, SPIKE_VALUE_SPREAD)
+    currentSeries => randomSpikeDataObservable(currentSeries, updatePeriod, SPIKE_PROBABILITY, SPIKE_MEAN_VALUE, SPIKE_VALUE_SPREAD, clock)
 
 /**
  * Creates the chart's data source
@@ -98,6 +102,7 @@ type RasterChartActions = {
 
 type RasterChartStore = RasterChartState & RasterChartActions &
     DataSourceSlice<TimeSeriesDataSource, TimeSeries> &
+    ClockSlice &
     VisibilitySlice
 
 export const useRasterChartStore: UseBoundStore<StoreApi<RasterChartStore>> = create<RasterChartStore>()(
@@ -119,6 +124,9 @@ export const useRasterChartStore: UseBoundStore<StoreApi<RasterChartStore>> = cr
         setFilterValue: filterValue => set({filterValue}),
 
         setLegendLocation: (legendLocation: LegendLocation) => set({legendLocation}),
+
+        // the simulation's clock, and its speed
+        ...clockSlice(set, clock),
 
         // holds status of the visibility for tooltip, tracker, markers, legend
         ...createVisibilitySlice(set, get, store),
@@ -145,6 +153,7 @@ export const useRasterChartStore: UseBoundStore<StoreApi<RasterChartStore>> = cr
         // resets the settings, and replaces the data source with an empty one (which disposes of,
         // and so stops, the current one) -- the chart re-seeds it with its initial data
         reset: (): void => {
+            get().setSpeed(REAL_TIME_SPEED)
             set({...initialState, ...initialVisibilityState})
             get().setInitialData([])
         }

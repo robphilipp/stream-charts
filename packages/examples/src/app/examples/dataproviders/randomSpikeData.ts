@@ -3,6 +3,7 @@ import {
     initialTimeSeriesChartData,
     seriesFrom,
     type Datum,
+    type StreamClock,
     type TimeSeries,
     type TimeSeriesChartData,
 } from "stream-charts";
@@ -105,10 +106,11 @@ function randomSpikeData(
  * Creates random set of time-series data
  * @param series The list of series names (identifiers) to update
  * @param [updatePeriod=25] The time-interval between the generation of subsequent data points
- * @param spikeProbability The probability that a spike occurs in a given time step.
+ * @param spikeProbability The probability that a spike occurs in an update period of the data's time
  * @param [meanValue=0.5] The mean of the spikes' values
  * @param [valueSpread=0.5] How far (at most) a spike's value is from the mean (by default, the
  * values are uniformly random between 0 and 1)
+ * @param [clock] The simulation's clock, by which the data's time passes (defaults to real time)
  * @return An observable that produces data.
  */
 export function randomSpikeDataObservable(
@@ -117,19 +119,26 @@ export function randomSpikeDataObservable(
     spikeProbability: number = 0.1,
     meanValue: number = DEFAULT_MEAN_VALUE,
     valueSpread: number = DEFAULT_VALUE_SPREAD,
+    clock: StreamClock = realTime => realTime,
 ): Observable<TimeSeriesChartData> {
     const seriesNames = series.map(series => series.name)
     const initialData = initialTimeSeriesChartData(series)
-    // wall-clock elapsed time since subscribing, rather than `(sequence + 1) * updatePeriod` (i.e.
+    // elapsed time since subscribing, rather than `(sequence + 1) * updatePeriod` (i.e.
     // counting ticks) -- see randomWeightDataObservable for why this matters: a tick-counted time
     // permanently falls behind true elapsed time by however many ticks were missed whenever the
     // underlying `setInterval` is throttled (e.g. the tab/window being hidden), which would leave
     // this generator's own timestamps lagging behind the chart's (wall-clock-based) cadence.
-    const subscribeTime = performance.now()
+    // (With a simulation's clock, it's that clock's time that has elapsed.)
+    const subscribeTime = clock(performance.now())
+    let previousTime = 0
     return interval(updatePeriod).pipe(
-        // convert the tick to an elapsed wall-clock time
-        map(() => performance.now() - subscribeTime),
-        // create a random spike for each series
-        map((time) => randomSpikeData(time, seriesNames, initialData.maxTimes, spikeProbability, meanValue, valueSpread))
+        // convert the tick to an elapsed time
+        map(() => clock(performance.now()) - subscribeTime),
+        // create a random spike for each series (as often, in the data's time, whatever the clock's speed)
+        map((time) => {
+            const probability = spikeProbability * (time - previousTime) / updatePeriod
+            previousTime = time
+            return randomSpikeData(time, seriesNames, initialData.maxTimes, probability, meanValue, valueSpread)
+        })
     );
 }
