@@ -39,6 +39,7 @@ import {CommonExecutionControls} from "./controls/CommonExecutionControls.tsx";
 import {AutoScaleIcon, FilterIcon, HighlightAxesIcon, InterpolationIcon, LagIcon, MarkersIcon, TooltipIcon} from "../ui/Icons.tsx";
 import {CommonControls} from "./controls/CommonControls.tsx";
 import {DropDataControl} from "./controls/DropDataControl.tsx";
+import {SpeedControl} from "./controls/SpeedControl.tsx";
 import {LagDisplay} from "./controls/LagDisplay.tsx";
 import {Divider} from "../ui/Divider.tsx";
 import {SeriesFilter} from "./controls/SeriesFilter.tsx";
@@ -163,6 +164,9 @@ export function StreamingOutlierChart(props: Props): JSX.Element {
     // whether the time axes scroll smoothly between data updates
     const cadence = useOutlierChartStore(state => state.cadence)
     const setCadence = useOutlierChartStore(state => state.setCadence)
+    const speed = useOutlierChartStore(state => state.speed)
+    const setSpeed = useOutlierChartStore(state => state.setSpeed)
+    const clock = useOutlierChartStore(state => state.clock)
     const dataUpdatePeriod = useOutlierChartStore(state => state.dataUpdatePeriod)
     const setDataUpdatePeriod = useOutlierChartStore(state => state.setDataUpdatePeriod)
 
@@ -204,7 +208,7 @@ export function StreamingOutlierChart(props: Props): JSX.Element {
         setInitialData(freshCopyOf(seededInitialData))
     }
 
-    const startTimeRef = useRef<number>(new Date().valueOf())
+    const startTimeRef = useRef<number>(0)
     const intervalRef = useRef<ReturnType<typeof setTimeout>>(undefined)
     const [elapsed, setElapsed] = useState<number>(0)
 
@@ -253,10 +257,11 @@ export function StreamingOutlierChart(props: Props): JSX.Element {
 
     function handleRunPauseClick(): void {
         if (!running) {
-            startTimeRef.current = new Date().valueOf()
+            // (the elapsed time is by the simulation's clock)
+            startTimeRef.current = clock(performance.now())
             setElapsed(0)
             intervalRef.current = setInterval(
-                () => setElapsed(new Date().valueOf() - startTimeRef.current),
+                () => setElapsed(clock(performance.now()) - startTimeRef.current),
                 1000
             )
         } else {
@@ -366,6 +371,11 @@ export function StreamingOutlierChart(props: Props): JSX.Element {
                                 handleCadenceChange={handleCadenceChange}
                                 disabled={running}
                             />
+                            <SpeedControl
+                                theme={theme}
+                                speed={speed}
+                                handleSpeedChange={setSpeed}
+                            />
                             <LagDisplay
                                 theme={theme}
                                 lag={elapsed - chartTime}
@@ -458,6 +468,7 @@ export function StreamingOutlierChart(props: Props): JSX.Element {
                     onUpdateAxesBounds={handleChartTimeUpdate}
                     windowingTime={windowingTime}
                     dataUpdatePeriod={dataUpdatePeriod}
+                    clock={clock}
                 >
                     <ContinuousAxis
                         axisId={X_AXIS_ID}

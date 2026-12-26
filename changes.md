@@ -4,7 +4,7 @@
 
 **New**
 1. Added the `<Chart>`'s `clock`, for streams that run slower or faster than real time, such as a simulation that takes 8 seconds to simulate 1. With cadence (`withCadence`), the time axes move by this clock between the data's arrivals. It's a function that returns the stream's time (a `StreamClock`), or a `scaledClock(rate)`, whose speed can be changed while the chart runs (`setRate`). When the stream turns out to be slower than its clock says, the axes slow down until the data has caught up, rather than running ahead of it. Without a `clock`, nothing changes.
-2. The scatter example has a "Speed" control, for the speed of its simulation.
+2. The scatter, raster, heatmap and outlier examples have a "Clock Speed" control, for the speed of their simulations.
 
 ## version 2.2.0 (heatmap plots)
 

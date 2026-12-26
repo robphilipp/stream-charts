@@ -12,7 +12,7 @@ type Props = {
 }
 
 /**
- * Drop-down for the speed of the simulation, relative to real time, labeled "Speed". It can be changed while
+ * Drop-down for the speed of the simulation's clock, relative to real time, labeled "Clock Speed". It can be changed while
  * the chart is running.
  * @param props The theme, the selected speed's name (see `SPEEDS`), and the handler for a new selection
  * @return The labeled drop-down
@@ -29,7 +29,7 @@ export function SpeedControl(props: Props): JSX.Element {
                 value={speed}
                 onChange={handleSpeedChange}
             />
-            <span style={{paddingLeft: 10}}>Speed</span>
+            <span style={{paddingLeft: 10}}>Clock Speed</span>
         </label>
     )
 }
