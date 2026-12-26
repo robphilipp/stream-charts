@@ -103,7 +103,7 @@ What to install depends on what you'd like to do:
 npm install stream-charts react react-dom rxjs d3
 ```
 
-> This README describes version 2.2. New in 2.2: three heatmaps, [over time](#heatmap-plot), [of two categories](#heatmap-plot-ordinal-2d), and [of points on a surface](#heatmap-plot-continuous-2d). New in 2.1: the [&lt;GeoPlot/&gt;](#geo-plot), which plots sensor events on a globe or a map, with a `GeoDataSource` that [rolls them up](#geo-rollups) by place; and smoother scrolling with [cadence](#performance) (`withCadence`). Since 2.1, the plots need React 19.2 or later. See [changes.md](changes.md) for the full list.
+> This README describes version 2.3. New in 2.3: a [clock](#stream-clock) for streams that run slower or faster than real time, such as simulations. New in 2.2: three heatmaps, [over time](#heatmap-plot), [of two categories](#heatmap-plot-ordinal-2d), and [of points on a surface](#heatmap-plot-continuous-2d). New in 2.1: the [&lt;GeoPlot/&gt;](#geo-plot), which plots sensor events on a globe or a map, with a `GeoDataSource` that [rolls them up](#geo-rollups) by place; and smoother scrolling with [cadence](#performance) (`withCadence`). Since 2.1, the plots need React 19.2 or later. See [changes.md](changes.md) for the full list.
 >
 > Version 2's API is different from version 1's. To upgrade from 1.x, see [migrating from 1.x](#migrating).
 
@@ -504,8 +504,29 @@ There are limits, of course. When a chart starts to stutter, you have these leve
 1. **Drop old data (`dropDataAfter`, on the data source).** Without it, the data that scrolls off the chart is kept, and processed, forever. With it, a scrolling chart can run indefinitely. The TTL is measured in data time, not wall-clock time. To keep the dropped data, store it with the data source's `onUpdateData` callback (or a separate subscription to your observable).
 2. **Batch the updates (`windowingTime`, on the chart).** The chart collects incoming data for this long (ms) before redrawing. Longer windows mean fewer redraws, and so better performance, at the cost of choppier scrolling.
 3. **Tell the chart your update period (`dataUpdatePeriod`, on the chart).** When your data arrives at a known, regular period, the chart buffers a fixed number of updates rather than a fixed amount of time, which makes scrolling smoother. Leave it out when your data arrives at irregular times.
-4. **Use cadence for slow data (`withCadence`, on the plot).** When updates are slow (about 50 ms apart or more), cadence moves the time axis on every frame of the display, so it scrolls smoothly between updates instead of jumping forward with each one. It redraws the plot on every frame while it runs, so it's unnecessary when the data already arrives that often.
+4. **Use cadence for slow data (`withCadence`, on the plot).** When updates are slow (about 50 ms apart or more), cadence moves the time axis on every frame of the display, so it scrolls smoothly between updates instead of jumping forward with each one. It redraws the plot on every frame while it runs, so it's unnecessary when the data already arrives that often. When your stream doesn't run in real time, give the chart its [clock](#stream-clock).
 5. **Shorten the time window (the x-axis `domain`).** A shorter window holds less data, though the data streams by faster.
+
+#### <span id="stream-clock">streams that run slower or faster than real time</span>
+
+Between the data's arrivals, cadence moves the time axis by a clock: by default, 1 ms for each ms of real time. If your data comes from a simulation that takes 8 seconds to simulate 1, the axis would run away from the data. Give the chart the simulation's `clock`:
+
+```tsx
+import {Chart, scaledClock, ScatterPlot} from "stream-charts"
+
+// 1 ms of the simulation's time passes in 8 ms of real time
+const clock = scaledClock(1 / 8)
+
+<Chart dataSource={dataSource} clock={clock} /* ... */>
+    <ScatterPlot withCadence={true} /* ... */ />
+    {/* ... */}
+</Chart>
+```
+
+- **Create the clock once**, outside the component or in a `useMemo`. To change its speed, also while the chart is running, call `clock.setRate(rate)`. A rate of 0 stops it.
+- **Or use your own clock**: any function that returns the stream's time in ms (a `StreamClock`), such as `() => simulation.time`. It's called on every frame, with the frame's real time, and should move smoothly. Only the differences between its readings count, so it can start at any time.
+- **It needn't be exact.** The data decides what the current time is. When the data gets ahead of the axis, the axis catches up at once. When the axis gets ahead of the data, because the simulation is slower than its clock says, the axis slows down until the data has caught up. It never moves backward.
+- **The clock only matters with `withCadence`.** `windowingTime` and `dataUpdatePeriod` are always in real time, and `dropDataAfter` in the data's time.
 
 ---
 
@@ -579,6 +600,7 @@ All styles are exposed as props, so you can drive them from your theme provider,
 | `dataSource` | `StreamingDataSource` | **Required.** The [data source](#data-sources) that holds the chart's data. The chart only reads from it; you start and stop it. Handing the chart a *new* data source resets the plots to that data source's data. |
 | `windowingTime` | `number` (ms) | How long the chart collects incoming data before it redraws (default 100 ms). See [performance](#performance). |
 | `dataUpdatePeriod` | `number` (ms) | The period at which your generator emits, when you know it. The chart then buffers a fixed number of updates (`windowingTime / dataUpdatePeriod`), which makes scrolling smoother. |
+| `clock` | `StreamClock` | For a stream that runs slower or faster than real time: the clock by which cadence moves the time axes, e.g. `scaledClock(1 / 8)`. Defaults to real time. See [streams that run slower or faster than real time](#stream-clock). |
 | `seriesFilter` | `RegExp` | Only the series whose names match are shown. It can change while streaming. Patterns that risk catastrophic backtracking are ignored, with a warning (see [filtering series](#filtering)). |
 | `onUpdateAxesBounds` | `(ranges: Map<string, AxisInterval>) => void` | Called when the axes' ranges change, for example as the x-axis scrolls, or when the user zooms or pans. The map is keyed by axis ID. Use it to keep the current time range in your state (and to hand it back as the axis `domain` when the chart remounts). |
 | `onUpdateChartTime` | `(time: number) => void` | Called with the current chart time. Mainly for plots whose axes don't show time, like the Poincaré and bar plots. |
@@ -678,7 +700,7 @@ The geo plot has no axes and no time axis, so of these it only takes `zoomEnable
 | `panEnabled` | `boolean` | all | Lets the user drag the plot to pan (default `false`). |
 | `zoomEnabled` | `boolean` | all | Lets the user scroll to zoom (default `false`). |
 | `zoomKeyModifiersRequired` | `boolean` | all | When `true` (the default), zooming requires holding shift (or ctrl) while scrolling, so that zooming doesn't get in the way of scrolling the page. |
-| `withCadence` | `boolean` | scatter, raster, heatmap (over time), outlier, Poincaré | Moves the time axis on every frame of the display, between data updates, for smooth scrolling of slow data. See [performance](#performance). (The Poincaré plot accepts it, but doesn't use it, since its axes don't show time.) |
+| `withCadence` | `boolean` | scatter, raster, heatmap (over time), outlier, Poincaré | Moves the time axis on every frame of the display, between data updates, for smooth scrolling of slow data. It moves by the chart's [`clock`](#stream-clock). See [performance](#performance). (The Poincaré plot accepts it, but doesn't use it, since its axes don't show time.) |
 | `withCadenceOf` | `number` | scatter, raster, outlier, Poincaré | Deprecated: use `withCadence`. Any value turns cadence on (the period isn't used). |
 | `highlightAxesOnMouseOver` | `boolean` | all | When `true`, hovering over a series also highlights the axes it's plotted against (default `false`). |
 | `onZoomReset` | `(resetZoom: () => void) => void` | all | Hands you a `resetZoom` function, to call when you reset the axes yourself (for example, from a **Reset** button). The zoom keeps its own state, separate from the axes' ranges. Without `resetZoom`, the next zoom gesture after such a reset jumps back to the old zoom. |
