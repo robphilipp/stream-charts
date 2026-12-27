@@ -9,7 +9,7 @@ An npm-workspaces monorepo with two packages:
 - `packages/stream-charts` — the `stream-charts` library, published to npm. Its public API is `src/index.ts` (which re-exports `src/app/charts/index.ts`).
 - `packages/examples` — the example app (`stream-charts-examples`, private, never published). It imports everything from `"stream-charts"`.
 
-The root `README.md` and `changes.md` are the library's (also the GitHub Pages homepage); `prepack` copies them into the library package. `docs/` at the root is the library's typedoc output, served by GitHub Pages at `/docs/`.
+The root `README.md` and `changes.md` are the library's (also the GitHub Pages homepage); `prepack` puts them into the library package, with a shorter README made from the root one (see `packages/stream-charts/scripts/packageDocs.mjs`: npm only keeps 64 KB of a README). `docs/` at the root is the library's typedoc output, served by GitHub Pages at `/docs/`.
 
 In development the app uses the library's **TypeScript source**, not its build: the library's `exports` map has a `source` condition (pointing to `src/index.ts`) that the app's Vite config (`resolve.conditions`), `tsconfig.app.json` (`customConditions`), and `jest.config.cjs` (`moduleNameMapper`) follow. So library edits hot-reload in the app with no build step. Published consumers don't set `source`, so they get `dist/`.
 
