@@ -3,7 +3,7 @@
 ## version 2.3.1 (README on npm)
 
 **Fixed**
-1. The library's page on npm had no README, although the package held one. It now has a shorter version of the README (npm limits its length), with links to the full one on GitHub.
+1. The library's page on npm had no README, although the package held one. It now has a shorter version of the README (npm limits its length), with links to the full one on GitHub. (Not sure what changed to cause the need for this.)
 
 ## version 2.3.0 (stream clocks for cadence)
 
