@@ -247,7 +247,7 @@ This repository is a monorepo (npm workspaces) holding two packages: the library
 | `packages/stream-charts` | **The library**, published to npm as `stream-charts`. Its code is in `src/app/charts`, and its public API – everything you can import from `"stream-charts"` – is `src/index.ts`. |
 | `packages/examples` | **The demo app** (not published). The examples are in `src/app/examples`, and the guide pages shown in its intro are the markdown files in `src/app/examples/docs`. |
 | `docs/` | The API docs, generated from the library's source, and served at [robphilipp.github.io/stream-charts/docs](https://robphilipp.github.io/stream-charts/docs/). |
-| `README.md`, `changes.md` | This page and the change history – the library's, copied into its package when it's published. |
+| `README.md`, `changes.md` | This page and the change history – the library's, which go into its package when it's published (this page in a shorter version, as npm limits a README to 64 KB). |
 
 While you're working in this repository, the demo app's `"stream-charts"` import resolves to the library's TypeScript *source* (through a `source` condition in the library's `exports`), so a change to the library shows up in the running app right away, with no build step. Published copies of the library don't use that condition, and get the compiled `dist/`.
 
