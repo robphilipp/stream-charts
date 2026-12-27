@@ -1,6 +1,6 @@
 # change history
 
-## version 2.3.0 (stream clocks)
+## version 2.3.0 (stream clocks for cadence)
 
 **New**
 1. Added the `<Chart>`'s `clock`, for streams that run slower or faster than real time, such as a simulation that takes 8 seconds to simulate 1. With cadence (`withCadence`), the time axes move by this clock between the data's arrivals. It's a function that returns the stream's time (a `StreamClock`), or a `scaledClock(rate)`, whose speed can be changed while the chart runs (`setRate`). When the stream turns out to be slower than its clock says, the axes slow down until the data has caught up, rather than running ahead of it. Without a `clock`, nothing changes.
