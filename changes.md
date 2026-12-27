@@ -1,5 +1,10 @@
 # change history
 
+## version 2.3.1 (README on npm)
+
+**Fixed**
+1. The library's page on npm had no README, although the package held one. It now has a shorter version of the README (npm limits its length), with links to the full one on GitHub.
+
 ## version 2.3.0 (stream clocks for cadence)
 
 **New**
