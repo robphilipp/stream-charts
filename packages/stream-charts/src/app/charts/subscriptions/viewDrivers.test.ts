@@ -26,6 +26,7 @@ import {ordinalDatumOf} from "../series/ordinalSeries";
 import type {IterateChartData} from "../observables/iterates";
 import {type GeoChartData, geoChartDataOf} from "../observables/geo";
 import {geoDatumOf} from "../series/geoSeries";
+import {scaledClock, type StreamClock} from "./streamClock";
 import {TimeSeriesDataSource} from "../datasources/timeSeriesDataSource";
 
 /**
@@ -424,6 +425,144 @@ describe('timeAxisViewDriverFor, for time series, with cadence', () => {
         updateTimingAndPlot.mockClear()
         jest.advanceTimersByTime(500)
         expect(updateTimingAndPlot).not.toHaveBeenCalled()
+    })
+})
+
+describe('timeAxisViewDriverFor, with cadence and a clock', () => {
+    beforeEach(() => {
+        jest.useFakeTimers()
+        installRafPolyfill()
+    })
+
+    /** Drives an axis with the clock, and records the stream time that each frame moves it to */
+    function driveWith(clock: StreamClock | undefined, latestTime: number = 1000) {
+        const source = fakeSource<TimeSeriesChartData>(latestTime)
+        const times: Array<number> = []
+        const axes = axesStateWith('x-axis-1')
+        const subscription = track(timeAxisViewDriverFor(
+            source, axes, timeSeriesAxisTimes(new Map(), axes), jest.fn(), (_, time) => times.push(time),
+            {windowingTime: 50, cadence: true, clock}
+        ))
+        const send = (time: number): void =>
+            source.chartDataUpdatesObservable.next(chartDataFor(new Map([['a', [datumOf(time, 1)]]]), time))
+        return {times, send, subscription, axisTime: () => times[times.length - 1]}
+    }
+
+    /** Sends data every 100 ms, from a stream that runs at the rate, and gives the axis's lead at the end */
+    function leadAfter(driver: ReturnType<typeof driveWith>, rate: number, seconds: number, from: number = 1000): number {
+        let time = from
+        for (let i = 0; i < seconds * 10; i++) {
+            jest.advanceTimersByTime(100)
+            time += 100 * rate
+            driver.send(time)
+        }
+        return driver.axisTime() - time
+    }
+
+    const expectNeverBackward = (times: Array<number>): void =>
+        times.forEach((time, i) => expect(time).toBeGreaterThanOrEqual(times[Math.max(0, i - 1)]))
+
+    it.each([1 / 8, 1 / 2, 2])('moves the axis at the speed of a clock with rate %p', rate => {
+        const driver = driveWith(scaledClock(rate))
+        jest.advanceTimersByTime(1600)
+        expect(driver.axisTime() - 1000).toBeGreaterThan(1550 * rate)
+        expect(driver.axisTime() - 1000).toBeLessThanOrEqual(1600 * rate)
+    })
+
+    it('keeps the axis at the data, for a slow simulation, for as long as it runs', () => {
+        const driver = driveWith(scaledClock(1 / 8))
+        expect(Math.abs(leadAfter(driver, 1 / 8, 120))).toBeLessThan(15)
+        expectNeverBackward(driver.times)
+    })
+
+    it('moves evenly for a fast simulation, rather than jumping with each arrival of data', () => {
+        const driver = driveWith(scaledClock(2))
+        leadAfter(driver, 2, 5)
+        const steps = driver.times.slice(100).map((time, i) => time - driver.times[99 + i])
+        expect(Math.max(...steps)).toBeLessThan(40)
+        expect(Math.min(...steps)).toBeGreaterThan(25)
+    })
+
+    it('does not creep ahead of a simulation that is slower than its clock says', () => {
+        // (by the clock alone, the axis would be 1,667 ms ahead after 2 minutes)
+        const driver = driveWith(scaledClock(1 / 8))
+        expect(leadAfter(driver, 1 / 9, 120)).toBeLessThan(40)
+        expectNeverBackward(driver.times)
+    })
+
+    it('catches up with a simulation that is faster than its clock says', () => {
+        const driver = driveWith(scaledClock(1 / 8))
+        expect(leadAfter(driver, 1 / 4, 10)).toBeGreaterThan(-50)
+        expectNeverBackward(driver.times)
+    })
+
+    it('eases back to the data after the simulation stalled, without stopping', () => {
+        const driver = driveWith(scaledClock(1 / 2))
+        leadAfter(driver, 1 / 2, 5)
+        jest.advanceTimersByTime(4000)
+        const before = driver.times.length
+        // (the axis is 2,000 ms ahead of the data when it resumes)
+        expect(leadAfter(driver, 1 / 2, 2, 3500)).toBeGreaterThan(500)
+        expect(leadAfter(driver, 1 / 2, 15, 4500)).toBeLessThan(60)
+        expectNeverBackward(driver.times)
+        const steps = driver.times.slice(before).map((time, i) => time - driver.times[before - 1 + i])
+        expect(steps.filter(step => step === 0).length).toBeLessThan(steps.length / 50)
+    })
+
+    it('follows a change of the rate without a jump', () => {
+        const clock = scaledClock(1 / 8)
+        const driver = driveWith(clock)
+        jest.advanceTimersByTime(800)
+        const before = driver.axisTime()
+        clock.setRate(2)
+        jest.advanceTimersByTime(16)
+        expect(driver.axisTime() - before).toBeLessThan(40)
+        jest.advanceTimersByTime(784)
+        expect(driver.axisTime() - before).toBeGreaterThan(1500)
+        clock.setRate(0)
+        jest.advanceTimersByTime(32)
+        const stopped = driver.axisTime()
+        jest.advanceTimersByTime(500)
+        expect(driver.axisTime()).toBe(stopped)
+    })
+
+    it('takes a clock that starts at any time, and holds still while its readings are not valid', () => {
+        let reading = 5_000_000
+        const driver = driveWith(() => reading)
+        jest.advanceTimersByTime(100)
+        expect(driver.axisTime()).toBe(1000)
+        reading += 250
+        jest.advanceTimersByTime(20)
+        expect(driver.axisTime()).toBe(1250)
+        reading = NaN
+        jest.advanceTimersByTime(100)
+        expect(driver.axisTime()).toBe(1250)
+        // valid again: catches up with the time that passed
+        reading = 5_000_300
+        jest.advanceTimersByTime(20)
+        expect(driver.axisTime()).toBe(1300)
+        // set back: holds still, and carries on from there
+        reading = 0
+        jest.advanceTimersByTime(20)
+        expect(driver.axisTime()).toBe(1300)
+        reading = 40
+        jest.advanceTimersByTime(20)
+        expect(driver.axisTime()).toBe(1340)
+    })
+
+    it('starts at the data source\'s latest time after a remount, whatever the clock says', () => {
+        const clock = scaledClock(1 / 8)
+        const first = driveWith(clock)
+        jest.advanceTimersByTime(8000)
+        first.subscription.unsubscribe()
+        const second = driveWith(clock, 7000)
+        jest.advanceTimersByTime(160)
+        expect(second.axisTime()).toBeGreaterThanOrEqual(7000)
+        expect(second.axisTime()).toBeLessThanOrEqual(7020)
+    })
+
+    it('does not slow the axis down without a clock', () => {
+        expect(leadAfter(driveWith(undefined), 1 / 2, 10)).toBeGreaterThan(4900)
     })
 })
 

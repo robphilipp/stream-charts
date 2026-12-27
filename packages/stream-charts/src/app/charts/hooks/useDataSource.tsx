@@ -2,6 +2,7 @@ import {createContext, useCallback, useContext, useSyncExternalStore} from "reac
 import type {ChartData} from "../observables/ChartData";
 import type {BaseSeries} from "../series/baseSeries";
 import type {StreamingDataSource} from "../datasources/StreamingDataSource";
+import type {StreamClock} from "../subscriptions/streamClock";
 
 /**
  * The chart's data: its data source, the series the source held when it was handed to the chart,
@@ -30,6 +31,10 @@ export interface ChartDataValues<CD extends ChartData, D, S extends BaseSeries<D
      * `windowingTime / dataUpdatePeriod` (see the view drivers in `subscriptions/viewDrivers.ts`).
      */
     dataUpdatePeriod?: number
+    /**
+     * The stream's clock, when it doesn't run in real time (see the `<Chart>`'s `clock` property)
+     */
+    clock?: StreamClock
     /**
      * Called when the chart time is updated (e.g. by plots whose axes aren't time)
      * @param time The new chart time
@@ -78,12 +83,12 @@ export function useInitialData<D>(): {initialData: Array<BaseSeries<D>>} {
 }
 
 /**
- * @return The chart's streaming settings (how updates are batched for rendering) and callbacks
+ * @return The chart's streaming settings (how updates are batched for rendering, and the stream's clock) and callbacks
  * @throws Error when used outside a `<Chart>`
  */
-export function useStreamingSettings(): Pick<ChartDataValues<ChartData, unknown>, 'windowingTime' | 'dataUpdatePeriod' | 'onUpdateChartTime'> {
-    const {windowingTime, dataUpdatePeriod, onUpdateChartTime} = useChartData<ChartData, unknown, BaseSeries<unknown>>()
-    return {windowingTime, dataUpdatePeriod, onUpdateChartTime}
+export function useStreamingSettings(): Pick<ChartDataValues<ChartData, unknown>, 'windowingTime' | 'dataUpdatePeriod' | 'clock' | 'onUpdateChartTime'> {
+    const {windowingTime, dataUpdatePeriod, clock, onUpdateChartTime} = useChartData<ChartData, unknown, BaseSeries<unknown>>()
+    return {windowingTime, dataUpdatePeriod, clock, onUpdateChartTime}
 }
 
 /**

@@ -8,6 +8,7 @@ import {
     type OutlierChartData,
     type OutlierDatum,
     type OutlierSeries,
+    type StreamClock,
 } from "stream-charts";
 import {map} from "rxjs/operators";
 
@@ -23,14 +24,15 @@ export type BaseDataFn<M extends readonly number[]> = (time: number, sigma: numb
 
 /**
  * Creates the observable of outlier data for a single series: every update period, emits one datum,
- * calculated by the base function at the current time (the start time plus the wall-clock time
- * elapsed since subscribing)
+ * calculated by the base function at the current time (the start time plus the time elapsed
+ * since subscribing)
  * @param seriesName The name of the series
  * @param baseFunction Calculates the datum (its value, and its bounds for each measure) at a time
  * @param measures The measures (e.g. the probabilities) of the bounds
  * @param [sigmaNoise=1] The amount of noise, handed to the base function
  * @param [updatePeriod=25] The time (ms) between data
  * @param [startTime=0] The time from which the data's times continue (e.g. the latest existing time)
+ * @param [clock] The simulation's clock, by which the data's time passes (defaults to real time)
  * @return The observable of outlier chart data
  * @template M The type of the measures (a tuple of numbers)
  */
@@ -41,16 +43,17 @@ export function randomOutlierDataObservable<M extends readonly number[]>(
     sigmaNoise: number = 1,
     updatePeriod: number = 25,
     startTime: number = 0,
+    clock: StreamClock = realTime => realTime,
 ): Observable<OutlierChartData<M>> {
     const seriesNames = new Set<string>([seriesName])
-    // wall-clock elapsed time since subscribing, rather than `(sequence + 1) * updatePeriod` (i.e.
+    // elapsed time since subscribing, rather than `(sequence + 1) * updatePeriod` (i.e.
     // counting ticks) -- see randomWeightDataObservable for why this matters: a tick-counted time
     // permanently falls behind true elapsed time by however many ticks were missed whenever the
     // underlying `setInterval` is throttled (e.g. the tab/window being hidden), which would leave
     // this generator's own timestamps lagging behind the chart's (wall-clock-based) cadence.
-    const subscribeTime = performance.now()
+    const subscribeTime = clock(performance.now())
     return interval(updatePeriod).pipe(
-        map(() => startTime + (performance.now() - subscribeTime)),
+        map(() => startTime + (clock(performance.now()) - subscribeTime)),
         map(time => ({
             seriesNames,
             newPoints: new Map([[seriesName, [baseFunction(time, sigmaNoise, measures)]]])

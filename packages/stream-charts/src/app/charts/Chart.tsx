@@ -16,6 +16,8 @@ import AxesProvider from "./hooks/AxesProvider";
 import {isSafeRegex} from "./filters/regexFilter";
 import type {StreamingDataSource} from "./datasources/StreamingDataSource";
 import {ChartDataContext, type ChartDataValues} from "./hooks/useDataSource";
+import {useLatest} from "./hooks/useLatest";
+import type {StreamClock} from "./subscriptions/streamClock";
 
 const defaultBackground = '#202020';
 
@@ -36,6 +38,7 @@ const defaultBackground = '#202020';
  * ingested by the data source. Smaller time-windows result in smoother scrolling, but more updates, and
  * possibly a larger lag.
  * @param dataUpdatePeriod The period (ms) at which the data source's generator emits new data, when known
+ * @param clock The stream's clock, for a stream that runs slower or faster than real time
  * @param onUpdateAxesBounds Callback when the time range changes. This is generally used by plots where the
  * x-axis starts to scroll as the data streams in past the end of the current time
  * @param onUpdateChartTime Callback for updating the current chart time. This is generally used by plots
@@ -106,6 +109,16 @@ export interface Props<CD extends ChartData, D, S extends SeriesStyle> {
      * the axis auto-scrolls (see the view drivers in `subscriptions/viewDrivers.ts`).
      */
     dataUpdatePeriod?: number
+    /**
+     * The stream's clock, for a stream that runs slower or faster than real time (e.g. a simulation).
+     * With cadence (the plots' `withCadence`), the time axes move by this clock between the data's
+     * arrivals. For a steady speed, use a `scaledClock` (e.g. `scaledClock(1 / 8)`), created once, outside
+     * the component or in a `useMemo`; to change its speed while the chart runs, call its `setRate`.
+     * Defaults to real time.
+     *
+     * Only hand the chart a different clock while the data source is stopped (its time may be different).
+     */
+    clock?: StreamClock
     /**
      * Callback when the time range changes. This is generally used by plots where the
      * x-axis starts to scroll as the data streams in past the end of the current time
@@ -243,6 +256,7 @@ export function Chart<CD extends ChartData, D, S extends SeriesStyle, TM, AR ext
         dataSource,
         windowingTime = 100,
         dataUpdatePeriod,
+        clock,
 
         onUpdateAxesBounds = noop,
         onUpdateChartTime = noop,
@@ -257,6 +271,15 @@ export function Chart<CD extends ChartData, D, S extends SeriesStyle, TM, AR ext
     // reset the plots on every render)
     const initialData = useMemo<Array<BaseSeries<D>>>(() => dataSource.seriesList(), [dataSource])
 
+    // the plots get one function that reads the latest clock, so that a clock that's written inline (a new
+    // function on every render) doesn't re-render them each time
+    const latestClock = useLatest(clock)
+    const hasClock = clock !== undefined
+    const chartClock = useMemo<StreamClock | undefined>(
+        () => hasClock ? (realTime: number): number => latestClock.current?.(realTime) ?? NaN : undefined,
+        [hasClock, latestClock]
+    )
+
     // the chart's data: the data source, its initial data, and the streaming settings
     const chartData = useMemo<ChartDataValues<CD, D, BaseSeries<D>>>(
         () => ({
@@ -264,9 +287,10 @@ export function Chart<CD extends ChartData, D, S extends SeriesStyle, TM, AR ext
             initialData,
             windowingTime,
             dataUpdatePeriod,
+            clock: chartClock,
             onUpdateChartTime
         }),
-        [dataSource, initialData, windowingTime, dataUpdatePeriod, onUpdateChartTime]
+        [dataSource, initialData, windowingTime, dataUpdatePeriod, chartClock, onUpdateChartTime]
     )
 
     // override the defaults with the parent's properties, leaving any unset values as the default

@@ -47,6 +47,7 @@ import {DROP_AFTER_20_SEC, dropDataOptionForMs} from "./options/dropDataAfter.ts
 import {FilterIcon, HighlightAxesIcon, LagIcon, TooltipIcon, TrackerIcon} from "../ui/Icons.tsx";
 import {SeriesFilter} from "./controls/SeriesFilter.tsx";
 import {DropDataControl} from "./controls/DropDataControl.tsx";
+import {SpeedControl} from "./controls/SpeedControl.tsx";
 import {LagDisplay} from "./controls/LagDisplay.tsx";
 import {Divider} from "../ui/Divider.tsx";
 import {CadenceControl} from "./controls/CadenceControl.tsx";
@@ -162,6 +163,9 @@ export function StreamingRasterChart(props: Props): JSX.Element {
 
     const cadence = useRasterChartStore(state => state.cadence)
     const setCadence = useRasterChartStore(state => state.setCadence)
+    const speed = useRasterChartStore(state => state.speed)
+    const setSpeed = useRasterChartStore(state => state.setSpeed)
+    const clock = useRasterChartStore(state => state.clock)
 
     const reset = useRasterChartStore(state => state.reset)
     //
@@ -188,7 +192,7 @@ export function StreamingRasterChart(props: Props): JSX.Element {
     const externalLegendWidthRef = useRef<number>(initialExternalLegendWidth)
 
     // elapsed time
-    const startTimeRef = useRef<number>(new Date().valueOf())
+    const startTimeRef = useRef<number>(0)
     const intervalRef = useRef<ReturnType<typeof setTimeout>>(undefined)
     const [elapsed, setElapsed] = useState<number>(0)
 
@@ -294,9 +298,10 @@ export function StreamingRasterChart(props: Props): JSX.Element {
 
     function handleRunPauseClick(): void {
         if (!running) {
-            startTimeRef.current = new Date().valueOf()
+            // (the elapsed time is by the simulation's clock)
+            startTimeRef.current = clock(performance.now())
             setElapsed(0)
-            intervalRef.current = setInterval(() => setElapsed(new Date().valueOf() - startTimeRef.current), 1000)
+            intervalRef.current = setInterval(() => setElapsed(clock(performance.now()) - startTimeRef.current), 1000)
         } else {
             if (intervalRef.current) clearInterval(intervalRef.current)
             intervalRef.current = undefined
@@ -409,6 +414,11 @@ export function StreamingRasterChart(props: Props): JSX.Element {
                                 cadence={cadence}
                                 handleCadenceChange={handleCadenceChange}
                                 disabled={running}
+                            />
+                            <SpeedControl
+                                theme={theme}
+                                speed={speed}
+                                handleSpeedChange={setSpeed}
                             />
                             <LagDisplay
                                 theme={theme}
@@ -524,6 +534,7 @@ export function StreamingRasterChart(props: Props): JSX.Element {
                     onUpdateAxesBounds={handleChartTimeUpdate}
                     windowingTime={windowingTime}
                     dataUpdatePeriod={dataUpdatePeriod}
+                    clock={clock}
                 >
                     <ContinuousAxis
                         axisId="x-axis-1"

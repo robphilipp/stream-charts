@@ -2,6 +2,7 @@ import {
     initialTimeSeriesChartData,
     seriesFrom,
     type Datum,
+    type StreamClock,
     type TimeSeries,
     type TimeSeriesChartData,
 } from "stream-charts";
@@ -82,20 +83,25 @@ export function initialRateData(seriesNames: Array<string>, duration: number): A
  * previous one. It carries on from the latest of the series' data.
  * @param series The current series
  * @param updatePeriod The time between updates (ms)
+ * @param [clock] The simulation's clock, by which the data's time passes (defaults to real time)
  * @return An observable of the readings
  */
-export function rateDataObservable(series: Array<TimeSeries>, updatePeriod: number): Observable<TimeSeriesChartData> {
+export function rateDataObservable(
+    series: Array<TimeSeries>,
+    updatePeriod: number,
+    clock: StreamClock = realTime => realTime
+): Observable<TimeSeriesChartData> {
     const names = series.map(({name}) => name)
     const startTime = Math.max(0, initialTimeSeriesChartData(series).maxTime)
-    // the readings follow from the elapsed wall-clock time, rather than from a count of the ticks, for the
+    // the readings follow from the elapsed time, rather than from a count of the ticks, for the
     // reason explained in randomSpikeDataObservable. A late tick (e.g. browsers slow down the timers of hidden
     // tabs) hands over all the readings since the last one
-    const subscribeTime = performance.now()
+    const subscribeTime = clock(performance.now())
     let readUntil = startTime
     return interval(updatePeriod).pipe(
         map(() => {
             const from = readUntil
-            readUntil = startTime + performance.now() - subscribeTime
+            readUntil = startTime + clock(performance.now()) - subscribeTime
             const rows = readingsBetween(names.length, from, readUntil)
             return {
                 seriesNames: new Set(names),

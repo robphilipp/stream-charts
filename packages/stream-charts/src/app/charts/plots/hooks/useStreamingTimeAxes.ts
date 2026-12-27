@@ -132,7 +132,7 @@ export function useStreamingTimeAxes<CD extends ChartData, D>(options: Streaming
     const {chartId, color, axes, seriesStyles} = useChart<D, SeriesLineStyle, unknown, ContinuousAxisRange, ContinuousNumericAxis>()
     const {xAxesState, yAxesState, setAxisIntervalFor, updateAxisRanges = noop, onUpdateAxesInterval} = axes
     const {plotDimensions, margin} = usePlotDimensions()
-    const {windowingTime, dataUpdatePeriod} = useStreamingSettings()
+    const {windowingTime, dataUpdatePeriod, clock} = useStreamingSettings()
     const {hoveredSeriesName} = useHoveredSeries()
 
     // the x-axes' ranges: built once, and mutated in place by the zoom and pan handlers (and
@@ -363,6 +363,7 @@ export function useStreamingTimeAxes<CD extends ChartData, D>(options: Streaming
                 windowingTime,
                 dataUpdatePeriod,
                 cadence: withCadence,
+                clock,
                 timeWindowBehavior,
                 initialTimes: initialTimesRef.current,
             }

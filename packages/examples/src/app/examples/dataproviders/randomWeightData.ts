@@ -1,10 +1,11 @@
 import {interval, Observable} from "rxjs";
-import {map, scan} from "rxjs/operators";
+import {filter, map, scan} from "rxjs/operators";
 import {
     initialTimeSeriesChartData,
     seriesFrom,
     type BaseSeries,
     type Datum,
+    type StreamClock,
     type TimeSeries,
     type TimeSeriesChartData,
 } from "stream-charts";
@@ -15,7 +16,7 @@ import {
  * @param sequenceTime The current time
  * @param series The list of series names (identifiers) to update
  * @param seriesMaxTimes The maximum time for each series
- * @param updatePeriod The update period (ms)
+ * @param timeStep The time since the previous update (ms)
  * @param delta The largest change in weight
  * @return The random chart data
  */
@@ -23,7 +24,7 @@ function randomWeightData(
     sequenceTime: number,
     series: Array<string>,
     seriesMaxTimes: Map<string, number>,
-    updatePeriod: number,
+    timeStep: number,
     delta: number,
 ): TimeSeriesChartData {
     const maxTimes = new Map(Array.from(
@@ -38,7 +39,7 @@ function randomWeightData(
             return [
                 name,
                 [{
-                    x: sequenceTime + maxTime - Math.ceil(Math.random() * updatePeriod),
+                    x: sequenceTime + maxTime - Math.random() * timeStep,
                     y: (Math.random() - 0.5) * 2 * delta
                 }]
             ]
@@ -106,6 +107,7 @@ function mergeSeries(
  * @param [updatePeriod=25] The time-interval between the generation of subsequent data points
  * @param [min=-1] The minimum allowed value
  * @param [max=1] The maximum allowed value
+ * @param [clock] The simulation's clock, by which the data's time passes (defaults to real time)
  * @return An observable that produces data.
  */
 export function randomWeightDataObservable(
@@ -113,11 +115,12 @@ export function randomWeightDataObservable(
     delta: number,
     updatePeriod: number = 25,
     min: number = -1,
-    max: number = 1
+    max: number = 1,
+    clock: StreamClock = realTime => realTime
 ): Observable<TimeSeriesChartData> {
     const seriesNames = series.map(series => series.name)
     const initialData = initialTimeSeriesChartData(series)
-    // wall-clock elapsed time since subscribing, rather than `(sequence + 1) * updatePeriod` (i.e.
+    // elapsed time since subscribing, rather than `(sequence + 1) * updatePeriod` (i.e.
     // counting ticks). The two track each other closely under normal conditions, but a tick-counted
     // time permanently falls behind true elapsed time by however many ticks were missed whenever
     // the underlying `setInterval` is throttled (e.g. the tab/window being hidden) -- it never
@@ -127,13 +130,22 @@ export function randomWeightDataObservable(
     // reason: if the data source stayed tick-counted while cadence corrects itself immediately on
     // becoming visible again, cadence would race ahead of where the (still-behind) data actually
     // is, scrolling the axis past all the visible data instead of merely lagging behind it.
-    const startTime = performance.now()
+    // (With a simulation's clock, it's that clock's time that has elapsed.)
+    const startTime = clock(performance.now())
+    let previousTime = 0
     return interval(updatePeriod).pipe(
-        // convert the tick to an elapsed wall-clock time
-        map(() => performance.now() - startTime),
+        // convert the tick to an elapsed time
+        map(() => clock(performance.now()) - startTime),
+
+        // (while the clock stands still, there's nothing new)
+        filter(time => time > previousTime),
 
         // create a new (time, value) for each series
-        map(time => randomWeightData(time, seriesNames, initialData.maxTimes, updatePeriod, delta)),
+        map(time => {
+            const timeStep = time - previousTime
+            previousTime = time
+            return randomWeightData(time, seriesNames, initialData.maxTimes, timeStep, delta)
+        }),
 
         // add the random value to the previous random value in succession to create a random walk for each series
         scan((acc, value) => accumulateChartData(acc, value, min, max), initialData),
