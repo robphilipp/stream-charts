@@ -35,7 +35,7 @@ import {Optional} from "result-fn";
 import {BAR_CHART_TOOLTIP_PROVIDER_IDS} from "./plot-utils/constants";
 import {AxisInterval} from "../axes/AxisInterval";
 import {extentOf, extentWith} from "../axes/autoScale";
-import {type AutoScaleAxes, growAutoScaledYAxes, useAutoScaleRestart} from "./plot-utils/autoScaleYAxes";
+import {type AutoScaleAxes, fitAutoScaledYAxes, useAutoScaleRestart} from "./plot-utils/autoScaleYAxes";
 
 /**
  * A snapshot of the bar plot's zoom/pan state, in a form that can be held outside the plot (e.g.
@@ -459,12 +459,12 @@ export function BarPlot(props: Props): null {
             }
 
             /**
-             * Grows the auto-scaling y-axes (see `ContinuousAxis`'s `autoScale` prop) to fit what's
+             * Fits the auto-scaling y-axes (see `ContinuousAxis`'s `autoScale` prop) to what's
              * shown of the series whose categories are on screen (within the x-axis' current,
              * possibly zoomed, window): the min/max bars, the windowed min/max bars, the mean and
              * windowed-mean lines, and the value lines -- each only when it's shown. Registered to
              * run before the axes draw (they're at z-index 0), so the axes and the bars are drawn
-             * with the grown domain in the same frame.
+             * with the new domain in the same frame.
              */
             const autoScaleYAxes = (): void => {
                 const extents = new Map<string, [min: number, max: number]>()
@@ -504,11 +504,11 @@ export function BarPlot(props: Props): null {
                 })
                 // (the y-axes are continuous axes, even though this plot's axes context is typed
                 // for its ordinal x-axes)
-                growAutoScaledYAxes(extents, {
+                fitAutoScaledYAxes(extents, {
                     yAxes: yAxesState.axes,
                     axisRangeFor,
                     updateAxisRanges: updateAxisRanges as unknown as AutoScaleAxes['updateAxisRanges'],
-                })
+                }, running)
             }
 
             cc.register(`bar-plot-autoscale-${chartId}`, autoScaleYAxes, -10)
@@ -519,7 +519,7 @@ export function BarPlot(props: Props): null {
             chartId, plotDimensions, axisAssignments, xAxesState, yAxesState, barMargin, seriesStyles,
             barSeriesStyle, seriesFilter, showValueLines, showMinMaxBars, showMeanValueLines,
             showWindowedMeanValueLines, showWindowedMinMaxBars, axisRangeFor, updateAxisRanges,
-            margin.left, margin.top
+            running, margin.left, margin.top
         ]
     )
 

@@ -28,14 +28,16 @@ A numeric axis: time on an x-axis, or values on either axis. The scatter chart's
 | `font` | The font of the tick labels and the label: any of `size`, `color`, `family`, and `weight`. |
 | `updateAxisBasedOnDomainValues` | When `true` (the default), the axis resets whenever the *values* of `domain` change, so you can pass a new `[min, max]` literal on each render. Set it to `false` to reset only when the `domain` *object* changes instead. The Poincaré chart does that, so that its axes reset when you pick a new function, and not on every render. |
 
-A continuous y-axis can also **auto-scale** – grow to fit the data on screen – in the scatter, bar, and outlier plots. (The Poincaré plot ignores it, with a warning in the console, as does an x-axis.)
+A continuous y-axis can also **auto-scale** – grow to fit the data on screen, and, if you like, tighten again – in the scatter, bar, and outlier plots. (The Poincaré plot ignores it, with a warning in the console, as does an x-axis.)
 
 | option | what it does |
 |---|---|
-| `autoScale` | Turns auto-scaling on (off by default). The axis starts at `domain`, and only ever grows. |
+| `autoScale` | Turns auto-scaling on (off by default). The axis starts at `domain`, and only ever grows, unless you turn on `autoScaleTighten`. |
+| `autoScaleTighten` | Lets the axis tighten again (off by default) once the data on screen no longer needs the room – after a spike has scrolled off, say. It never gets tighter than `domain`, and it holds still while the chart is paused. |
+| `autoScaleTightenDelay` | How long there has to be room to spare before the axis tightens, in milliseconds (2,000 by default), so that it doesn't follow every dip in the data. |
 | `autoScaleMin`, `autoScaleMax` | How far the axis may grow (by default, without limit). |
 | `autoScalePadding` | The room left beyond the data's extremes, as a fraction of the axis (0 to 0.45; 0.05 by default). |
-| `autoScaledDomain`, `onAutoScale` | Keep the grown axis across remounts: `onAutoScale` hands you the axis' new domain each time it grows, and `autoScaledDomain` hands it back. The scatter, bar, and outlier examples keep it in their stores, so the axes stay grown when you switch tabs. |
+| `autoScaledDomain`, `onAutoScale` | Keep the grown axis across remounts: `onAutoScale` hands you the axis' new domain each time it grows, or has finished tightening, and `autoScaledDomain` hands it back. The scatter, bar, and outlier examples keep it in their stores, so the axes stay grown when you switch tabs. |
 
 #### &lt;OrdinalAxis&gt; – categories
 

@@ -1,5 +1,5 @@
 import * as d3 from "d3";
-import {clampedDomain, extentOf, extentWith, grownDomain, sameAutoScale, visibleExtent} from "./autoScale";
+import {type AutoScale, autoScaledDomainAt, clampedDomain, extentOf, extentWith, grownDomain, noTightening, sameAutoScale, visibleExtent} from "./autoScale";
 
 const linear = d3.scaleLinear()
 const noLimits = {min: -Infinity, max: Infinity, padding: 0}
@@ -26,6 +26,11 @@ describe('sameAutoScale', () => {
         expect(sameAutoScale(settings, {...settings, domain: [0, 110]})).toBe(false)
         expect(sameAutoScale(settings, {...settings, max: 150})).toBe(false)
         expect(sameAutoScale(settings, {...settings, padding: 0})).toBe(false)
+    })
+
+    it("doesn't compare when they tighten, so that changing it doesn't restart the axis", () => {
+        const settings = {domain: [0, 1] as [number, number], ...noLimits}
+        expect(sameAutoScale(settings, {...settings, tightenDelay: 100})).toBe(true)
     })
 
     it('treats undefined as "not auto-scaling"', () => {
@@ -188,5 +193,143 @@ describe('extentOf', () => {
     it("is undefined when there's nothing to show", () => {
         expect(extentOf([], linear)).toBeUndefined()
         expect(extentOf([NaN], linear)).toBeUndefined()
+    })
+})
+
+describe('autoScaledDomainAt', () => {
+    type Domain = [min: number, max: number]
+    const FRAME = 16
+    const settings: AutoScale = {domain: [0, 10], min: -Infinity, max: Infinity, padding: 0, tightenDelay: 1000}
+    const padded: AutoScale = {...settings, padding: 0.05}
+
+    // runs the frames from one time to another, and returns the domain at each of them
+    const axis = (domain: Domain, autoScale: AutoScale = settings, scale: d3.ScaleContinuousNumeric<number, number> = linear) => {
+        let tightening = noTightening(0)
+        let time = 0
+        return (duration: number, extentAt: (time: number) => Domain | undefined, frame = FRAME): Array<Domain> => {
+            const domains: Array<Domain> = []
+            for (const end = time + duration; time < end; time += frame) {
+                const next = autoScaledDomainAt(domain, extentAt(time), autoScale, scale, tightening, time)
+                domain = next.domain
+                tightening = next.tightening
+                domains.push(domain)
+            }
+            return domains
+        }
+    }
+    const last = (domains: Array<Domain>): Domain => domains[domains.length - 1]
+
+    it('only grows without a delay to tighten after', () => {
+        const run = axis([0, 100], {...settings, tightenDelay: undefined})
+        expect(last(run(10_000, () => [2, 5]))).toEqual([0, 100])
+        expect(last(run(FRAME, () => [2, 190]))[1]).toBe(190)
+    })
+
+    it('waits, and then eases back to its start, without overshooting', () => {
+        const run = axis([-50, 100])
+        expect(last(run(1000, () => [2, 5]))).toEqual([-50, 100])
+        const domains = run(1500, () => [2, 5])
+        expect(last(domains)).toEqual([0, 10])
+        domains.slice(1).forEach(([min, max], i) => {
+            expect(min).toBeGreaterThanOrEqual(domains[i][0])
+            expect(max).toBeLessThanOrEqual(domains[i][1])
+        })
+        // (smoothly: there are plenty of steps along the way)
+        expect(new Set(domains.map(([, max]) => max)).size).toBeGreaterThan(20)
+    })
+
+    it('stops where the axis would be had it grown to fit the data, and stays there', () => {
+        const run = axis([0, 1000], padded)
+        const domains = run(4000, () => [2, 95])
+        expect(last(domains)[0]).toBeCloseTo(last(axis([0, 10], padded)(200, () => [2, 95]))[0], 6)
+        expect(last(domains)[1]).toBeCloseTo(last(axis([0, 10], padded)(200, () => [2, 95]))[1], 6)
+        expect(new Set(run(5000, () => [2, 95]).map(domain => domain.join()))).toEqual(new Set([last(domains).join()]))
+    })
+
+    it('tightens one side while the data needs the other', () => {
+        const [min, max] = last(axis([-100, 100], padded)(4000, () => [2, 85]))
+        expect(max).toBe(100)
+        expect(min).toBeGreaterThan(-6)
+        expect(min).toBeLessThanOrEqual(0)
+    })
+
+    it('takes the other side along when it would be left with room to spare', () => {
+        // (at first, there's only 5% to spare below the data's start)
+        const run = axis([-50, 950])
+        expect(last(run(1000, () => [2, 5]))).toEqual([-50, 950])
+        expect(last(run(1900, () => [2, 5]))).toEqual([0, 10])
+    })
+
+    it("doesn't tighten for a little spare room", () => {
+        expect(last(axis([0, 100])(5000, () => [2, 87]))).toEqual([0, 100])
+    })
+
+    it('starts the wait over when the data needs the room again', () => {
+        const run = axis([0, 100])
+        // (a spike in one frame of every 50, so every 800 ms)
+        expect(last(run(20_000, time => [2, time % 800 === 0 ? 94 : 5]))).toEqual([0, 100])
+    })
+
+    it('grows at once in the middle of tightening, and then waits again', () => {
+        const run = axis([0, 1000])
+        const [, partWay] = last(run(1150, () => [2, 5]))
+        expect(partWay).toBeLessThan(1000)
+        expect(partWay).toBeGreaterThan(10)
+        const [, grown] = last(run(FRAME, () => [2, 1900]))
+        expect(grown).toBe(1900)
+        expect(last(run(900, () => [2, 5]))[1]).toBe(grown)
+        expect(last(run(2500, () => [2, 5]))).toEqual([0, 10])
+    })
+
+    it("holds still, and starts the wait over, when there's no data", () => {
+        const run = axis([0, 100])
+        run(900, () => [2, 5])
+        expect(last(run(5000, () => undefined))).toEqual([0, 100])
+        expect(last(run(900, () => [2, 5]))).toEqual([0, 100])
+        expect(last(run(2000, () => [2, 5]))).toEqual([0, 10])
+    })
+
+    it('never widens the axis, even when it was tighter than its start', () => {
+        expect(last(axis([4, 6])(5000, () => [4.9, 5.1]))).toEqual([4, 6])
+    })
+
+    it("stays within the limits when the data is past them", () => {
+        const run = axis([-20, 50], {...padded, min: -20, max: 50})
+        const [min, max] = last(run(5000, () => [2, 500]))
+        expect(max).toBe(50)
+        expect(min).toBeLessThanOrEqual(0)
+        expect(min).toBeGreaterThan(-1)
+    })
+
+    it('moves evenly in the scale\'s own space (e.g. logarithmically)', () => {
+        const log = {...settings, domain: [1, 10] as Domain, padding: 0}
+        const domains = axis([1, 100_000], log, d3.scaleLog())(3000, () => [2, 5])
+        expect(last(domains)).toEqual([1, 10])
+        const moving = domains.map(([, max]) => Math.log10(max)).filter(max => max < 5 && max > 1.5)
+        const covered = moving.slice(1).map((max, i) => (moving[i] - max) / (moving[i] - 1))
+        covered.forEach(fraction => expect(fraction).toBeCloseTo(1 - Math.exp(-FRAME / 170), 6))
+    })
+
+    it('takes about as long however often it draws, but never jumps', () => {
+        const settledAt = (frame: number): number => {
+            const domains = axis([0, 100])(4000, () => [2, 5], frame)
+            return domains.findIndex(([, max]) => max === 10) * frame
+        }
+        expect(Math.abs(settledAt(8) - settledAt(40))).toBeLessThan(100)
+        const domains = axis([0, 100])(6000, () => [2, 5], 500)
+        const steps = domains.slice(1).map(([, max], i) => domains[i][1] - max)
+        expect(Math.max(...steps)).toBeLessThan(30)
+    })
+
+    it('settles for noisy data, without growing and tightening in turns', () => {
+        const run = axis([0, 1000], padded)
+        const noise = (time: number): Domain => [20 + 3 * Math.sin(time / 90), 70 + 6 * Math.sin(time / 130)]
+        expect(last(run(6000, noise))[1]).toBeLessThan(85)
+        // (it may still grow a little, for a new extreme, but it doesn't tighten again)
+        const domains = run(20_000, noise)
+        domains.slice(1).forEach(([min, max], i) => {
+            expect(min).toBeLessThanOrEqual(domains[i][0])
+            expect(max).toBeGreaterThanOrEqual(domains[i][1])
+        })
     })
 })

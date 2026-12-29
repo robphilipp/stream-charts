@@ -173,8 +173,8 @@ export interface ContinuousNumericAxis extends BaseAxis {
      */
     scale: ScaleContinuousNumeric<number, number>
     /**
-     * When set, the axis' domain grows to fit the data plotted against it, within the settings'
-     * limits (see `ContinuousAxis`'s `autoScale` prop). Set by the axis component, and applied by
+     * When set, the axis' domain grows to fit the data plotted against it (and tightens again, when
+     * asked to), within the settings' limits (see `ContinuousAxis`'s `autoScale` prop). Set by the axis component, and applied by
      * the plots that support it (for y-axes).
      */
     autoScale?: AutoScale

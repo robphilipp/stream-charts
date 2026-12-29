@@ -28,7 +28,7 @@ import {useDataSource, useDataSourceRunning, useInitialData} from "../hooks/useD
 import type {TimeSeriesChartData} from "../series/timeSeriesChartData";
 import {ContinuousAxisRange} from "../axes/ContinuousAxisRange";
 import {extentWith, visibleExtent} from "../axes/autoScale";
-import {growAutoScaledYAxes, useAutoScaleRestart} from "./plot-utils/autoScaleYAxes";
+import {fitAutoScaledYAxes, useAutoScaleRestart} from "./plot-utils/autoScaleYAxes";
 import {usePlotDimensions} from "../hooks/usePlotDimensions";
 import type {FastShiftArray} from "fast-shift-array";
 
@@ -427,14 +427,13 @@ export function ScatterPlot(props: Props): null {
             }
 
             /**
-             * Grows the auto-scaling y-axes (see `ContinuousAxis`'s `autoScale` prop) to fit the
+             * Fits the auto-scaling y-axes (see `ContinuousAxis`'s `autoScale` prop) to the
              * data that's on screen: the data of the shown series (those matching the filter)
              * within their x-axis' current window, including where their lines cross the window's
-             * edges (see `visibleExtent`). Since an axis only ever grows, the data that has
-             * scrolled off screen was already accounted for while it was on screen, so only the
-             * visible data needs checking each frame. Registered to run before the axes draw
-             * (they're at z-index 0), so the axes and the series are drawn with the grown domain
-             * in the same frame.
+             * edges (see `visibleExtent`). Data that has scrolled off screen doesn't count: an axis
+             * either keeps the room it grew for it, or tightens (see `autoScaleTighten`).
+             * Registered to run before the axes draw (they're at z-index 0), so the axes and the
+             * series are drawn with the new domain in the same frame.
              */
             const autoScaleYAxes = (): void => {
                 const withLine = interpolation !== NoCurveFactory
@@ -459,7 +458,7 @@ export function ScatterPlot(props: Props): null {
                     )
                 })
 
-                growAutoScaledYAxes(extents, {yAxes: yAxesState.axes, axisRangeFor, updateAxisRanges})
+                fitAutoScaledYAxes(extents, {yAxes: yAxesState.axes, axisRangeFor, updateAxisRanges}, running)
             }
 
             cc.register(`scatter-plot-autoscale-${chartId}`, autoScaleYAxes, -10)
