@@ -79,6 +79,8 @@ type BarChartState = {
     zoomState: BarPlotZoomState | undefined
     // whether the y-axes auto-scale (grow to fit the data)
     autoScaleYAxes: boolean
+    // whether the auto-scaling y-axes also tighten again
+    tightenYAxes: boolean
     // the auto-scaled y-axes' domains, kept so that their growth survives navigating away and back
     // (undefined until they've been auto-scaled)
     y1AutoScaledDomain: [min: number, max: number] | undefined
@@ -98,6 +100,7 @@ const initialState: BarChartState = {
     showWinMean: true,
     zoomState: undefined,
     autoScaleYAxes: false,
+    tightenYAxes: false,
     y1AutoScaledDomain: undefined,
     y2AutoScaledDomain: undefined,
 }
@@ -115,6 +118,7 @@ type BarChartActions = {
     setShowWinMean: (show: boolean) => void
     setZoomState: (zoomState: BarPlotZoomState) => void
     setAutoScaleYAxes: (autoScaleYAxes: boolean) => void
+    setTightenYAxes: (tightenYAxes: boolean) => void
     setY1AutoScaledDomain: (domain: [min: number, max: number]) => void
     setY2AutoScaledDomain: (domain: [min: number, max: number]) => void
     reset: () => void
@@ -164,6 +168,7 @@ export const useBarChartStore: UseBoundStore<StoreApi<BarChartStore>> = create<B
         // (turning auto-scaling on, or off, starts the axes afresh)
         setAutoScaleYAxes: (autoScaleYAxes: boolean) =>
             set({autoScaleYAxes, y1AutoScaledDomain: undefined, y2AutoScaledDomain: undefined}),
+        setTightenYAxes: (tightenYAxes: boolean) => set({tightenYAxes}),
         setY1AutoScaledDomain: (domain: [min: number, max: number]) => set({y1AutoScaledDomain: domain}),
         setY2AutoScaledDomain: (domain: [min: number, max: number]) => set({y2AutoScaledDomain: domain}),
 

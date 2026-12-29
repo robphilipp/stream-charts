@@ -103,7 +103,7 @@ What to install depends on what you'd like to do:
 npm install stream-charts react react-dom rxjs d3
 ```
 
-> This README describes version 2.3. New in 2.3: a [clock](#stream-clock) for streams that run slower or faster than real time, such as simulations. New in 2.2: three heatmaps, [over time](#heatmap-plot), [of two categories](#heatmap-plot-ordinal-2d), and [of points on a surface](#heatmap-plot-continuous-2d). New in 2.1: the [&lt;GeoPlot/&gt;](#geo-plot), which plots sensor events on a globe or a map, with a `GeoDataSource` that [rolls them up](#geo-rollups) by place; and smoother scrolling with [cadence](#performance) (`withCadence`). Since 2.1, the plots need React 19.2 or later. See [changes.md](changes.md) for the full list.
+> This README describes version 2.4. New in 2.4: [auto-scaling y-axes](#continuous-axis-autoscale) can also tighten again. New in 2.3: a [clock](#stream-clock) for streams that run slower or faster than real time, such as simulations. New in 2.2: three heatmaps, [over time](#heatmap-plot), [of two categories](#heatmap-plot-ordinal-2d), and [of points on a surface](#heatmap-plot-continuous-2d). New in 2.1: the [&lt;GeoPlot/&gt;](#geo-plot), which plots sensor events on a globe or a map, with a `GeoDataSource` that [rolls them up](#geo-rollups) by place; and smoother scrolling with [cadence](#performance) (`withCadence`). Since 2.1, the plots need React 19.2 or later. See [changes.md](changes.md) for the full list.
 >
 > Version 2's API is different from version 1's. To upgrade from 1.x, see [migrating from 1.x](#migrating).
 
@@ -651,14 +651,16 @@ A numeric axis, for time on the x-axis, or for values on either axis.
 | `font` | `Partial<AxesFont>` | The font of the ticks and label. |
 | `updateAxisBasedOnDomainValues` | `boolean` | When `true` (the default), the axis resets when the *values* of `domain` change, so you can pass a new tuple literal on each render. For charts that don't scroll, such as the Poincaré plot, set it to `false` to reset when the `domain` *object* changes instead, for example when the user picks a new function. |
 
-<span id="continuous-axis-autoscale">**Auto-scaling y-axes**</span> (scatter, bar, and outlier plots). With `autoScale`, a y-axis grows to fit the data on screen. It only ever grows, and goes back to `domain` when the plot's data is replaced, or when `domain` or the limits change.
+<span id="continuous-axis-autoscale">**Auto-scaling y-axes**</span> (scatter, bar, and outlier plots). With `autoScale`, a y-axis grows to fit the data on screen. By default, it only ever grows, and goes back to `domain` when the plot's data is replaced, or when `domain` or the limits change. With `autoScaleTighten`, it also tightens again once the data on screen no longer needs the room: after a spike has scrolled off, say.
 
 | prop | type | description |
 |---|---|---|
 | `autoScale` | `boolean` | Turns auto-scaling on (default `false`). Ignored, with a warning, on x-axes and in plots that don't support it. |
+| `autoScaleTighten` | `boolean` | Lets the axis tighten again (default `false`). When more than 15% of the axis, on a side, has been to spare for the delay, that side eases back, but never to less than `domain`. It only tightens while the data is streaming, and grows at once when it has to. In the bar plot, the min/max bars cover all of the data so far, so the axis can only tighten when they're hidden. |
+| `autoScaleTightenDelay` | `number` | How long there has to be room to spare, in milliseconds of real time (default 2,000). |
 | `autoScaleMin`, `autoScaleMax` | `number` | The limits the domain may grow to (default `-Infinity` and `Infinity`). |
 | `autoScalePadding` | `number` | The fraction of the axis left beyond the data's extreme (0 to 0.45, default 0.05). |
-| `autoScaledDomain`, `onAutoScale` | `[min, max]`, `(domain) => void` | Keep the grown domain across remounts: store what `onAutoScale` hands you, and pass it back as `autoScaledDomain`. |
+| `autoScaledDomain`, `onAutoScale` | `[min, max]`, `(domain) => void` | Keep the auto-scaled domain across remounts: store what `onAutoScale` hands you (when the axis grows, or has finished tightening), and pass it back as `autoScaledDomain`. |
 
 #### <span id="ordinal-axis">&lt;OrdinalAxis/&gt;</span>
 

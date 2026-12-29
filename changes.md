@@ -1,5 +1,11 @@
 # change history
 
+## version 2.4.0 (auto-scaling y-axes that tighten)
+
+**New**
+1. Added the `<ContinuousAxis>`'s `autoScaleTighten` and `autoScaleTightenDelay`, for auto-scaling y-axes that also tighten again once the data on screen no longer needs the room (e.g. when a spike has scrolled off screen), and not only grow. An axis eases back after it has had room to spare for the delay (2 seconds by default), and never gets tighter than its `domain`. It's off by default, so existing charts don't change.
+2. The scatter, bar, and outlier examples have a "tighten" checkbox, next to the one for auto-scaling.
+
 ## version 2.3.1 (README on npm)
 
 **Fixed**

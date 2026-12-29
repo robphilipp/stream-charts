@@ -187,6 +187,8 @@ export function StreamingScatterChart(props: Props): JSX.Element {
 
     const autoScaleYAxes = useScatterChartStore(state => state.autoScaleYAxes)
     const setAutoScaleYAxes = useScatterChartStore(state => state.setAutoScaleYAxes)
+    const tightenYAxes = useScatterChartStore(state => state.tightenYAxes)
+    const setTightenYAxes = useScatterChartStore(state => state.setTightenYAxes)
     // the auto-scaled y-axes' domains, kept in the store so that their growth survives navigating
     // away from the chart and back
     const y1AutoScaledDomain = useScatterChartStore(state => state.y1AutoScaledDomain)
@@ -561,15 +563,28 @@ export function StreamingScatterChart(props: Props): JSX.Element {
                                 labelColor={theme.color}
                                 onChange={() => setVisibility({...visibility, highlightAxes: !visibility.highlightAxes})}
                             />
-                            <Checkbox
-                                key={7}
-                                checked={autoScaleYAxes}
-                                label="auto-scale y-axes"
-                                backgroundColor={theme.backgroundColor}
-                                borderColor={theme.color}
-                                labelColor={theme.color}
-                                onChange={() => setAutoScaleYAxes(!autoScaleYAxes)}
-                            />
+                            <div style={{display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 12}}>
+                                <Checkbox
+                                    key={7}
+                                    checked={autoScaleYAxes}
+                                    label="auto-scale y-axes"
+                                    backgroundColor={theme.backgroundColor}
+                                    borderColor={theme.color}
+                                    labelColor={theme.color}
+                                    onChange={() => setAutoScaleYAxes(!autoScaleYAxes)}
+                                />
+                                {autoScaleYAxes &&
+                                    <Checkbox
+                                        key={20}
+                                        checked={tightenYAxes}
+                                        label="tighten"
+                                        backgroundColor={theme.backgroundColor}
+                                        borderColor={theme.color}
+                                        labelColor={theme.color}
+                                        onChange={() => setTightenYAxes(!tightenYAxes)}
+                                    />
+                                }
+                            </div>
                             <Checkbox
                                 key={2}
                                 checked={visibility.tracker && !running}
@@ -651,6 +666,7 @@ export function StreamingScatterChart(props: Props): JSX.Element {
                         location={AxisLocation.Left}
                         domain={autoScaleYAxes ? Y1_AUTO_SCALE_DOMAIN : Y1_DOMAIN}
                         autoScale={autoScaleYAxes}
+                        autoScaleTighten={tightenYAxes}
                         autoScaleMin={Y1_AUTO_SCALE_LIMITS[0]}
                         autoScaleMax={Y1_AUTO_SCALE_LIMITS[1]}
                         autoScaledDomain={y1AutoScaledDomain}
@@ -669,6 +685,7 @@ export function StreamingScatterChart(props: Props): JSX.Element {
                         scale={d3.scaleLog()}
                         domain={autoScaleYAxes ? Y2_AUTO_SCALE_DOMAIN : Y2_DOMAIN}
                         autoScale={autoScaleYAxes}
+                        autoScaleTighten={tightenYAxes}
                         autoScaleMin={Y2_AUTO_SCALE_LIMITS[0]}
                         autoScaleMax={Y2_AUTO_SCALE_LIMITS[1]}
                         autoScaledDomain={y2AutoScaledDomain}

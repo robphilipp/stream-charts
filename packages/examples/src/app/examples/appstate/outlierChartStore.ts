@@ -97,6 +97,8 @@ type OutlierChartState = {
     highlightAxes: boolean
     // whether the y-axis auto-scales (grows to fit the data)
     autoScaleYAxis: boolean
+    // whether the auto-scaling y-axis also tightens again
+    tightenYAxis: boolean
     // the auto-scaled y-axis' domain, kept so that its growth survives navigating away and back
     // (undefined until it's been auto-scaled)
     yAutoScaledDomain: Range | undefined
@@ -115,6 +117,7 @@ const initialState: OutlierChartState = {
     showTooltip: true,
     highlightAxes: false,
     autoScaleYAxis: false,
+    tightenYAxis: false,
     yAutoScaledDomain: undefined,
 }
 
@@ -130,6 +133,7 @@ type OutlierChartActions = {
     setShowTooltip: (show: boolean) => void
     setHighlightAxes: (highlight: boolean) => void
     setAutoScaleYAxis: (autoScaleYAxis: boolean) => void
+    setTightenYAxis: (tightenYAxis: boolean) => void
     setYAutoScaledDomain: (domain: Range) => void
 }
 
@@ -183,5 +187,6 @@ export const useOutlierChartStore: UseBoundStore<StoreApi<OutlierChartStore>> = 
         setHighlightAxes: (highlightAxes: boolean) => set({highlightAxes}),
         // (turning auto-scaling on, or off, starts the axis afresh)
         setAutoScaleYAxis: (autoScaleYAxis: boolean) => set({autoScaleYAxis, yAutoScaledDomain: undefined}),
+        setTightenYAxis: (tightenYAxis: boolean) => set({tightenYAxis}),
         setYAutoScaledDomain: (yAutoScaledDomain: Range) => set({yAutoScaledDomain}),
     })));
