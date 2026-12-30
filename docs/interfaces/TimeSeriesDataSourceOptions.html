@@ -12,7 +12,7 @@
 <h1>Interface TimeSeriesDataSourceOptions</h1></div>
 <div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">TimeSeriesDataSourceOptions</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#dropdataafter">dropDataAfter</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#generator">generator</a><span class="tsd-signature-symbol">:</span> <a href="../types/DataGenerator.html" class="tsd-signature-type tsd-kind-type-alias">DataGenerator</a><span class="tsd-signature-symbol">&lt;</span><a href="TimeSeriesChartData.html" class="tsd-signature-type tsd-kind-interface">TimeSeriesChartData</a><span class="tsd-signature-symbol">,</span> <a href="../types/TimeSeries.html" class="tsd-signature-type tsd-kind-type-alias">TimeSeries</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#initialdata">initialData</a><span class="tsd-signature-symbol">:</span> <a href="../types/TimeSeries.html" class="tsd-signature-type tsd-kind-type-alias">TimeSeries</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#onupdatedata">onUpdateData</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">seriesName</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-kind-parameter">data</span><span class="tsd-signature-symbol">:</span> <a href="Datum.html" class="tsd-signature-type tsd-kind-interface">Datum</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">)</span> <span class="tsd-signature-symbol">=&gt;</span> <span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#timegroupfor">timeGroupFor</a><span class="tsd-signature-symbol">?:</span> <a href="../types/TimeGroupFor.html" class="tsd-signature-type tsd-kind-type-alias">TimeGroupFor</a><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/a684ad7b8a27d09e0c8ff1427ccd19609b74c258/packages/stream-charts/src/app/charts/datasources/timeSeriesDataSource.ts#L39">datasources/timeSeriesDataSource.ts:39</a></li></ul></aside>
+<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/68b79fb1414dc5a7cd13c4ee599b86f000b153df/packages/stream-charts/src/app/charts/datasources/timeSeriesDataSource.ts#L39">datasources/timeSeriesDataSource.ts:39</a></li></ul></aside>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -36,28 +36,28 @@
 data arrives, also from the series that have no new data. Defaults to <code>Infinity</code> (never drop).</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/a684ad7b8a27d09e0c8ff1427ccd19609b74c258/packages/stream-charts/src/app/charts/datasources/timeSeriesDataSource.ts#L52">datasources/timeSeriesDataSource.ts:52</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/68b79fb1414dc5a7cd13c4ee599b86f000b153df/packages/stream-charts/src/app/charts/datasources/timeSeriesDataSource.ts#L52">datasources/timeSeriesDataSource.ts:52</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="generator"><span>generator</span><a href="#generator" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">generator</span><span class="tsd-signature-symbol">:</span> <a href="../types/DataGenerator.html" class="tsd-signature-type tsd-kind-type-alias">DataGenerator</a><span class="tsd-signature-symbol">&lt;</span><a href="TimeSeriesChartData.html" class="tsd-signature-type tsd-kind-interface">TimeSeriesChartData</a><span class="tsd-signature-symbol">,</span> <a href="../types/TimeSeries.html" class="tsd-signature-type tsd-kind-type-alias">TimeSeries</a><span class="tsd-signature-symbol">&gt;</span></div>
 <div class="tsd-comment tsd-typography"><p>Creates the observable of chart data each time the source starts</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/a684ad7b8a27d09e0c8ff1427ccd19609b74c258/packages/stream-charts/src/app/charts/datasources/timeSeriesDataSource.ts#L47">datasources/timeSeriesDataSource.ts:47</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/68b79fb1414dc5a7cd13c4ee599b86f000b153df/packages/stream-charts/src/app/charts/datasources/timeSeriesDataSource.ts#L47">datasources/timeSeriesDataSource.ts:47</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="initialdata"><span>initial<wbr/>Data</span><a href="#initialdata" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">initialData</span><span class="tsd-signature-symbol">:</span> <a href="../types/TimeSeries.html" class="tsd-signature-type tsd-kind-type-alias">TimeSeries</a><span class="tsd-signature-symbol">[]</span></div>
 <div class="tsd-comment tsd-typography"><p>The initial series, owned (and mutated in place) by the source from here on</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/a684ad7b8a27d09e0c8ff1427ccd19609b74c258/packages/stream-charts/src/app/charts/datasources/timeSeriesDataSource.ts#L43">datasources/timeSeriesDataSource.ts:43</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/68b79fb1414dc5a7cd13c4ee599b86f000b153df/packages/stream-charts/src/app/charts/datasources/timeSeriesDataSource.ts#L43">datasources/timeSeriesDataSource.ts:43</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="onupdatedata"><code class="tsd-tag">Optional</code><span>on<wbr/>Update<wbr/>Data</span><a href="#onupdatedata" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">onUpdateData</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">seriesName</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-kind-parameter">data</span><span class="tsd-signature-symbol">:</span> <a href="Datum.html" class="tsd-signature-type tsd-kind-interface">Datum</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">)</span> <span class="tsd-signature-symbol">=&gt;</span> <span class="tsd-signature-type">void</span></div>
 <div class="tsd-comment tsd-typography"><p>Called with each series' new data as it arrives</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/a684ad7b8a27d09e0c8ff1427ccd19609b74c258/packages/stream-charts/src/app/charts/datasources/timeSeriesDataSource.ts#L61">datasources/timeSeriesDataSource.ts:61</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/68b79fb1414dc5a7cd13c4ee599b86f000b153df/packages/stream-charts/src/app/charts/datasources/timeSeriesDataSource.ts#L61">datasources/timeSeriesDataSource.ts:61</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="timegroupfor"><code class="tsd-tag">Optional</code><span>time<wbr/>Group<wbr/>For</span><a href="#timegroupfor" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">timeGroupFor</span><span class="tsd-signature-symbol">?:</span> <a href="../types/TimeGroupFor.html" class="tsd-signature-type tsd-kind-type-alias">TimeGroupFor</a></div>
@@ -65,7 +65,7 @@ data arrives, also from the series that have no new data. Defaults to <code>Infi
 all series.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/a684ad7b8a27d09e0c8ff1427ccd19609b74c258/packages/stream-charts/src/app/charts/datasources/timeSeriesDataSource.ts#L57">datasources/timeSeriesDataSource.ts:57</a></li></ul></aside></section></section></details></div>
+<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/68b79fb1414dc5a7cd13c4ee599b86f000b153df/packages/stream-charts/src/app/charts/datasources/timeSeriesDataSource.ts#L57">datasources/timeSeriesDataSource.ts:57</a></li></ul></aside></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">

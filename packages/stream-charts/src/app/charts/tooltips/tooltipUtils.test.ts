@@ -2,6 +2,7 @@ import {
     boundingPoints,
     categoryTooltipY,
     defaultTooltipStyle,
+    errorText,
     scatterTooltipPointList,
     scatterTooltipPoints,
     sparklineFor,
@@ -12,6 +13,8 @@ import {
 } from "./tooltipUtils";
 import * as d3 from "d3";
 import type {OrdinalStringAxis} from "../axes/axes";
+import {type DatumError, datumOf} from "../series/timeSeries";
+import {formatNumber} from "../utils";
 
 type Point = { x: number, y: number }
 
@@ -289,5 +292,22 @@ describe('autocorrelation', () => {
 
     it('skips points whose value is not a number', () => {
         expect(autocorrelation(points(1, 2, NaN, 3, 4), 2)).toEqual(autocorrelation(points(1, 2, 3, 4), 2))
+    })
+})
+
+describe('errorText', () => {
+    const format = (value: number) => formatNumber(value, " ,.1f") + " µm"
+    const textFor = (error?: DatumError) => errorText(datumOf(1, 12.3, error), format)
+
+    it('should show the error in the form it was specified', () => {
+        expect(textFor(0.4)).toBe(" ± 0.4 µm")
+        expect(textFor({minus: 1, plus: 3})).toBe(" +3.0 µm / −1.0 µm")
+        expect(textFor({lower: 9, upper: 13})).toBe(" (9.0 µm to 13.0 µm)")
+    })
+
+    it('should be empty without a valid error', () => {
+        expect(textFor()).toBe("")
+        expect(textFor(-1)).toBe("")
+        expect(textFor({lower: 13, upper: 9})).toBe("")
     })
 })

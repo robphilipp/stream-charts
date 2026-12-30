@@ -43,8 +43,9 @@ import {buttonStyle} from "../ui/utils.ts";
 import {CommonExecutionControls} from "./controls/CommonExecutionControls.tsx";
 import {INTERPOLATIONS} from "./options/interpolations.ts";
 import {EXTERNAL_LEGEND_WIDTH, LEGEND_ANIMATION_DURATION_MS, LegendControl} from "./controls/LegendControl.tsx";
+import {ErrorDisplayControl} from "./controls/ErrorDisplayControl.tsx";
 import {InterpolationControl} from "./controls/InterpolationControl.tsx";
-import {AutoScaleIcon, FilterIcon, HighlightAxesIcon, InterpolationIcon, LagIcon, MarkersIcon, TooltipIcon, TrackerIcon} from "../ui/Icons.tsx";
+import {AutoScaleIcon, ErrorBarsIcon, FilterIcon, HighlightAxesIcon, InterpolationIcon, LagIcon, MarkersIcon, TooltipIcon, TrackerIcon} from "../ui/Icons.tsx";
 import {SeriesFilter} from "./controls/SeriesFilter.tsx";
 import {DropDataControl} from "./controls/DropDataControl.tsx";
 import {NumberOfSeriesControl} from "./controls/NumberOfSeriesControl.tsx";
@@ -195,6 +196,9 @@ export function StreamingScatterChart(props: Props): JSX.Element {
     const setY1AutoScaledDomain = useScatterChartStore(state => state.setY1AutoScaledDomain)
     const y2AutoScaledDomain = useScatterChartStore(state => state.y2AutoScaledDomain)
     const setY2AutoScaledDomain = useScatterChartStore(state => state.setY2AutoScaledDomain)
+
+    const errorDisplay = useScatterChartStore(state => state.errorDisplay)
+    const setErrorDisplay = useScatterChartStore(state => state.setErrorDisplay)
 
     const reset = useScatterChartStore(state => state.reset)
     //
@@ -496,6 +500,7 @@ export function StreamingScatterChart(props: Props): JSX.Element {
                             <HighlightAxesIcon color={visibility.highlightAxes ? theme.color : theme.disabledBackgroundColor}/>
                             <AutoScaleIcon color={autoScaleYAxes ? theme.color : theme.disabledBackgroundColor}/>
                             <MarkersIcon color={visibility.markers ? theme.color : theme.disabledBackgroundColor}/>
+                            <ErrorBarsIcon color={errorDisplay === "none" ? theme.disabledBackgroundColor : theme.color}/>
                             <InterpolationIcon color={selectedInterpolationName === "curveLinear" ? theme.disabledBackgroundColor : theme.color}/>
                         </CommonExecutionControls>
                         <CommonControls>
@@ -621,6 +626,11 @@ export function StreamingScatterChart(props: Props): JSX.Element {
                                     />
                                 }
                             </div>
+                            <ErrorDisplayControl
+                                theme={theme}
+                                errorDisplay={errorDisplay}
+                                setErrorDisplay={setErrorDisplay}
+                            />
                             <InterpolationControl
                                 theme={theme}
                                 selectedInterpolationName={selectedInterpolationName}
@@ -740,6 +750,7 @@ export function StreamingScatterChart(props: Props): JSX.Element {
                         zoomKeyModifiersRequired={true}
                         markerRadius={visibility.markers ? 2 : undefined}
                         hideMarkersWhileRunning={visibility.hideMarkersWhileRunning}
+                        errorDisplay={errorDisplay}
                         withCadence={cadence}
                         highlightAxesOnMouseOver={visibility.highlightAxes}
                         // timeWindowBehavior={TimeWindowBehavior.SQUEEZE}

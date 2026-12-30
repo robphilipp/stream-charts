@@ -103,7 +103,7 @@ What to install depends on what you'd like to do:
 npm install stream-charts react react-dom rxjs d3
 ```
 
-> This README describes version 2.4. New in 2.4: [auto-scaling y-axes](#continuous-axis-autoscale) can also tighten again. New in 2.3: a [clock](#stream-clock) for streams that run slower or faster than real time, such as simulations. New in 2.2: three heatmaps, [over time](#heatmap-plot), [of two categories](#heatmap-plot-ordinal-2d), and [of points on a surface](#heatmap-plot-continuous-2d). New in 2.1: the [&lt;GeoPlot/&gt;](#geo-plot), which plots sensor events on a globe or a map, with a `GeoDataSource` that [rolls them up](#geo-rollups) by place; and smoother scrolling with [cadence](#performance) (`withCadence`). Since 2.1, the plots need React 19.2 or later. See [changes.md](changes.md) for the full list.
+> This README describes version 2.4. New in 2.4: the scatter plot can show [error bars](#scatter-plot-errors), and [auto-scaling y-axes](#continuous-axis-autoscale) can also tighten again. New in 2.3: a [clock](#stream-clock) for streams that run slower or faster than real time, such as simulations. New in 2.2: three heatmaps, [over time](#heatmap-plot), [of two categories](#heatmap-plot-ordinal-2d), and [of points on a surface](#heatmap-plot-continuous-2d). New in 2.1: the [&lt;GeoPlot/&gt;](#geo-plot), which plots sensor events on a globe or a map, with a `GeoDataSource` that [rolls them up](#geo-rollups) by place; and smoother scrolling with [cadence](#performance) (`withCadence`). Since 2.1, the plots need React 19.2 or later. See [changes.md](changes.md) for the full list.
 >
 > Version 2's API is different from version 1's. To upgrade from 1.x, see [migrating from 1.x](#migrating).
 
@@ -310,7 +310,7 @@ A data source owns the stream. It holds the series, subscribes to the generator 
 
 | your data is... | data source | chart data | datum | plot |
 |---|---|---|---|---|
-| values over time | `TimeSeriesDataSource` | `TimeSeriesChartData` | `Datum` (`{x, y}`) | `<ScatterPlot>` |
+| values over time | `TimeSeriesDataSource` | `TimeSeriesChartData` | `Datum` (`{x, y}`, with an optional [`error`](#scatter-plot-errors)) | `<ScatterPlot>` |
 | events over time | `TimeSeriesDataSource` | `TimeSeriesChartData` | `Datum` (`{x, y}`) | `<RasterPlot>` |
 | points over time, to collect into time bins (rates, counts, means) | `TimeSeriesDataSource` | `TimeSeriesChartData` | `Datum` (`{x: time, y: value}`) | `<HeatmapPlot>` |
 | a sequence plotted against itself | `IteratesDataSource` | `IterateChartData` | `IterateDatum` (`{time, iterateN, iterateN_1}`) | `<PoincarePlot>` |
@@ -480,12 +480,12 @@ A series is a named array of data. Its data is held in a `FastShiftArray`, so th
 |---|---|
 | `emptySeries<D>(name)`, `emptySeriesFor<D>(names)` | empty series (a good start for streaming data) |
 | `seriesFrom<D>(name, data)` | a series holding the data |
-| `timeSeriesFromTuples(name, [[time, value], ...])` | a time series (scatter, raster, heatmap) |
+| `timeSeriesFromTuples(name, [[time, value], ...])`, or `[time, value, error]` | a time series (scatter, raster, heatmap) |
 | `iterateSeriesFromTuples(name, [[time, iterateN, iterateN_1], ...])` | an iterate series (Poincaré) |
 | `ordinateSeriesFromTuples(name, [[time, ordinal, value], ...])` | an ordinal series (bar, 2D heatmap) |
 | `outlierSeriesFor(name, measures, [[time, value, bounds], ...])`, `outlierSeriesFrom(name, data, measures)` | an outlier series |
 | `geoSeriesFrom<P>(name, events)` | a series of sensor events (geo) |
-| `datumOf(time, value)`, `iterateDatumOf(...)`, `ordinalDatumOf(...)`, `continuous2DDatumOf(...)`, `geoDatumOf(...)` | a single datum |
+| `datumOf(time, value, error?)`, `iterateDatumOf(...)`, `ordinalDatumOf(...)`, `continuous2DDatumOf(...)`, `geoDatumOf(...)` | a single datum |
 | `initialTimeSeriesChartData(series)`, `initialOrdinalChartData(series)` | chart data to start a stream from |
 
 > **Ownership:** `seriesFrom` wraps the array you hand it *by reference*. As data streams in and ages out, the library changes that array in place. If you keep your own reference to it, pass a copy (`data.slice()`) instead.
@@ -724,6 +724,27 @@ Values over time, drawn as lines, with optional markers. Both axes are `<Continu
 | `timeWindowBehavior` | `TimeWindowBehavior` | `SCROLL` (the default) scrolls the time axis as data passes its end. `SQUEEZE` compresses the time axis to fit all the data instead. |
 | `markerRadius` | `number` (px) | Draws a circle of this radius at each point. No markers when omitted. |
 | `hideMarkersWhileRunning` | `boolean` | Hides the markers while the data source is running, showing them when paused (default `true`). |
+| `errorDisplay` | `ErrorDisplay` | How to show the [errors](#scatter-plot-errors) of the points: `"bars"`, `"area"`, or `"none"` (the default). |
+| `errorOpacity` | `number` | The opacity of the shaded area, from 0 to 1 (default 0.2). |
+| `errorCapWidth` | `number` (px) | The width of the error bars' end caps (default 6; 0 for none). The caps are narrower, or left out, when the points are too close together for them. |
+
+<span id="scatter-plot-errors">**Error bars.**</span> A point can have an `error`, which comes with it as the data streams in. Specify it in the form that suits your data:
+
+| `error` | meaning |
+|---|---|
+| `2` | ±2 |
+| `{minus: 1, plus: 3}` | from 1 below the value to 3 above it |
+| `{lower: 9, upper: 13}` | from 9 to 13: the bounds themselves, such as those of a confidence interval |
+
+```tsx
+datumOf(time, value, 2)                        // or {x: time, y: value, error: 2}
+datumOf(time, value, {lower: 9, upper: 13})
+
+<ScatterPlot errorDisplay="bars"/>             // a vertical bar at each point
+<ScatterPlot errorDisplay="area"/>             // a shaded area around the line
+```
+
+Both are drawn in the series' own color, behind the lines, and the setting is for all of the plot's series. The area's edges follow the plot's `interpolation`. Points without an error have no bar, and the area breaks there; the same goes for an error that isn't valid (a negative distance, a lower bound above the upper one, or a number that isn't finite). On a log axis, an error that reaches 0 or below runs off the bottom of the plot. When the errors are shown, [auto-scaling y-axes](#continuous-axis-autoscale) make room for them. The `<ScatterPlotTooltipContent>` shows a point's error next to its value.
 
 ```tsx
 <Chart chartId={1} width={width} height={height} dataSource={dataSource} seriesStyles={seriesStyles}
@@ -1241,7 +1262,7 @@ The tooltip shows information about the *data* under the mouse: a line, a spike,
 
 Each content component also takes a `style` that overrides parts of the `<Tooltip>`'s style.
 
-**&lt;ScatterPlotTooltipContent/&gt;** shows a table of the points around the mouse – the point before and the point after (or the point under the mouse, when it's on one), and the change between them – followed by statistics of the series (its number of points, mean value, standard deviation, and mean interval between points) and a sparkline of its autocorrelation.
+**&lt;ScatterPlotTooltipContent/&gt;** shows a table of the points around the mouse – the point before and the point after (or the point under the mouse, when it's on one), and the change between them, with each value's error when it has one – followed by statistics of the series (its number of points, mean value, standard deviation, and mean interval between points) and a sparkline of its autocorrelation.
 
 | prop | description |
 |---|---|

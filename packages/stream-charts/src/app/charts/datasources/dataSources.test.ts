@@ -188,6 +188,20 @@ describe('TimeSeriesDataSource', () => {
         expect(onUpdateData).toHaveBeenCalledWith('a', [datumOf(10, 1)])
     })
 
+    it('streams in, and drops, the errors along with their points', () => {
+        const {source, generator} = controllableGenerator<TimeSeriesChartData>()
+        const dataSource = new TimeSeriesDataSource({
+            initialData: [seriesFrom<Datum>('a', [datumOf(0, 1, 5), datumOf(50, 1, 6)])],
+            generator,
+            dropDataAfter: 100,
+        })
+        dataSource.start()
+        source.next(timeSeriesData(new Map([['a', [datumOf(110, 2, {lower: 1, upper: 4}), datumOf(120, 3)]]])))
+        expect(Array.from(dataSource.seriesList()[0].data).map(({x, error}) => [x, error]))
+            .toEqual([[50, 6], [110, {lower: 1, upper: 4}], [120, undefined]])
+        dataSource.stop()
+    })
+
     it('drops data older than dropDataAfter relative to the time group\'s current time', () => {
         const {source, generator} = controllableGenerator<TimeSeriesChartData>()
         const dataSource = new TimeSeriesDataSource({
