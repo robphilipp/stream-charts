@@ -24,6 +24,7 @@ import {
     formatTime,
     Legend,
     LegendLocation,
+    NoCurveFactory,
     noop,
     regexFilter,
     ScatterPlot,
@@ -234,6 +235,8 @@ export function StreamingScatterChart(props: Props): JSX.Element {
     const [interpolation, setInterpolation] = useState<d3.CurveFactory>(
         () => interpolationFactoryFor(selectedInterpolationName).getOrElse(d3.curveLinear)
     )
+
+    const withLine = interpolation !== NoCurveFactory
 
     // whether the store has already been seeded with the initial data from the props
     const seededInitialDataRef = useRef<boolean>(false)
@@ -748,8 +751,9 @@ export function StreamingScatterChart(props: Props): JSX.Element {
                         // panEnabled={!running}
                         // zoomEnabled={!running}
                         zoomKeyModifiersRequired={true}
-                        markerRadius={visibility.markers ? 2 : undefined}
-                        hideMarkersWhileRunning={visibility.hideMarkersWhileRunning}
+                        // (without a line, the markers are all there is to see, so they're always shown)
+                        markerRadius={visibility.markers || !withLine ? 2 : undefined}
+                        hideMarkersWhileRunning={visibility.hideMarkersWhileRunning && withLine}
                         errorDisplay={errorDisplay}
                         withCadence={cadence}
                         highlightAxesOnMouseOver={visibility.highlightAxes}

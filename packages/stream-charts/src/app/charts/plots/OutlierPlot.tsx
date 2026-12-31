@@ -7,6 +7,7 @@ import {useChart} from "../hooks/useChart"
 import {useDataSource, useDataSourceRunning, useInitialData} from "../hooks/useDataSource";
 import {usePlotDimensions} from "../hooks/usePlotDimensions"
 import {type AxesAssignment, clipToArea} from "./plot-utils/plot"
+import {areaCurveFor} from "./plot-utils/constants";
 import type {CanvasContext} from "../d3types"
 import {seriesAt, canvasLocalPoint, type SeriesGeometry} from "./plot-utils/hitTesting"
 import {noop} from "../utils"
@@ -38,6 +39,7 @@ export interface Props {
     /**
      * The line interpolation curve factory. See the d3 documentation for curves at
      * {@link https://github.com/d3/d3-shape#curves} for information on available interpolations.
+     * Use `NoCurveFactory` to draw no line between the points (the bands then have straight edges).
      */
     interpolation?: d3.CurveFactory
     /**
@@ -275,7 +277,7 @@ export function OutlierPlot<M extends readonly number[] = readonly number[]>(pro
                             .x(d => xAxis.scale(d.datum.x) || 0)
                             .y0(d => yAxis.scale(d.bounds[bandIndex].lower) || 0)
                             .y1(d => yAxis.scale(d.bounds[bandIndex].upper) || 0)
-                            .curve(interpolation)
+                            .curve(areaCurveFor(interpolation))
                         const upperMeasure = series.measures[bandIndex]
                         const lowerMeasure = bandIndex > 0 ? series.measures[bandIndex - 1] : undefined
 
@@ -367,7 +369,7 @@ export function OutlierPlot<M extends readonly number[] = readonly number[]>(pro
                     if (xAxis === undefined || yAxis?.autoScale === undefined) return
 
                     const [start, end] = xAxis.scale.domain()
-                    // (the series' line and its bands' edges are always drawn as lines)
+                    // (the bands' edges are always drawn as lines, even when the series' own line isn't)
                     const seriesExtent = visibleExtent(
                         series.data, [start, end], yAxis.scale, true,
                         point => point.datum.x,

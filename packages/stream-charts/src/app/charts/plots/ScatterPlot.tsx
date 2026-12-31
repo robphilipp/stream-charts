@@ -22,7 +22,7 @@ import {
 import type {CanvasContext} from "../d3types";
 import {seriesAt, canvasLocalPoint, type SeriesGeometry} from "./plot-utils/hitTesting";
 import {firstIndexAtOrAfter, noop} from "../utils";
-import {NoCurveFactory} from "./plot-utils/constants";
+import {areaCurveFor, NoCurveFactory} from "./plot-utils/constants";
 import {timeSeriesAxisTimes, TimeWindowBehavior} from "../subscriptions/viewDrivers";
 import {useDataSource, useDataSourceRunning, useInitialData} from "../hooks/useDataSource";
 import type {TimeSeriesChartData} from "../series/timeSeriesChartData";
@@ -55,7 +55,8 @@ export interface Props {
     axisAssignments?: Map<string, AxesAssignment>
     /**
      * The line interpolation curve factory. See the d3 documentation for curves at
-     * {@link https://github.com/d3/d3-shape#curves} for information on available interpolations
+     * {@link https://github.com/d3/d3-shape#curves} for information on available interpolations.
+     * Use `NoCurveFactory` to draw no line between the points.
      */
     interpolation?: d3.CurveFactory
     /**
@@ -307,6 +308,7 @@ export function ScatterPlot(props: Props): null {
                 context2D.translate(margin.left, margin.top)
 
                 const newGeometry = new Map<string, SeriesGeometry>()
+                const withLine = interpolation !== NoCurveFactory
 
                 // the errors go first, for all the series, so that they don't cover any series' line
                 if (errorDisplay !== "none") {
@@ -333,7 +335,7 @@ export function ScatterPlot(props: Props): null {
                             // (thinner than the line, so that the bars of a thick line aren't clumsy)
                             drawErrorBars(context2D, stretches, errorColor, Math.max(1, width / 2), errorCapWidth)
                         } else {
-                            drawErrorArea(context2D, stretches, errorColor, errorOpacity, interpolation, width)
+                            drawErrorArea(context2D, stretches, errorColor, errorOpacity, areaCurveFor(interpolation), width)
                         }
                     })
                 }
@@ -425,7 +427,7 @@ export function ScatterPlot(props: Props): null {
                     // curveStep -- keep working exactly as they did with the SVG path)
                     context2D.strokeStyle = isHovered ? highlightColor : seriesColor
                     context2D.lineWidth = isHovered ? highlightWidth : lineWidth
-                    segments.forEach(segment => {
+                    if (withLine) segments.forEach(segment => {
                         const path = new Path2D(
                             d3.line().curve(interpolation)(segment) ?? ""
                         )
@@ -434,7 +436,8 @@ export function ScatterPlot(props: Props): null {
 
                     newGeometry.set(name, {
                         points: screenPoints,
-                        asLine: true,
+                        // (without a line, the mouse has to be over a point)
+                        asLine: withLine,
                         hitRadius: Math.max(6, (isHovered ? highlightWidth : lineWidth) + 4)
                     })
                     if (showMarkers) {
