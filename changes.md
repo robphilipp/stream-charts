@@ -1,6 +1,6 @@
 # change history
 
-## version 2.4.0 (error bars, and auto-scaling y-axes that tighten)
+## version 2.4.0 (error bars, and auto-scaling y-axes that tightens)
 
 **Fixed**
 1. With the `NoCurveFactory` as their `interpolation`, the `<ScatterPlot>` and `<OutlierPlot>` drew straight lines between the points, rather than no line. They now draw none, and the scatter plot's tooltip only shows when the mouse is over a point. The "No Line" interpolation of the examples works again, and the scatter example shows its markers with it.
