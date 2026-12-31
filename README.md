@@ -720,7 +720,7 @@ Values over time, drawn as lines, with optional markers. Both axes are `<Continu
 
 | prop | type | description |
 |---|---|---|
-| `interpolation` | `d3.CurveFactory` | How the line is drawn between points (default `d3.curveLinear`). Any [d3 curve](https://d3js.org/d3-shape/curve) works, such as `d3.curveMonotoneX` or `d3.curveStep`. |
+| `interpolation` | `d3.CurveFactory` | How the line is drawn between points (default `d3.curveLinear`). Any [d3 curve](https://d3js.org/d3-shape/curve) works, such as `d3.curveMonotoneX` or `d3.curveStep`. Use `NoCurveFactory` to draw no line, only the markers (set the `markerRadius`, too). |
 | `timeWindowBehavior` | `TimeWindowBehavior` | `SCROLL` (the default) scrolls the time axis as data passes its end. `SQUEEZE` compresses the time axis to fit all the data instead. |
 | `markerRadius` | `number` (px) | Draws a circle of this radius at each point. No markers when omitted. |
 | `hideMarkersWhileRunning` | `boolean` | Hides the markers while the data source is running, showing them when paused (default `true`). |
@@ -743,6 +743,11 @@ datumOf(time, value, {lower: 9, upper: 13})
 <ScatterPlot errorDisplay="bars"/>             // a vertical bar at each point
 <ScatterPlot errorDisplay="area"/>             // a shaded area around the line
 ```
+
+<picture>
+    <source media="(prefers-color-scheme: dark)" srcset="packages/examples/public/images/scatter-errors-dark.png">
+    <img src="packages/examples/public/images/scatter-errors-light.png" alt="two series with their errors, as vertical bars with end caps on the left, and as translucent areas around the lines on the right">
+</picture>
 
 Both are drawn in the series' own color, behind the lines, and the setting is for all of the plot's series. The area's edges follow the plot's `interpolation`. Points without an error have no bar, and the area breaks there; the same goes for an error that isn't valid (a negative distance, a lower bound above the upper one, or a number that isn't finite). On a log axis, an error that reaches 0 or below runs off the bottom of the plot. When the errors are shown, [auto-scaling y-axes](#continuous-axis-autoscale) make room for them. The `<ScatterPlotTooltipContent>` shows a point's error next to its value.
 
@@ -1031,7 +1036,7 @@ Values over time, like the scatter plot, with a translucent band for each confid
 
 | prop | type | description |
 |---|---|---|
-| `interpolation` | `d3.CurveFactory` | How the central line is drawn between points (default `d3.curveLinear`). |
+| `interpolation` | `d3.CurveFactory` | How the central line is drawn between points (default `d3.curveLinear`). Use `NoCurveFactory` to draw no line, only the bands and the points. |
 | `timeWindowBehavior` | `TimeWindowBehavior` | `SCROLL` (the default) or `SQUEEZE`, as for the scatter plot. |
 | `bandOpacity` | `number` | The fill opacity of the outermost (widest) band (default 0.15). |
 | `bandOpacityStep` | `number` | The opacity added for each tighter band (default 0.12). |

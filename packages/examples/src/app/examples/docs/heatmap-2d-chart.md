@@ -9,7 +9,7 @@ Use it for anything that's a table of numbers that keeps changing: the strengths
 <figure>
     <img src="./images/heatmap-2d-chart.png" alt="The 2D heatmap example: fifty rows by seventy-five columns of colored cells, forming curved bands of high and low values, with a color bar above the chart">
     <figcaption>
-        <b>Figure 10</b> The 2D heatmap, with its color bar. Each cell's color is the height of the waves at its row and column. The hatched cells have no data.
+        <b>Figure 11</b> The 2D heatmap, with its color bar. Each cell's color is the height of the waves at its row and column. The hatched cells have no data.
     </figcaption>
 </figure>
 
@@ -33,7 +33,7 @@ The zoom is still there when you switch to another tab and come back. **Reset** 
 <figure>
     <img src="./images/heatmap-2d-controls.png" alt="The 2D heatmap's two control bars, the second one expanded, with its controls outlined" width="460px">
     <figcaption>
-        <b>Figure 11</b> The 2D heatmap's two control bars. The second one, opened with its expand button, has the controls for the cells and their colors. The first one has the common controls (see the common controls page).
+        <b>Figure 12</b> The 2D heatmap's two control bars. The second one, opened with its expand button, has the controls for the cells and their colors. The first one has the common controls (see the common controls page).
     </figcaption>
 </figure>
 

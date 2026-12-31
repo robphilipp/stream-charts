@@ -9,7 +9,7 @@ The raster chart is the one to reach for when *when* something happened matters 
 <figure>
     <img src="./images/raster-chart.png" alt="The raster chart example: fifty neurons, one per row, each spike a short vertical line, with an external legend">
     <figcaption>
-        <b>Figure 6</b> The raster chart, with its legend. Each row is a neuron, and each short vertical line is a spike. The legend scrolls, since fifty neurons don't fit.
+        <b>Figure 7</b> The raster chart, with its legend. Each row is a neuron, and each short vertical line is a spike. The legend scrolls, since fifty neurons don't fit.
     </figcaption>
 </figure>
 
@@ -22,7 +22,7 @@ The chart's x-axis is time, and the y-axis is an *ordinal* (category) axis – o
 <figure>
     <img src="./images/raster-controls.png" alt="The raster chart's expanded control panel, with the one control just for the raster chart outlined: legend" width="460px">
     <figcaption>
-        <b>Figure 7</b> The raster chart's control panel, opened with the expand button. Only the outlined legend control is just for the raster chart – the rest are the common controls (see the common controls page).
+        <b>Figure 8</b> The raster chart's control panel, opened with the expand button. Only the outlined legend control is just for the raster chart – the rest are the common controls (see the common controls page).
     </figcaption>
 </figure>
 

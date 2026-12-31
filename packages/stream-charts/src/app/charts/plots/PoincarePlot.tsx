@@ -14,6 +14,7 @@ import {
     type SeriesLineStyle
 } from "../axes/axes";
 import type {CanvasContext} from "../d3types";
+import {NoCurveFactory} from "./plot-utils/constants";
 import {canvasLocalPoint, seriesAt, type SeriesGeometry} from "./plot-utils/hitTesting";
 import {fontStringFor, formatTime, noop, textDimensions} from "../utils";
 import type {Dimensions} from "../styling/margins";
@@ -80,7 +81,8 @@ export interface PoincarePlotZoomState {
 export interface Props {
     /**
      * The line interpolation curve factory. See the d3 documentation for curves at
-     * {@link https://github.com/d3/d3-shape#curves} for information on available interpolations
+     * {@link https://github.com/d3/d3-shape#curves} for information on available interpolations.
+     * Use `NoCurveFactory` to draw no line between the points.
      */
     interpolation?: d3.CurveFactory
     /**
@@ -413,7 +415,7 @@ export function PoincarePlot(props: Props): null {
                     // are colored by it
                     const dropped = colorizeLines ? droppedCountFor(dataSource, name) : 0
 
-                    if (interpolation !== undefined) {
+                    if (interpolation !== undefined && interpolation !== NoCurveFactory) {
                         const pathGenerator = d3.line<IteratePoint>()
                             .x(d => xAxis.scale(d.n || 0))
                             .y(d => yAxis.scale(d.n_1 || 0))

@@ -9,7 +9,7 @@ The heatmap is the one to reach for when there are too many series for lines, or
 <figure>
     <img src="./images/heatmap-chart.png" alt="The heatmap example: thirty-two rows of neurons, their firing rates over ten seconds as colors, forming broad, curved bands of high and low rates that drift down the rows, with a color bar above the chart">
     <figcaption>
-        <b>Figure 8</b> The heatmap, with its color bar. Each row is a neuron, and each cell of the heatmap is the mean of the readings of its firing rate over 25 ms. The bands are waves of activity, passing over the neurons.
+        <b>Figure 9</b> The heatmap, with its color bar. Each row is a neuron, and each cell of the heatmap is the mean of the readings of its firing rate over 25 ms. The bands are waves of activity, passing over the neurons.
     </figcaption>
 </figure>
 
@@ -35,7 +35,7 @@ The **color bar**, above the chart, says which colors stand for which values.
 <figure>
     <img src="./images/heatmap-controls.png" alt="The heatmap's two control bars, the second one expanded, with its controls outlined" width="460px">
     <figcaption>
-        <b>Figure 9</b> The heatmap's two control bars. The second one, opened with its expand button, has the controls for the cells and their colors. The first one has the common controls (see the common controls page).
+        <b>Figure 10</b> The heatmap's two control bars. The second one, opened with its expand button, has the controls for the cells and their colors. The first one has the common controls (see the common controls page).
     </figcaption>
 </figure>
 

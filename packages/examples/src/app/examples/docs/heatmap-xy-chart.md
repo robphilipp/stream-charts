@@ -9,7 +9,7 @@ Use it for anything that's measured (or just happens) at places on a surface: wh
 <figure>
     <img src="./images/heatmap-xy-chart.png" alt="The XY heatmap example: a surface of 15 by 10 meters, divided into small square cells, whose colors form curved bands of high and low values, with a color bar above the chart">
     <figcaption>
-        <b>Figure 12</b> The XY heatmap, with its color bar. Each cell's color is the mean of the measurements made there in the last 750 ms.
+        <b>Figure 13</b> The XY heatmap, with its color bar. Each cell's color is the mean of the measurements made there in the last 750 ms.
     </figcaption>
 </figure>
 
@@ -31,7 +31,7 @@ The zoom is still there when you switch to another tab and come back. **Reset** 
 <figure>
     <img src="./images/heatmap-xy-controls.png" alt="The XY heatmap's two control bars, the second one expanded, with its controls outlined" width="460px">
     <figcaption>
-        <b>Figure 13</b> The XY heatmap's two control bars. The second one, opened with its expand button, has the controls for the cells and their colors. The first one has the common controls (see the common controls page).
+        <b>Figure 14</b> The XY heatmap's two control bars. The second one, opened with its expand button, has the controls for the cells and their colors. The first one has the common controls (see the common controls page).
     </figcaption>
 </figure>
 
@@ -56,7 +56,7 @@ Set the **Interpolation** to "Smooth" and the **Color Levels** to 10, and the he
 <figure>
     <img src="./images/heatmap-xy-contours.png" alt="The XY heatmap with smooth interpolation and ten color levels: the waves are smooth, nested bands of color, and the color bar has ten steps">
     <figcaption>
-        <b>Figure 14</b> The same waves, with the smooth interpolation and ten color levels. Each band of color is a range of heights, and the edge between two bands is a contour line.
+        <b>Figure 15</b> The same waves, with the smooth interpolation and ten color levels. Each band of color is a range of heights, and the edge between two bands is a contour line.
     </figcaption>
 </figure>
 

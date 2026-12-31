@@ -31,6 +31,7 @@ And then there are the everyday features you'd expect from a charting library �
 - **Pause and resume.** Stop the data source, and start it again later. When it restarts, it hands your data generator the data it already has, so the stream can carry on from where it left off, rather than starting over (as all the examples' streams do).
 - **Highlighting.** Hovering over a series highlights it, and, if you like, the axes it's plotted against.
 - **Markers and lines.** Data points can have markers (which can be hidden while the data streams, to keep things calm), and the lines between them can use any of [d3](https://d3js.org)'s curves – or no line at all.
+- **Error bars.** The scatter chart can show the error of each data point, as vertical bars or as a shaded area around the line.
 - **Trackers.** A tracker follows the mouse, vertically or horizontally, with a label showing where it is on the axis – formatted however you like. It can report the mouse's position to your code, too.
 - **Axes that say what they mean.** Each axis gets a label and a font, and category axes can rotate their tick labels to fit them in.
 - **Keeping your place.** The charts report their axes' ranges as they scroll and zoom, and accept them back – so your application can keep a chart's view (and its zoom) when the chart comes and goes. And a reset puts the zoom back where it started.
