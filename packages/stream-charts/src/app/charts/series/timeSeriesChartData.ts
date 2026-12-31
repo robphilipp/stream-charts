@@ -1,4 +1,4 @@
-import type {Datum, TimeSeries} from "./timeSeries";
+import {type Datum, datumOf, type TimeSeries} from "./timeSeries";
 import {type ChartData, defaultChartData} from "../observables/ChartData";
 import {FastShiftArray} from "fast-shift-array";
 import {DEFAULT_COMPACTING_SIZE} from "./baseSeries";
@@ -72,10 +72,7 @@ export function initialTimeSeriesChartData(
         maxTimes: new Map(seriesList.map(series => [series.name, series.last().map(datum => datum.x).getOrElse(0)])),
         newPoints: new Map<string, Array<Datum>>(seriesList.map(series => [
             series.name,
-            FastShiftArray.fromArray([{
-                x: series.last().map(datum => datum.x).getOrElse(0),
-                y: series.last().map(datum => datum.y).getOrElse(0)
-            }], true, compactingSize)
+            FastShiftArray.fromArray([series.last().getOrElse(datumOf(0, 0))], true, compactingSize)
         ])),
         currentTime: currentTime
     }

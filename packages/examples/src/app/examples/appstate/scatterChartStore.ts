@@ -4,6 +4,7 @@ import {
     LegendLocation,
     TimeSeriesDataSource,
     type DataGenerator,
+    type ErrorDisplay,
     type TimeSeries,
     type TimeSeriesChartData,
 } from "stream-charts";
@@ -82,6 +83,8 @@ type ScatterChartState = {
     // (undefined until they've been auto-scaled)
     y1AutoScaledDomain: Range | undefined
     y2AutoScaledDomain: Range | undefined
+    // how the points' errors are shown
+    errorDisplay: ErrorDisplay
     // where the legend goes (kept here, so that it's still there when returning to the chart)
     legendLocation: LegendLocation
 }
@@ -100,6 +103,7 @@ const initialState: ScatterChartState = {
     tightenYAxes: false,
     y1AutoScaledDomain: undefined,
     y2AutoScaledDomain: undefined,
+    errorDisplay: "none",
     legendLocation: LegendLocation.EXTERNAL_CONTAINER,
 }
 
@@ -117,6 +121,7 @@ type ScatterChartActions = {
     setTightenYAxes: (tightenYAxes: boolean) => void
     setY1AutoScaledDomain: (domain: Range) => void
     setY2AutoScaledDomain: (domain: Range) => void
+    setErrorDisplay: (errorDisplay: ErrorDisplay) => void
     setLegendLocation: (legendLocation: LegendLocation) => void
     reset: () => void
 }
@@ -144,6 +149,8 @@ export const useScatterChartStore: UseBoundStore<StoreApi<ScatterChartStore>> = 
         // the compiled regex is derived from this in the component, so its reference only
         // changes when the filter value actually changes
         setFilterValue: filterValue => set({filterValue}),
+
+        setErrorDisplay: (errorDisplay: ErrorDisplay) => set({errorDisplay}),
 
         setLegendLocation: (legendLocation: LegendLocation) => set({legendLocation}),
 

@@ -29,6 +29,7 @@ import type {TimeSeriesChartData} from "../series/timeSeriesChartData";
 import {ContinuousAxisRange} from "../axes/ContinuousAxisRange";
 import {extentWith, visibleExtent} from "../axes/autoScale";
 import {fitAutoScaledYAxes, useAutoScaleRestart} from "./plot-utils/autoScaleYAxes";
+import {drawErrorArea, drawErrorBars, type ErrorDisplay, errorStretches, valuesWithErrors} from "./plot-utils/errorBars";
 import {usePlotDimensions} from "../hooks/usePlotDimensions";
 import type {FastShiftArray} from "fast-shift-array";
 
@@ -38,6 +39,9 @@ const MIN_POINT_HOVER_RADIUS = 6
 // the radii of the highlights on the points the tooltip shows: the hovered point, and the others
 const TOOLTIP_POINT_RADIUS = 5
 const TOOLTIP_NEIGHBOR_RADIUS = 3.5
+// the defaults for how the errors are drawn
+const ERROR_OPACITY = 0.2
+const ERROR_CAP_WIDTH = 6
 
 /**
  * The properties of the {@link ScatterPlot}
@@ -106,6 +110,23 @@ export interface Props {
      */
     hideMarkersWhileRunning?: boolean
     /**
+     * How to show the errors of the points that have one (see {@link Datum}'s `error`), in the
+     * series' color: as vertical `"bars"` at the points, as a shaded `"area"` around the line, or
+     * not at all (`"none"`, the default). When they're shown, auto-scaling y-axes make room for them.
+     */
+    errorDisplay?: ErrorDisplay
+    /**
+     * The opacity of the shaded area, from 0 to 1, when the `errorDisplay` is `"area"`. Defaults
+     * to 0.2.
+     */
+    errorOpacity?: number
+    /**
+     * The width (px) of the bars' end caps, when the `errorDisplay` is `"bars"`. Defaults to 6; use
+     * 0 for bars without caps. When the points are too close together for them, the caps are
+     * narrower, or left out.
+     */
+    errorCapWidth?: number
+    /**
      * When true, hovering over a series also highlights the x- and y-axes it is plotted
      * against (in the series' own highlight color/width). Defaults to `false`.
      */
@@ -145,6 +166,9 @@ export interface Props {
  *
  * When the data source is paused, hovering over a series shows the tooltip (when there's one),
  * and highlights the points it shows; a y-axis with `autoScale` set grows to fit the data on screen.
+ *
+ * Points can have an error (see {@link Datum}'s `error`), which `errorDisplay` shows as error bars, or
+ * as a shaded area around the line.
  *
  * @param props The properties associated with the scatter plot
  * @return `null` (the plot draws onto the chart's canvas)
@@ -202,6 +226,9 @@ export function ScatterPlot(props: Props): null {
         timeWindowBehavior = TimeWindowBehavior.SCROLL,
         markerRadius,
         hideMarkersWhileRunning = true,
+        errorDisplay = "none",
+        errorOpacity = ERROR_OPACITY,
+        errorCapWidth = ERROR_CAP_WIDTH,
         highlightAxesOnMouseOver = false,
         onZoomReset = noop,
     } = props
@@ -280,6 +307,36 @@ export function ScatterPlot(props: Props): null {
                 context2D.translate(margin.left, margin.top)
 
                 const newGeometry = new Map<string, SeriesGeometry>()
+
+                // the errors go first, for all the series, so that they don't cover any series' line
+                if (errorDisplay !== "none") {
+                    boundedSeries.forEach((data, name) => {
+                        if (!name.match(seriesFilter)) return
+                        const [xAxisLinear, yAxisLinear] = axesFor(
+                            name,
+                            axisAssignments,
+                            axisId => xAxesState.axisFor(axisId).getOrUndefined(),
+                            axisId => yAxesState.axisFor(axisId).getOrUndefined()
+                        )
+                        if (xAxisLinear === undefined || yAxisLinear === undefined) return
+
+                        const style = seriesStyles.get(name) || defaultLineStyle()
+                        const isHovered = hoveredSeriesName === name
+                        const errorColor = isHovered ? style.highlightColor : style.color
+                        const width = isHovered ? style.highlightWidth : style.lineWidth
+
+                        // (only the visible points, and the one before them, as for the line below)
+                        const [domainStart] = xAxisLinear.scale.domain()
+                        const start = Math.max(0, firstIndexAtOrAfter(data, domainStart, (d: Datum) => d.x) - 1)
+                        const stretches = errorStretches(data, start, xAxisLinear.scale, yAxisLinear.scale, plotDimensions.width)
+                        if (errorDisplay === "bars") {
+                            // (thinner than the line, so that the bars of a thick line aren't clumsy)
+                            drawErrorBars(context2D, stretches, errorColor, Math.max(1, width / 2), errorCapWidth)
+                        } else {
+                            drawErrorArea(context2D, stretches, errorColor, errorOpacity, interpolation, width)
+                        }
+                    })
+                }
 
                 boundedSeries.forEach((data, name) => {
                     // grab the x and y axes assigned to the series, and if either or both
@@ -430,7 +487,7 @@ export function ScatterPlot(props: Props): null {
              * Fits the auto-scaling y-axes (see `ContinuousAxis`'s `autoScale` prop) to the
              * data that's on screen: the data of the shown series (those matching the filter)
              * within their x-axis' current window, including where their lines cross the window's
-             * edges (see `visibleExtent`). Data that has scrolled off screen doesn't count: an axis
+             * edges (see `visibleExtent`), and their errors, when they're shown. Data that has scrolled off screen doesn't count: an axis
              * either keeps the room it grew for it, or tightens (see `autoScaleTighten`).
              * Registered to run before the axes draw (they're at z-index 0), so the axes and the
              * series are drawn with the new domain in the same frame.
@@ -449,7 +506,11 @@ export function ScatterPlot(props: Props): null {
                     if (xAxisLinear === undefined || yAxisLinear?.autoScale === undefined) return
 
                     const [start, end] = xAxisLinear.scale.domain()
-                    const seriesExtent = visibleExtent(series.data, [start, end], yAxisLinear.scale, withLine)
+                    const seriesExtent = visibleExtent(
+                        series.data, [start, end], yAxisLinear.scale, withLine,
+                        datum => datum.x,
+                        errorDisplay === "none" ? undefined : valuesWithErrors
+                    )
                     if (seriesExtent === undefined) return
                     const extent = extents.get(yAxisLinear.axisId)
                     extents.set(
@@ -468,6 +529,7 @@ export function ScatterPlot(props: Props): null {
         [
             chartId, plotDimensions, axisAssignments, xAxesState, yAxesState, seriesStyles, seriesFilter,
             interpolation, hoveredSeriesName, markerRadius, running, hideMarkersWhileRunning, axisRangeFor,
+            errorDisplay, errorOpacity, errorCapWidth,
             updateAxisRanges, color, backgroundColor, margin.left, margin.top
         ]
     )

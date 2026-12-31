@@ -4,6 +4,7 @@ import {type Series} from "../plots/plot-utils/plot";
 import {
     autocorrelation,
     boundingPoints,
+    errorText,
     type Sparkline,
     sparklineFor,
     type SeriesStatistics,
@@ -143,6 +144,8 @@ interface ScatterTooltipContent {
  * x-label     x_b        x_p       x_a
  * y-label     y_b        y_p       y_a
  * ```
+ * A value whose point has an error is followed by it: `12.3 ± 0.4`, `12.3 +3 / −1`, or
+ * `12.3 (9 to 13)`, depending on how the error was specified.
  * A point that doesn't exist (e.g. before the series' first point) shows a dash.
  *
  * Below the table, the statistics of the series' points in the window of data the chart holds:
@@ -292,6 +295,10 @@ function captureTooltipContent(
             MISSING_VALUE :
             formatter(value(shown.before), value(shown.after))
 
+    // the y-value, followed by its error when it has one
+    const yValueOf = (datum: Datum | undefined): string =>
+        `${valueOf(datum, formatters.y.value, yOf)}${datum === undefined ? '' : errorText(datum, formatters.y.value)}`
+
     const xOf = (datum: Datum): number => datum.x
     const yOf = (datum: Datum): number => datum.y
     return {
@@ -305,7 +312,7 @@ function captureTooltipContent(
             {
                 headers: [headers.before, headers.point, headers.after],
                 xValues: [shown.before, shown.point, shown.after].map(datum => valueOf(datum, formatters.x.value, xOf)),
-                yValues: [shown.before, shown.point, shown.after].map(datum => valueOf(datum, formatters.y.value, yOf)),
+                yValues: [shown.before, shown.point, shown.after].map(yValueOf),
                 emphasizedColumn: 1,
             } :
             // over a segment: the points on either side of the mouse, and the change between them
@@ -317,8 +324,8 @@ function captureTooltipContent(
                     changeOf(formatters.x.change, xOf)
                 ],
                 yValues: [
-                    valueOf(shown.before, formatters.y.value, yOf),
-                    valueOf(shown.after, formatters.y.value, yOf),
+                    yValueOf(shown.before),
+                    yValueOf(shown.after),
                     changeOf(formatters.y.change, yOf)
                 ],
             })

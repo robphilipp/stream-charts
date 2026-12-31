@@ -376,6 +376,21 @@ export function MarkersIcon(props: { color: string }): JSX.Element {
 }
 
 /**
+ * A filled circle on a vertical bar with end caps (an error bar)
+ * @param props The icon's color
+ * @return The icon
+ */
+export function ErrorBarsIcon(props: { color: string }): JSX.Element {
+    const {color} = props
+    return (
+        <svg width="12" height="16" style={{display: 'block', flexShrink: 0}}>
+            <path d="M2,1 H10 M6,1 V15 M2,15 H10" fill="none" stroke={color} strokeWidth={2}/>
+            <circle cx={6} cy={8} r={3} fill={color} stroke={color}/>
+        </svg>
+    )
+}
+
+/**
  * A line between two filled circles (the interpolation between points)
  * @param props The icon's color
  * @return The icon

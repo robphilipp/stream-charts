@@ -13,7 +13,7 @@
 <section class="tsd-panel">
 <ul class="tsd-signatures">
 <li class="">
-<div class="tsd-signature tsd-anchor-link" id="timeseriesfromtuples"><span class="tsd-kind-call-signature">timeSeriesFromTuples</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">name</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-kind-parameter">data</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-symbol">[</span><span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">]</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="../types/TimeSeries.html" class="tsd-signature-type tsd-kind-type-alias">TimeSeries</a><a href="#timeseriesfromtuples" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-signature tsd-anchor-link" id="timeseriesfromtuples"><span class="tsd-kind-call-signature">timeSeriesFromTuples</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">name</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">data</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-symbol">[</span>x<span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span> y<span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span> error<span class="tsd-signature-symbol">?:</span> <a href="../types/DatumError.html" class="tsd-signature-type tsd-kind-type-alias">DatumError</a><span class="tsd-signature-symbol">]</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="../types/TimeSeries.html" class="tsd-signature-type tsd-kind-type-alias">TimeSeries</a><a href="#timeseriesfromtuples" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Creates a series from the name and the optional array of (x, y) pairs (tuples)</p>
 </div>
@@ -23,8 +23,9 @@
 <li><span><span class="tsd-kind-parameter">name</span>: <span class="tsd-signature-type">string</span></span>
 <div class="tsd-comment tsd-typography"><p>The name of the series</p>
 </div></li>
-<li><span><span class="tsd-kind-parameter">data</span>: <span class="tsd-signature-symbol">[</span><span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">]</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol"> = []</span></span>
-<div class="tsd-comment tsd-typography"><p>The optional array of (x, y) pairs (tuples)</p>
+<li><span><span class="tsd-kind-parameter">data</span>: <span class="tsd-signature-symbol">[</span>x<span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span> y<span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span> error<span class="tsd-signature-symbol">?:</span> <a href="../types/DatumError.html" class="tsd-signature-type tsd-kind-type-alias">DatumError</a><span class="tsd-signature-symbol">]</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol"> = []</span></span>
+<div class="tsd-comment tsd-typography"><p>The optional array of (x, y) pairs (tuples), or (x, y, error) for the points that
+have an error</p>
 </div></li></ul></div>
 <h4 class="tsd-returns-title">Returns <a href="../types/TimeSeries.html" class="tsd-signature-type tsd-kind-type-alias">TimeSeries</a></h4><p>A <a href="../types/TimeSeries.html" class="tsd-kind-type-alias">TimeSeries</a> that can be used by, e.g., the <code>ScatterPlot</code> and the <code>RasterPlot</code></p>
 
@@ -36,7 +37,7 @@
 </ul>
 </div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/a684ad7b8a27d09e0c8ff1427ccd19609b74c258/packages/stream-charts/src/app/charts/series/timeSeries.ts#L39">series/timeSeries.ts:39</a></li></ul></aside></div></li></ul></section></div>
+<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/68b79fb1414dc5a7cd13c4ee599b86f000b153df/packages/stream-charts/src/app/charts/series/timeSeries.ts#L79">series/timeSeries.ts:79</a></li></ul></aside></div></li></ul></section></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">
