@@ -77,6 +77,7 @@ export {GeoProjections, type GeoPlotViewState, type GeoProjectionName} from "./p
 export {type GeoTooltipMetadata} from "./plots/geo-utils/geoMarkers"
 export {type GeoFlash, type GeoFlashOptions} from "./plots/geo-utils/geoFlashes"
 export {type GeoBox as GeoViewBox, type GeoDetail, type GeoLayer, type GeoMapData} from "./plots/geo-utils/geoLayers"
+export {type ErrorDisplay} from "./plots/plot-utils/errorBars"
 export {assignAxes, type AxesAssignment, type Series} from "./plots/plot-utils/plot"
 export {NoCurveFactory, BAR_CHART_TOOLTIP_PROVIDER_IDS} from "./plots/plot-utils/constants"
 export {
@@ -222,7 +223,7 @@ export {
 } from "./series/baseSeries"
 
 // time series (scatter, raster, and heatmap)
-export {datumOf, timeSeriesFromTuples, type Datum, type TimeSeries} from "./series/timeSeries"
+export {datumOf, timeSeriesFromTuples, type Datum, type DatumError, type TimeSeries} from "./series/timeSeries"
 export {
     initialTimeSeriesChartData,
     type TimeSeriesChartData,

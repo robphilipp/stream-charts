@@ -205,6 +205,8 @@ export function StreamingBarChart(props: Props): JSX.Element {
 
     const autoScaleYAxes = useBarChartStore(state => state.autoScaleYAxes)
     const setAutoScaleYAxes = useBarChartStore(state => state.setAutoScaleYAxes)
+    const tightenYAxes = useBarChartStore(state => state.tightenYAxes)
+    const setTightenYAxes = useBarChartStore(state => state.setTightenYAxes)
     // the auto-scaled y-axes' domains, kept in the store so that their growth survives navigating
     // away from the chart and back
     const y1AutoScaledDomain = useBarChartStore(state => state.y1AutoScaledDomain)
@@ -450,15 +452,28 @@ export function StreamingBarChart(props: Props): JSX.Element {
                                 labelColor={theme.color}
                                 onChange={() => setVisibility({...visibility, highlightAxes: !visibility.highlightAxes})}
                             />
-                            <Checkbox
-                                key={9}
-                                checked={autoScaleYAxes}
-                                label="auto-scale y-axes"
-                                backgroundColor={theme.backgroundColor}
-                                borderColor={theme.color}
-                                labelColor={theme.color}
-                                onChange={() => setAutoScaleYAxes(!autoScaleYAxes)}
-                            />
+                            <div style={{display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 12}}>
+                                <Checkbox
+                                    key={9}
+                                    checked={autoScaleYAxes}
+                                    label="auto-scale y-axes"
+                                    backgroundColor={theme.backgroundColor}
+                                    borderColor={theme.color}
+                                    labelColor={theme.color}
+                                    onChange={() => setAutoScaleYAxes(!autoScaleYAxes)}
+                                />
+                                {autoScaleYAxes &&
+                                    <Checkbox
+                                        key={20}
+                                        checked={tightenYAxes}
+                                        label="tighten"
+                                        backgroundColor={theme.backgroundColor}
+                                        borderColor={theme.color}
+                                        labelColor={theme.color}
+                                        onChange={() => setTightenYAxes(!tightenYAxes)}
+                                    />
+                                }
+                            </div>
                         </CommonControls>
                     </ExpandableControlBar>
                     <ExpandableControlBar
@@ -599,6 +614,7 @@ export function StreamingBarChart(props: Props): JSX.Element {
                         location={AxisLocation.Left}
                         domain={autoScaleYAxes ? Y_AUTO_SCALE_DOMAIN : Y_DOMAIN}
                         autoScale={autoScaleYAxes}
+                        autoScaleTighten={tightenYAxes}
                         autoScaleMin={Y_AUTO_SCALE_LIMITS[0]}
                         autoScaleMax={Y_AUTO_SCALE_LIMITS[1]}
                         autoScaledDomain={y1AutoScaledDomain}
@@ -610,6 +626,7 @@ export function StreamingBarChart(props: Props): JSX.Element {
                         location={AxisLocation.Right}
                         domain={autoScaleYAxes ? Y_AUTO_SCALE_DOMAIN : Y_DOMAIN}
                         autoScale={autoScaleYAxes}
+                        autoScaleTighten={tightenYAxes}
                         autoScaleMin={Y_AUTO_SCALE_LIMITS[0]}
                         autoScaleMax={Y_AUTO_SCALE_LIMITS[1]}
                         autoScaledDomain={y2AutoScaledDomain}

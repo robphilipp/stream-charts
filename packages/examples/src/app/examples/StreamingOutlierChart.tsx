@@ -185,6 +185,8 @@ export function StreamingOutlierChart(props: Props): JSX.Element {
     const setHighlightAxes = useOutlierChartStore(state => state.setHighlightAxes)
     const autoScaleYAxis = useOutlierChartStore(state => state.autoScaleYAxis)
     const setAutoScaleYAxis = useOutlierChartStore(state => state.setAutoScaleYAxis)
+    const tightenYAxis = useOutlierChartStore(state => state.tightenYAxis)
+    const setTightenYAxis = useOutlierChartStore(state => state.setTightenYAxis)
     // the auto-scaled y-axis' domain, kept in the store so that its growth survives navigating
     // away from the chart and back
     const yAutoScaledDomain = useOutlierChartStore(state => state.yAutoScaledDomain)
@@ -427,15 +429,28 @@ export function StreamingOutlierChart(props: Props): JSX.Element {
                                 labelColor={theme.color}
                                 onChange={() => setHighlightAxes(!highlightAxes)}
                             />
-                            <Checkbox
-                                key={7}
-                                checked={autoScaleYAxis}
-                                label="auto-scale y-axis"
-                                backgroundColor={theme.backgroundColor}
-                                borderColor={theme.color}
-                                labelColor={theme.color}
-                                onChange={() => setAutoScaleYAxis(!autoScaleYAxis)}
-                            />
+                            <div style={{display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 12}}>
+                                <Checkbox
+                                    key={7}
+                                    checked={autoScaleYAxis}
+                                    label="auto-scale y-axis"
+                                    backgroundColor={theme.backgroundColor}
+                                    borderColor={theme.color}
+                                    labelColor={theme.color}
+                                    onChange={() => setAutoScaleYAxis(!autoScaleYAxis)}
+                                />
+                                {autoScaleYAxis &&
+                                    <Checkbox
+                                        key={20}
+                                        checked={tightenYAxis}
+                                        label="tighten"
+                                        backgroundColor={theme.backgroundColor}
+                                        borderColor={theme.color}
+                                        labelColor={theme.color}
+                                        onChange={() => setTightenYAxis(!tightenYAxis)}
+                                    />
+                                }
+                            </div>
                             <Divider theme={theme}/>
                             <InterpolationControl
                                 theme={theme}
@@ -481,6 +496,7 @@ export function StreamingOutlierChart(props: Props): JSX.Element {
                         location={AxisLocation.Left}
                         domain={autoScaleYAxis ? Y_AUTO_SCALE_DOMAIN : Y_DOMAIN}
                         autoScale={autoScaleYAxis}
+                        autoScaleTighten={tightenYAxis}
                         autoScaleMin={Y_AUTO_SCALE_LIMITS[0]}
                         autoScaleMax={Y_AUTO_SCALE_LIMITS[1]}
                         autoScaledDomain={yAutoScaledDomain}

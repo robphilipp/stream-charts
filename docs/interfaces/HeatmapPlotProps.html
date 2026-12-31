@@ -15,7 +15,7 @@
 </div></section>
 <div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">HeatmapPlotProps</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#aggregation">aggregation</a><span class="tsd-signature-symbol">:</span> <a href="../types/Aggregation.html" class="tsd-signature-type tsd-kind-type-alias">Aggregation</a><span class="tsd-signature-symbol">&lt;</span><a href="Datum.html" class="tsd-signature-type tsd-kind-interface">Datum</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#autoscalepercentile">autoScalePercentile</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#axisassignments">axisAssignments</a><span class="tsd-signature-symbol">?:</span> <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map" class="tsd-signature-type external" target="_blank">Map</a><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <a href="AxesAssignment.html" class="tsd-signature-type tsd-kind-interface">AxesAssignment</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#colorinterpolator">colorInterpolator</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">fraction</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">)</span> <span class="tsd-signature-symbol">=&gt;</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#colorlevels">colorLevels</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#emptycellcolor">emptyCellColor</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#highlightaxesonmouseover">highlightAxesOnMouseOver</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#missingdata">missingData</a><span class="tsd-signature-symbol">?:</span> <a href="../types/MissingDataPolicy.html" class="tsd-signature-type tsd-kind-type-alias">MissingDataPolicy</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#onvaluerangechange">onValueRangeChange</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">range</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-symbol">[</span>min<span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span> max<span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">]</span><span class="tsd-signature-symbol">)</span> <span class="tsd-signature-symbol">=&gt;</span> <span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#onzoomreset">onZoomReset</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">resetZoom</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-symbol">()</span> <span class="tsd-signature-symbol">=&gt;</span> <span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">)</span> <span class="tsd-signature-symbol">=&gt;</span> <span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#panenabled">panEnabled</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#timebinsize">timeBinSize</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#valuedomain">valueDomain</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-symbol">[</span>min<span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span> max<span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#withcadence">withCadence</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#zoomenabled">zoomEnabled</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#zoomkeymodifiersrequired">zoomKeyModifiersRequired</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/bd246eb87838cb5fa8b197f36ac2a4bbb79b009b/packages/stream-charts/src/app/charts/plots/HeatmapPlot.tsx#L56">plots/HeatmapPlot.tsx:56</a></li></ul></aside>
+<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/43d2c0bad51907f5fb119bc56081c2c432d0ec24/packages/stream-charts/src/app/charts/plots/HeatmapPlot.tsx#L56">plots/HeatmapPlot.tsx:56</a></li></ul></aside>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -52,7 +52,7 @@ of the cell's points. Give a function that keeps its identity from one render to
 it outside the component), as a new one recalculates all the cells.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/bd246eb87838cb5fa8b197f36ac2a4bbb79b009b/packages/stream-charts/src/app/charts/plots/HeatmapPlot.tsx#L68">plots/HeatmapPlot.tsx:68</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/43d2c0bad51907f5fb119bc56081c2c432d0ec24/packages/stream-charts/src/app/charts/plots/HeatmapPlot.tsx#L68">plots/HeatmapPlot.tsx:68</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="autoscalepercentile"><code class="tsd-tag">Optional</code><span>auto<wbr/>Scale<wbr/>Percentile</span><a href="#autoscalepercentile" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">autoScalePercentile</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
@@ -61,7 +61,7 @@ default 0.99), so that a few very high cells don't wash out the rest. It moves s
 data scrolls.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/bd246eb87838cb5fa8b197f36ac2a4bbb79b009b/packages/stream-charts/src/app/charts/plots/HeatmapPlot.tsx#L105">plots/HeatmapPlot.tsx:105</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/43d2c0bad51907f5fb119bc56081c2c432d0ec24/packages/stream-charts/src/app/charts/plots/HeatmapPlot.tsx#L105">plots/HeatmapPlot.tsx:105</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="axisassignments"><code class="tsd-tag">Optional</code><span>axis<wbr/>Assignments</span><a href="#axisassignments" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">axisAssignments</span><span class="tsd-signature-symbol">?:</span> <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map" class="tsd-signature-type external" target="_blank">Map</a><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <a href="AxesAssignment.html" class="tsd-signature-type tsd-kind-interface">AxesAssignment</a><span class="tsd-signature-symbol">&gt;</span></div>
@@ -70,7 +70,7 @@ the value is an <a href="AxesAssignment.html" class="tsd-kind-interface">AxesAss
 y-axis (the rows, ordinal). Series without one use the first x- and y-axes.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/bd246eb87838cb5fa8b197f36ac2a4bbb79b009b/packages/stream-charts/src/app/charts/plots/HeatmapPlot.tsx#L74">plots/HeatmapPlot.tsx:74</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/43d2c0bad51907f5fb119bc56081c2c432d0ec24/packages/stream-charts/src/app/charts/plots/HeatmapPlot.tsx#L74">plots/HeatmapPlot.tsx:74</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="colorinterpolator"><code class="tsd-tag">Optional</code><span>color<wbr/>Interpolator</span><a href="#colorinterpolator" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">colorInterpolator</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">fraction</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">)</span> <span class="tsd-signature-symbol">=&gt;</span> <span class="tsd-signature-type">string</span></div>
@@ -78,14 +78,14 @@ y-axis (the rows, ordinal). Series without one use the first x- and y-axes.</p>
 to d3's <code>interpolateMagma</code> (dark for low values, bright for high ones).</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/bd246eb87838cb5fa8b197f36ac2a4bbb79b009b/packages/stream-charts/src/app/charts/plots/HeatmapPlot.tsx#L94">plots/HeatmapPlot.tsx:94</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/43d2c0bad51907f5fb119bc56081c2c432d0ec24/packages/stream-charts/src/app/charts/plots/HeatmapPlot.tsx#L94">plots/HeatmapPlot.tsx:94</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="colorlevels"><code class="tsd-tag">Optional</code><span>color<wbr/>Levels</span><a href="#colorlevels" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">colorLevels</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
 <div class="tsd-comment tsd-typography"><p>The number of distinct colors (default 64): cells are drawn in batches, one per color</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/bd246eb87838cb5fa8b197f36ac2a4bbb79b009b/packages/stream-charts/src/app/charts/plots/HeatmapPlot.tsx#L124">plots/HeatmapPlot.tsx:124</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/43d2c0bad51907f5fb119bc56081c2c432d0ec24/packages/stream-charts/src/app/charts/plots/HeatmapPlot.tsx#L124">plots/HeatmapPlot.tsx:124</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="emptycellcolor"><code class="tsd-tag">Optional</code><span>empty<wbr/>Cell<wbr/>Color</span><a href="#emptycellcolor" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">emptyCellColor</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span></div>
@@ -95,14 +95,14 @@ to d3's <code>interpolateMagma</code> (dark for low values, bright for high ones
 show through a translucent color.)</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/bd246eb87838cb5fa8b197f36ac2a4bbb79b009b/packages/stream-charts/src/app/charts/plots/HeatmapPlot.tsx#L122">plots/HeatmapPlot.tsx:122</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/43d2c0bad51907f5fb119bc56081c2c432d0ec24/packages/stream-charts/src/app/charts/plots/HeatmapPlot.tsx#L122">plots/HeatmapPlot.tsx:122</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="highlightaxesonmouseover"><code class="tsd-tag">Optional</code><span>highlight<wbr/>Axes<wbr/>On<wbr/>Mouse<wbr/>Over</span><a href="#highlightaxesonmouseover" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">highlightAxesOnMouseOver</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span></div>
 <div class="tsd-comment tsd-typography"><p>When true, hovering over a row also highlights its axes. Defaults to <code>false</code>.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/bd246eb87838cb5fa8b197f36ac2a4bbb79b009b/packages/stream-charts/src/app/charts/plots/HeatmapPlot.tsx#L87">plots/HeatmapPlot.tsx:87</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/43d2c0bad51907f5fb119bc56081c2c432d0ec24/packages/stream-charts/src/app/charts/plots/HeatmapPlot.tsx#L87">plots/HeatmapPlot.tsx:87</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="missingdata"><code class="tsd-tag">Optional</code><span>missing<wbr/>Data</span><a href="#missingdata" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">missingData</span><span class="tsd-signature-symbol">?:</span> <a href="../types/MissingDataPolicy.html" class="tsd-signature-type tsd-kind-type-alias">MissingDataPolicy</a></div>
@@ -114,7 +114,7 @@ than 400,000 cells in view.</p>
 interpolating would make up events.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/bd246eb87838cb5fa8b197f36ac2a4bbb79b009b/packages/stream-charts/src/app/charts/plots/HeatmapPlot.tsx#L115">plots/HeatmapPlot.tsx:115</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/43d2c0bad51907f5fb119bc56081c2c432d0ec24/packages/stream-charts/src/app/charts/plots/HeatmapPlot.tsx#L115">plots/HeatmapPlot.tsx:115</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="onvaluerangechange"><code class="tsd-tag">Optional</code><span>on<wbr/>Value<wbr/>Range<wbr/>Change</span><a href="#onvaluerangechange" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">onValueRangeChange</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">range</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-symbol">[</span>min<span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span> max<span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">]</span><span class="tsd-signature-symbol">)</span> <span class="tsd-signature-symbol">=&gt;</span> <span class="tsd-signature-type">void</span></div>
@@ -122,21 +122,21 @@ interpolating would make up events.</p>
 beside the plot): the <code>valueDomain</code>, or the automatic range.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/bd246eb87838cb5fa8b197f36ac2a4bbb79b009b/packages/stream-charts/src/app/charts/plots/HeatmapPlot.tsx#L129">plots/HeatmapPlot.tsx:129</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/43d2c0bad51907f5fb119bc56081c2c432d0ec24/packages/stream-charts/src/app/charts/plots/HeatmapPlot.tsx#L129">plots/HeatmapPlot.tsx:129</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="onzoomreset"><code class="tsd-tag">Optional</code><span>on<wbr/>Zoom<wbr/>Reset</span><a href="#onzoomreset" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">onZoomReset</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">resetZoom</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-symbol">()</span> <span class="tsd-signature-symbol">=&gt;</span> <span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">)</span> <span class="tsd-signature-symbol">=&gt;</span> <span class="tsd-signature-type">void</span></div>
 <div class="tsd-comment tsd-typography"><p>Hands the caller a function that resets d3-zoom's state (see <a href="../functions/ScatterPlot.html" class="tsd-kind-function">ScatterPlot</a>'s identical prop)</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/bd246eb87838cb5fa8b197f36ac2a4bbb79b009b/packages/stream-charts/src/app/charts/plots/HeatmapPlot.tsx#L89">plots/HeatmapPlot.tsx:89</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/43d2c0bad51907f5fb119bc56081c2c432d0ec24/packages/stream-charts/src/app/charts/plots/HeatmapPlot.tsx#L89">plots/HeatmapPlot.tsx:89</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="panenabled"><code class="tsd-tag">Optional</code><span>pan<wbr/>Enabled</span><a href="#panenabled" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">panEnabled</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span></div>
 <div class="tsd-comment tsd-typography"><p>Enables panning (default is false)</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/bd246eb87838cb5fa8b197f36ac2a4bbb79b009b/packages/stream-charts/src/app/charts/plots/HeatmapPlot.tsx#L76">plots/HeatmapPlot.tsx:76</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/43d2c0bad51907f5fb119bc56081c2c432d0ec24/packages/stream-charts/src/app/charts/plots/HeatmapPlot.tsx#L76">plots/HeatmapPlot.tsx:76</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="timebinsize"><span>time<wbr/>Bin<wbr/>Size</span><a href="#timebinsize" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">timeBinSize</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
@@ -144,7 +144,7 @@ beside the plot): the <code>valueDomain</code>, or the automatic range.</p>
 The points of a row that are in the same bin make up a cell.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/bd246eb87838cb5fa8b197f36ac2a4bbb79b009b/packages/stream-charts/src/app/charts/plots/HeatmapPlot.tsx#L61">plots/HeatmapPlot.tsx:61</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/43d2c0bad51907f5fb119bc56081c2c432d0ec24/packages/stream-charts/src/app/charts/plots/HeatmapPlot.tsx#L61">plots/HeatmapPlot.tsx:61</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="valuedomain"><code class="tsd-tag">Optional</code><span>value<wbr/>Domain</span><a href="#valuedomain" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">valueDomain</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-symbol">[</span>min<span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span> max<span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">]</span></div>
@@ -152,7 +152,7 @@ The points of a row that are in the same bin make up a cell.</p>
 When absent, the bottom is 0 and the top follows the data (see <code>autoScalePercentile</code>).</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/bd246eb87838cb5fa8b197f36ac2a4bbb79b009b/packages/stream-charts/src/app/charts/plots/HeatmapPlot.tsx#L99">plots/HeatmapPlot.tsx:99</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/43d2c0bad51907f5fb119bc56081c2c432d0ec24/packages/stream-charts/src/app/charts/plots/HeatmapPlot.tsx#L99">plots/HeatmapPlot.tsx:99</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="withcadence"><code class="tsd-tag">Optional</code><span>with<wbr/>Cadence</span><a href="#withcadence" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">withCadence</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span></div>
@@ -160,21 +160,21 @@ When absent, the bottom is 0 and the top follows the data (see <code>autoScalePe
 prop). Defaults to <code>false</code>.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/bd246eb87838cb5fa8b197f36ac2a4bbb79b009b/packages/stream-charts/src/app/charts/plots/HeatmapPlot.tsx#L85">plots/HeatmapPlot.tsx:85</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/43d2c0bad51907f5fb119bc56081c2c432d0ec24/packages/stream-charts/src/app/charts/plots/HeatmapPlot.tsx#L85">plots/HeatmapPlot.tsx:85</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="zoomenabled"><code class="tsd-tag">Optional</code><span>zoom<wbr/>Enabled</span><a href="#zoomenabled" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">zoomEnabled</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span></div>
 <div class="tsd-comment tsd-typography"><p>Enables zooming (default is false)</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/bd246eb87838cb5fa8b197f36ac2a4bbb79b009b/packages/stream-charts/src/app/charts/plots/HeatmapPlot.tsx#L78">plots/HeatmapPlot.tsx:78</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/43d2c0bad51907f5fb119bc56081c2c432d0ec24/packages/stream-charts/src/app/charts/plots/HeatmapPlot.tsx#L78">plots/HeatmapPlot.tsx:78</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="zoomkeymodifiersrequired"><code class="tsd-tag">Optional</code><span>zoom<wbr/>Key<wbr/>Modifiers<wbr/>Required</span><a href="#zoomkeymodifiersrequired" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">zoomKeyModifiersRequired</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span></div>
 <div class="tsd-comment tsd-typography"><p>When true, the shift or control key must be pressed while scrolling to zoom (default is true)</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/bd246eb87838cb5fa8b197f36ac2a4bbb79b009b/packages/stream-charts/src/app/charts/plots/HeatmapPlot.tsx#L80">plots/HeatmapPlot.tsx:80</a></li></ul></aside></section></section></details></div>
+<li>Defined in <a href="https://github.com/robphilipp/stream-charts/blob/43d2c0bad51907f5fb119bc56081c2c432d0ec24/packages/stream-charts/src/app/charts/plots/HeatmapPlot.tsx#L80">plots/HeatmapPlot.tsx:80</a></li></ul></aside></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">

@@ -4,6 +4,7 @@ import {
     LegendLocation,
     TimeSeriesDataSource,
     type DataGenerator,
+    type ErrorDisplay,
     type TimeSeries,
     type TimeSeriesChartData,
 } from "stream-charts";
@@ -76,10 +77,14 @@ type ScatterChartState = {
     dataUpdatePeriod: number
     // whether the y-axes auto-scale (grow to fit the data)
     autoScaleYAxes: boolean
+    // whether the auto-scaling y-axes also tighten again
+    tightenYAxes: boolean
     // the auto-scaled y-axes' domains, kept so that their growth survives navigating away and back
     // (undefined until they've been auto-scaled)
     y1AutoScaledDomain: Range | undefined
     y2AutoScaledDomain: Range | undefined
+    // how the points' errors are shown
+    errorDisplay: ErrorDisplay
     // where the legend goes (kept here, so that it's still there when returning to the chart)
     legendLocation: LegendLocation
 }
@@ -95,8 +100,10 @@ const initialState: ScatterChartState = {
     cadence: false,
     dataUpdatePeriod: DEFAULT_DATA_UPDATE_PERIOD,
     autoScaleYAxes: false,
+    tightenYAxes: false,
     y1AutoScaledDomain: undefined,
     y2AutoScaledDomain: undefined,
+    errorDisplay: "none",
     legendLocation: LegendLocation.EXTERNAL_CONTAINER,
 }
 
@@ -111,8 +118,10 @@ type ScatterChartActions = {
     setCadence: (cadence: boolean) => void
     setDataUpdatePeriod: (dataUpdatePeriod: number) => void
     setAutoScaleYAxes: (autoScaleYAxes: boolean) => void
+    setTightenYAxes: (tightenYAxes: boolean) => void
     setY1AutoScaledDomain: (domain: Range) => void
     setY2AutoScaledDomain: (domain: Range) => void
+    setErrorDisplay: (errorDisplay: ErrorDisplay) => void
     setLegendLocation: (legendLocation: LegendLocation) => void
     reset: () => void
 }
@@ -141,6 +150,8 @@ export const useScatterChartStore: UseBoundStore<StoreApi<ScatterChartStore>> = 
         // changes when the filter value actually changes
         setFilterValue: filterValue => set({filterValue}),
 
+        setErrorDisplay: (errorDisplay: ErrorDisplay) => set({errorDisplay}),
+
         setLegendLocation: (legendLocation: LegendLocation) => set({legendLocation}),
 
         // the simulation's clock, and its speed
@@ -166,6 +177,7 @@ export const useScatterChartStore: UseBoundStore<StoreApi<ScatterChartStore>> = 
         // (turning auto-scaling on, or off, starts the axes afresh)
         setAutoScaleYAxes: (autoScaleYAxes: boolean) =>
             set({autoScaleYAxes, y1AutoScaledDomain: undefined, y2AutoScaledDomain: undefined}),
+        setTightenYAxes: (tightenYAxes: boolean) => set({tightenYAxes}),
         setY1AutoScaledDomain: (domain: Range) => set({y1AutoScaledDomain: domain}),
         setY2AutoScaledDomain: (domain: Range) => set({y2AutoScaledDomain: domain}),
 

@@ -5,11 +5,31 @@ import {
     seriesFrom,
     type BaseSeries,
     type Datum,
+    type DatumError,
     type StreamClock,
     type TimeSeries,
     type TimeSeriesChartData,
 } from "stream-charts";
 // import {ChartData, Datum, initialChartData, Series, seriesFrom} from "stream-charts";
+
+// the errors swell and shrink over this time (ms), between their smallest and largest sizes
+const ERROR_PERIOD = 4000
+const MIN_ERROR = 8
+const MAX_ERROR = 40
+
+/**
+ * The (made-up) error of a series' value: its size swells and shrinks over time, at a different
+ * moment for each series. The errors of "Series 3" reach twice as far up as they do down.
+ * @param name The name of the series
+ * @param time The time of the value
+ * @return The error
+ */
+function errorFor(name: string, time: number): DatumError {
+    const phase = Number(name.replace(/\D/g, '')) / 10
+    const swell = (1 + Math.sin(2 * Math.PI * (time / ERROR_PERIOD + phase))) / 2
+    const size = MIN_ERROR + (MAX_ERROR - MIN_ERROR) * swell
+    return name === 'Series 3' ? {minus: size / 2, plus: size} : size
+}
 
 /**
  * Creates random weight data
@@ -36,11 +56,13 @@ function randomWeightData(
         maxTimes,
         newPoints: new Map(series.map(name => {
             const maxTime = seriesMaxTimes.get(name) || 0
+            const time = sequenceTime + maxTime - Math.random() * timeStep
             return [
                 name,
                 [{
-                    x: sequenceTime + maxTime - Math.random() * timeStep,
-                    y: (Math.random() - 0.5) * 2 * delta
+                    x: time,
+                    y: (Math.random() - 0.5) * 2 * delta,
+                    error: errorFor(name, time)
                 }]
             ]
         }))
@@ -90,7 +112,7 @@ function mergeSeries(
         const accData = accum.get(name) || [];
         const lastAccum = accData.length > 0 ? accData[accData.length - 1].y : 0;
         const newData = data.map((datum, index) => ({
-            x: datum.x,
+            ...datum,
             y: index === 0 ? Math.max(min, Math.min(max, lastAccum + datum.y)) : data[index - 1].y + datum.y
         }))
         merged.set(name, newData);
@@ -179,7 +201,7 @@ export function initialRandomWeightData(
         for (let i = 0; i < numTimes; ++i) {
             const time = initialTime + i * updatePeriod + Math.ceil(Math.random() * updatePeriod)
             const value = prevValue + (Math.random() - 0.5) * 2 * delta
-            data.push({x: time, y: value})
+            data.push({x: time, y: value, error: errorFor(name, time)})
             prevValue = value
         }
         return seriesFrom<Datum>(name, data)

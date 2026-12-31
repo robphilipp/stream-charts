@@ -7,12 +7,13 @@ import {useChart} from "../hooks/useChart"
 import {useDataSource, useDataSourceRunning, useInitialData} from "../hooks/useDataSource";
 import {usePlotDimensions} from "../hooks/usePlotDimensions"
 import {type AxesAssignment, clipToArea} from "./plot-utils/plot"
+import {areaCurveFor} from "./plot-utils/constants";
 import type {CanvasContext} from "../d3types"
 import {seriesAt, canvasLocalPoint, type SeriesGeometry} from "./plot-utils/hitTesting"
 import {noop} from "../utils"
 import {ContinuousAxisRange} from "../axes/ContinuousAxisRange"
 import {extentWith, visibleExtent} from "../axes/autoScale"
-import {growAutoScaledYAxes, useAutoScaleRestart} from "./plot-utils/autoScaleYAxes"
+import {fitAutoScaledYAxes, useAutoScaleRestart} from "./plot-utils/autoScaleYAxes"
 import {
     type BaseAxis,
     AxisType,
@@ -38,6 +39,7 @@ export interface Props {
     /**
      * The line interpolation curve factory. See the d3 documentation for curves at
      * {@link https://github.com/d3/d3-shape#curves} for information on available interpolations.
+     * Use `NoCurveFactory` to draw no line between the points (the bands then have straight edges).
      */
     interpolation?: d3.CurveFactory
     /**
@@ -275,7 +277,7 @@ export function OutlierPlot<M extends readonly number[] = readonly number[]>(pro
                             .x(d => xAxis.scale(d.datum.x) || 0)
                             .y0(d => yAxis.scale(d.bounds[bandIndex].lower) || 0)
                             .y1(d => yAxis.scale(d.bounds[bandIndex].upper) || 0)
-                            .curve(interpolation)
+                            .curve(areaCurveFor(interpolation))
                         const upperMeasure = series.measures[bandIndex]
                         const lowerMeasure = bandIndex > 0 ? series.measures[bandIndex - 1] : undefined
 
@@ -345,13 +347,14 @@ export function OutlierPlot<M extends readonly number[] = readonly number[]>(pro
             }
 
             /**
-             * Grows the auto-scaling y-axes (see `ContinuousAxis`'s `autoScale` prop) to fit the
+             * Fits the auto-scaling y-axes (see `ContinuousAxis`'s `autoScale` prop) to the
              * data that's on screen: for each shown series (those matching the filter), the values
              * and the bands' lower and upper bounds of its points within the x-axis' current
              * window, along with where their lines cross the window's edges (see `visibleExtent`).
-             * Since an axis only ever grows, only the visible data needs checking each frame.
+             * Data that has scrolled off screen doesn't count: an axis either keeps the room it grew
+             * for it, or tightens (see `autoScaleTighten`).
              * Registered to run before the axes draw (they're at z-index 0), so the axes and the
-             * series are drawn with the grown domain in the same frame.
+             * series are drawn with the new domain in the same frame.
              */
             const autoScaleYAxes = (): void => {
                 const extents = new Map<string, [min: number, max: number]>()
@@ -366,7 +369,7 @@ export function OutlierPlot<M extends readonly number[] = readonly number[]>(pro
                     if (xAxis === undefined || yAxis?.autoScale === undefined) return
 
                     const [start, end] = xAxis.scale.domain()
-                    // (the series' line and its bands' edges are always drawn as lines)
+                    // (the bands' edges are always drawn as lines, even when the series' own line isn't)
                     const seriesExtent = visibleExtent(
                         series.data, [start, end], yAxis.scale, true,
                         point => point.datum.x,
@@ -379,7 +382,7 @@ export function OutlierPlot<M extends readonly number[] = readonly number[]>(pro
                         extent === undefined ? seriesExtent : extentWith(extentWith(extent, seriesExtent[0]), seriesExtent[1])
                     )
                 })
-                growAutoScaledYAxes(extents, {yAxes: yAxesState.axes, axisRangeFor, updateAxisRanges})
+                fitAutoScaledYAxes(extents, {yAxes: yAxesState.axes, axisRangeFor, updateAxisRanges}, running)
             }
 
             cc.register(`outlier-plot-autoscale-${chartId}`, autoScaleYAxes, -10)

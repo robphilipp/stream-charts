@@ -9,7 +9,7 @@ So where the scatter chart shows you the *history* of each series, the bar chart
 <figure>
     <img src="./images/bar-chart.png" alt="The bar chart example: fifty neurons, each with its value, min/max, and mean drawn on top of each other">
     <figcaption>
-        <b>Figure 17</b> The bar chart after running for ten seconds. Each of the fifty neurons gets a stack of bars and lines: its current value, its lifetime and windowed min/max, and its lifetime and windowed mean.
+        <b>Figure 18</b> The bar chart after running for ten seconds. Each of the fifty neurons gets a stack of bars and lines: its current value, its lifetime and windowed min/max, and its lifetime and windowed mean.
     </figcaption>
 </figure>
 
@@ -34,13 +34,13 @@ The tracker on this chart is horizontal, and labels the value on the y-axis – 
 <figure>
     <img src="./images/bar-controls.png" alt="The bar chart's two expanded control bars, with what's just for the bar chart outlined: the whole stats control bar, and the auto-scale y-axes checkbox" width="560px">
     <figcaption>
-        <b>Figure 18</b> The bar chart's two control bars, both opened with their expand buttons. The outlined controls are just for the bar chart – the whole stats control bar, and <b>auto-scale y-axes</b> – and the rest are the common controls (see the common controls page).
+        <b>Figure 19</b> The bar chart's two control bars, both opened with their expand buttons. The outlined controls are just for the bar chart – the whole stats control bar, and <b>auto-scale y-axes</b> – and the rest are the common controls (see the common controls page).
     </figcaption>
 </figure>
 
 The bar chart has a *second* control bar, to the right of the first, with a checkbox for each of the five things above: **value**, **min/max**, **mean**, **win min/max**, and **win mean**. Its header shows a symbol for each one (`x` for the value, `x̄` for the mean, and so on) that lights up when it's shown. Turn some off to see the rest more clearly. *Wired to:* the plot's `showValueLines`, `showMinMaxBars`, `showMeanValueLines`, `showWindowedMinMaxBars`, and `showWindowedMeanValueLines` properties.
 
-The first control bar also has an **auto-scale y-axes** checkbox, which works just like the scatter chart's: when it's on, the y-axes start out narrower (−0.5 to 0.5), and grow to fit what's shown of the bars on screen – the min/max bars, the means, and the values, whichever are shown – but never past −1.1 to 1.1. Like the scatter chart's, an axis only ever grows, keeps its growth when you switch tabs, and starts over when the data is replaced. *Wired to:* the y-axes' `autoScale`, `autoScaleMin`, `autoScaleMax`, `autoScaledDomain`, and `onAutoScale` properties.
+The first control bar also has an **auto-scale y-axes** checkbox, which works just like the scatter chart's: when it's on, the y-axes start out narrower (−0.5 to 0.5), and grow to fit what's shown of the bars on screen – the min/max bars, the means, and the values, whichever are shown – but never past −1.1 to 1.1. Like the scatter chart's, an axis only ever grows (unless you check **tighten**), keeps its growth when you switch tabs, and starts over when the data is replaced. The min/max bars cover all of the data so far, so they never get shorter: to see the axes tighten, turn off **min/max**, and **win min/max** too, as this example's values swing widely within the window. *Wired to:* the y-axes' `autoScale`, `autoScaleTighten`, `autoScaleMin`, `autoScaleMax`, `autoScaledDomain`, and `onAutoScale` properties.
 
 #### where the code lives
 

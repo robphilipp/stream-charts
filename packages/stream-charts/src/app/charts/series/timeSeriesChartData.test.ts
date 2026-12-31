@@ -34,6 +34,11 @@ describe('initialTimeSeriesChartData', () => {
         expect([...data.newPoints.get('b')!]).toEqual([{x: 3, y: 9}]);
     });
 
+    it("should keep the last datum's error", () => {
+        const data = initialTimeSeriesChartData([timeSeriesFromTuples('a', [[0, 1], [5, 2, {minus: 1, plus: 3}]])]);
+        expect([...data.newPoints.get('a')!]).toEqual([{x: 5, y: 2, error: {minus: 1, plus: 3}}]);
+    });
+
     it('should default a series with no data to the (0, 0) datum', () => {
         const data = initialTimeSeriesChartData([timeSeriesFromTuples('empty')]);
         expect(data.maxTimes.get('empty')).toBe(0);

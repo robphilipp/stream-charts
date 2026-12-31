@@ -24,6 +24,7 @@ import {
     formatTime,
     Legend,
     LegendLocation,
+    NoCurveFactory,
     noop,
     regexFilter,
     ScatterPlot,
@@ -43,8 +44,9 @@ import {buttonStyle} from "../ui/utils.ts";
 import {CommonExecutionControls} from "./controls/CommonExecutionControls.tsx";
 import {INTERPOLATIONS} from "./options/interpolations.ts";
 import {EXTERNAL_LEGEND_WIDTH, LEGEND_ANIMATION_DURATION_MS, LegendControl} from "./controls/LegendControl.tsx";
+import {ErrorDisplayControl} from "./controls/ErrorDisplayControl.tsx";
 import {InterpolationControl} from "./controls/InterpolationControl.tsx";
-import {AutoScaleIcon, FilterIcon, HighlightAxesIcon, InterpolationIcon, LagIcon, MarkersIcon, TooltipIcon, TrackerIcon} from "../ui/Icons.tsx";
+import {AutoScaleIcon, ErrorBarsIcon, FilterIcon, HighlightAxesIcon, InterpolationIcon, LagIcon, MarkersIcon, TooltipIcon, TrackerIcon} from "../ui/Icons.tsx";
 import {SeriesFilter} from "./controls/SeriesFilter.tsx";
 import {DropDataControl} from "./controls/DropDataControl.tsx";
 import {NumberOfSeriesControl} from "./controls/NumberOfSeriesControl.tsx";
@@ -187,12 +189,17 @@ export function StreamingScatterChart(props: Props): JSX.Element {
 
     const autoScaleYAxes = useScatterChartStore(state => state.autoScaleYAxes)
     const setAutoScaleYAxes = useScatterChartStore(state => state.setAutoScaleYAxes)
+    const tightenYAxes = useScatterChartStore(state => state.tightenYAxes)
+    const setTightenYAxes = useScatterChartStore(state => state.setTightenYAxes)
     // the auto-scaled y-axes' domains, kept in the store so that their growth survives navigating
     // away from the chart and back
     const y1AutoScaledDomain = useScatterChartStore(state => state.y1AutoScaledDomain)
     const setY1AutoScaledDomain = useScatterChartStore(state => state.setY1AutoScaledDomain)
     const y2AutoScaledDomain = useScatterChartStore(state => state.y2AutoScaledDomain)
     const setY2AutoScaledDomain = useScatterChartStore(state => state.setY2AutoScaledDomain)
+
+    const errorDisplay = useScatterChartStore(state => state.errorDisplay)
+    const setErrorDisplay = useScatterChartStore(state => state.setErrorDisplay)
 
     const reset = useScatterChartStore(state => state.reset)
     //
@@ -228,6 +235,8 @@ export function StreamingScatterChart(props: Props): JSX.Element {
     const [interpolation, setInterpolation] = useState<d3.CurveFactory>(
         () => interpolationFactoryFor(selectedInterpolationName).getOrElse(d3.curveLinear)
     )
+
+    const withLine = interpolation !== NoCurveFactory
 
     // whether the store has already been seeded with the initial data from the props
     const seededInitialDataRef = useRef<boolean>(false)
@@ -494,6 +503,7 @@ export function StreamingScatterChart(props: Props): JSX.Element {
                             <HighlightAxesIcon color={visibility.highlightAxes ? theme.color : theme.disabledBackgroundColor}/>
                             <AutoScaleIcon color={autoScaleYAxes ? theme.color : theme.disabledBackgroundColor}/>
                             <MarkersIcon color={visibility.markers ? theme.color : theme.disabledBackgroundColor}/>
+                            <ErrorBarsIcon color={errorDisplay === "none" ? theme.disabledBackgroundColor : theme.color}/>
                             <InterpolationIcon color={selectedInterpolationName === "curveLinear" ? theme.disabledBackgroundColor : theme.color}/>
                         </CommonExecutionControls>
                         <CommonControls>
@@ -561,15 +571,28 @@ export function StreamingScatterChart(props: Props): JSX.Element {
                                 labelColor={theme.color}
                                 onChange={() => setVisibility({...visibility, highlightAxes: !visibility.highlightAxes})}
                             />
-                            <Checkbox
-                                key={7}
-                                checked={autoScaleYAxes}
-                                label="auto-scale y-axes"
-                                backgroundColor={theme.backgroundColor}
-                                borderColor={theme.color}
-                                labelColor={theme.color}
-                                onChange={() => setAutoScaleYAxes(!autoScaleYAxes)}
-                            />
+                            <div style={{display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 12}}>
+                                <Checkbox
+                                    key={7}
+                                    checked={autoScaleYAxes}
+                                    label="auto-scale y-axes"
+                                    backgroundColor={theme.backgroundColor}
+                                    borderColor={theme.color}
+                                    labelColor={theme.color}
+                                    onChange={() => setAutoScaleYAxes(!autoScaleYAxes)}
+                                />
+                                {autoScaleYAxes &&
+                                    <Checkbox
+                                        key={20}
+                                        checked={tightenYAxes}
+                                        label="tighten"
+                                        backgroundColor={theme.backgroundColor}
+                                        borderColor={theme.color}
+                                        labelColor={theme.color}
+                                        onChange={() => setTightenYAxes(!tightenYAxes)}
+                                    />
+                                }
+                            </div>
                             <Checkbox
                                 key={2}
                                 checked={visibility.tracker && !running}
@@ -606,6 +629,11 @@ export function StreamingScatterChart(props: Props): JSX.Element {
                                     />
                                 }
                             </div>
+                            <ErrorDisplayControl
+                                theme={theme}
+                                errorDisplay={errorDisplay}
+                                setErrorDisplay={setErrorDisplay}
+                            />
                             <InterpolationControl
                                 theme={theme}
                                 selectedInterpolationName={selectedInterpolationName}
@@ -651,6 +679,7 @@ export function StreamingScatterChart(props: Props): JSX.Element {
                         location={AxisLocation.Left}
                         domain={autoScaleYAxes ? Y1_AUTO_SCALE_DOMAIN : Y1_DOMAIN}
                         autoScale={autoScaleYAxes}
+                        autoScaleTighten={tightenYAxes}
                         autoScaleMin={Y1_AUTO_SCALE_LIMITS[0]}
                         autoScaleMax={Y1_AUTO_SCALE_LIMITS[1]}
                         autoScaledDomain={y1AutoScaledDomain}
@@ -669,6 +698,7 @@ export function StreamingScatterChart(props: Props): JSX.Element {
                         scale={d3.scaleLog()}
                         domain={autoScaleYAxes ? Y2_AUTO_SCALE_DOMAIN : Y2_DOMAIN}
                         autoScale={autoScaleYAxes}
+                        autoScaleTighten={tightenYAxes}
                         autoScaleMin={Y2_AUTO_SCALE_LIMITS[0]}
                         autoScaleMax={Y2_AUTO_SCALE_LIMITS[1]}
                         autoScaledDomain={y2AutoScaledDomain}
@@ -721,8 +751,10 @@ export function StreamingScatterChart(props: Props): JSX.Element {
                         // panEnabled={!running}
                         // zoomEnabled={!running}
                         zoomKeyModifiersRequired={true}
-                        markerRadius={visibility.markers ? 2 : undefined}
-                        hideMarkersWhileRunning={visibility.hideMarkersWhileRunning}
+                        // (without a line, the markers are all there is to see, so they're always shown)
+                        markerRadius={visibility.markers || !withLine ? 2 : undefined}
+                        hideMarkersWhileRunning={visibility.hideMarkersWhileRunning && withLine}
+                        errorDisplay={errorDisplay}
                         withCadence={cadence}
                         highlightAxesOnMouseOver={visibility.highlightAxes}
                         // timeWindowBehavior={TimeWindowBehavior.SQUEEZE}

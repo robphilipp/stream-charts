@@ -18,7 +18,7 @@ import {usePlotDimensions} from "../hooks/usePlotDimensions";
 import type {Datum} from "../series/timeSeries";
 import {AxisInterval} from "./AxisInterval";
 import {ContinuousAxisRange} from "./ContinuousAxisRange";
-import {type AutoScale, clampedDomain, sameAutoScale, warnOnce} from "./autoScale";
+import {type AutoScale, clampedDomain, isInTransit, sameAutoScale, warnOnce} from "./autoScale";
 
 export interface Props {
     // the unique ID of the axis
@@ -55,9 +55,9 @@ export interface Props {
      * When `true`, the axis' domain grows to fit the data plotted against it: when the data on
      * screen goes above (or below) the domain, the domain grows to include it (plus the
      * `autoScalePadding`), but never past `autoScaleMax` (or `autoScaleMin`). The axis starts out
-     * at the `domain` prop, clamped to those limits. The domain only ever grows -- it's restored
-     * to its start when the plot's data is replaced (e.g. on a reset), or when the `domain` prop
-     * or the limits change. When `false` (the default), the domain is exactly the `domain` prop.
+     * at the `domain` prop, clamped to those limits. The domain only ever grows (unless
+     * `autoScaleTighten` is set) -- it's restored to its start when the plot's data is replaced
+     * (e.g. on a reset), or when the `domain` prop or the limits change. When `false` (the default), the domain is exactly the `domain` prop.
      *
      * For y-axes only (an x-axis' domain follows time, and its zooming and panning), in the plots
      * that support it (the scatter, bar, and outlier plots). Elsewhere, it's ignored, with a warning.
@@ -79,14 +79,29 @@ export interface Props {
      */
     autoScalePadding?: number
     /**
+     * When `true`, an auto-scaling axis also tightens again, once the data on screen no longer
+     * needs the room (e.g. when a spike has scrolled off screen). When more than 15% of the axis,
+     * on a side, has been to spare for the `autoScaleTightenDelay`, that side eases back, as far as
+     * the data allows, but never tighter than the `domain` prop. It only tightens while the data
+     * is streaming, and growing always goes first. Defaults to `false` (the axis only ever grows).
+     */
+    autoScaleTighten?: boolean
+    /**
+     * How long there has to be room to spare, without a break, before the axis tightens (see
+     * `autoScaleTighten`), so that it doesn't follow every dip in the data. In milliseconds of real
+     * time, whatever the chart's `clock`. Defaults to 2,000.
+     */
+    autoScaleTightenDelay?: number
+    /**
      * The auto-scaled domain to start from when auto-scaling starts (e.g. when the axis is
      * created), instead of the `domain` prop -- for keeping the axis' growth across remounts (e.g.
      * navigating away from the chart and back), along with `onAutoScale`. Clamped to the limits.
      */
     autoScaledDomain?: [min: number, max: number]
     /**
-     * Called with the axis' new domain whenever an auto-scaling axis grows, or is restored to its
-     * start (e.g. on a reset), so that it can be kept (see `autoScaledDomain`)
+     * Called with the axis' new domain whenever an auto-scaling axis grows, has finished
+     * tightening, or is restored to its start (e.g. on a reset), so that it can be kept (see
+     * `autoScaledDomain`)
      * @param domain The axis' new domain
      */
     onAutoScale?: (domain: [min: number, max: number]) => void
@@ -137,6 +152,8 @@ export function ContinuousAxis(props: Props): null {
         autoScaleMin = -Infinity,
         autoScaleMax = Infinity,
         autoScalePadding = 0.05,
+        autoScaleTighten = false,
+        autoScaleTightenDelay = 2000,
         autoScaledDomain,
         onAutoScale,
     } = props
@@ -204,7 +221,8 @@ export function ContinuousAxis(props: Props): null {
                         domain: clampedDomain(propDomain, autoScaleMin, autoScaleMax),
                         min: autoScaleMin,
                         max: autoScaleMax,
-                        padding: autoScalePadding
+                        padding: autoScalePadding,
+                        tightenDelay: autoScaleTighten ? autoScaleTightenDelay : undefined
                     } :
                     undefined
                 if (settings !== undefined && settings.domain[0] === settings.domain[1] && propDomain[0] !== propDomain[1]) {
@@ -219,9 +237,10 @@ export function ContinuousAxis(props: Props): null {
                         const range = updates.get(axisId)
                         if (range) {
                             axisRef.current.update(range.current, plotDim, marginRef.current)
-                            // an auto-scaling axis' domain changes (growth, or a restore) come
-                            // through here, so report them
-                            if (axisRef.current.autoScale !== undefined) {
+                            // an auto-scaling axis' domain changes (growth, tightening, or a
+                            // restore) come through here, so report them (but not each step of the
+                            // way while it's tightening)
+                            if (axisRef.current.autoScale !== undefined && !isInTransit(axisRef.current)) {
                                 onAutoScaleRef.current?.(range.current.asTuple())
                             }
                         }
@@ -341,7 +360,8 @@ export function ContinuousAxis(props: Props): null {
             removeAxesRangesUpdateHandler,
             updateAxisRanges,
             color, updateAxisBasedOnDomainValues,
-            autoScale, autoScaleMin, autoScaleMax, autoScalePadding, autoScaledDomain
+            autoScale, autoScaleMin, autoScaleMax, autoScalePadding, autoScaleTighten,
+            autoScaleTightenDelay, autoScaledDomain
         ]
     )
 

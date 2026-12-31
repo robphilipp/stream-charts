@@ -2,7 +2,7 @@ import type {Series} from "../plots/plot-utils/plot";
 import type {Dimensions, Margin} from "../styling/margins";
 import type {OrdinalStringAxis} from "../axes/axes";
 import type {ScaleContinuousNumeric} from "d3";
-import type {Datum} from "../series/timeSeries";
+import {type Datum, errorBoundsOf} from "../series/timeSeries";
 import {firstIndexAtOrAfter} from "../utils";
 
 /**
@@ -309,6 +309,24 @@ export function scatterTooltipPointList(points: ScatterTooltipPoints): Array<Dat
         [points.before, points.point, points.after] :
         [points.before, points.after]
     return list.filter((datum): datum is Datum => datum !== undefined)
+}
+
+/**
+ * A point's error, to go after its value: `" ± 0.4"`, `" +3 / −1"` when it isn't the same in
+ * both directions, or `" (9 to 13)"` when it was specified by its bounds
+ * @param datum The point
+ * @param formatter Formats the error (as it does the point's value)
+ * @return The error's text, or an empty string when the point has no (valid) error
+ */
+export function errorText(datum: Datum, formatter: (value: number) => string): string {
+    const {error} = datum
+    if (error === undefined || errorBoundsOf(datum) === undefined) return ''
+    // (a format can leave room for a sign, which these don't need)
+    const format = (distance: number): string => formatter(distance).trim()
+    if (typeof error === 'number') return ` ± ${format(error)}`
+    return 'lower' in error ?
+        ` (${format(error.lower)} to ${format(error.upper)})` :
+        ` +${format(error.plus)} / −${format(error.minus)}`
 }
 
 /**

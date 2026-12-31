@@ -1,5 +1,16 @@
 # change history
 
+## version 2.4.0 (error bars, and auto-scaling y-axes that tightens)
+
+**Fixed**
+1. With the `NoCurveFactory` as their `interpolation`, the `<ScatterPlot>` and `<OutlierPlot>` drew straight lines between the points, rather than no line. They now draw none, and the scatter plot's tooltip only shows when the mouse is over a point. The "No Line" interpolation of the examples works again, and the scatter example shows its markers with it.
+
+**New**
+1. Added the `<ContinuousAxis>`'s `autoScaleTighten` and `autoScaleTightenDelay`, for auto-scaling y-axes that also tighten again once the data on screen no longer needs the room (e.g. when a spike has scrolled off screen), and not only grow. An axis eases back after it has had room to spare for the delay (2 seconds by default), and never gets tighter than its `domain`. It's off by default, so existing charts don't change.
+2. The scatter, bar, and outlier examples have a "tighten" checkbox, next to the one for auto-scaling.
+3. The `<ScatterPlot>` can show the errors of its points, as vertical bars (`errorDisplay="bars"`) or as a shaded area around the line (`errorDisplay="area"`), in the series' color. A `Datum` has an optional `error`: a distance (`2` for ±2), a distance for each direction (`{minus: 1, plus: 3}`), or the bounds themselves (`{lower: 9, upper: 13}`). `datumOf` and `timeSeriesFromTuples` take it, too. Use `errorOpacity` for the area's opacity, and `errorCapWidth` for the bars' caps. Auto-scaling y-axes make room for the errors that are shown, and the scatter plot's tooltip shows them next to the values. They're off by default, so existing charts don't change.
+4. The scatter example has an "Errors" control, for bars, an area, or neither.
+
 ## version 2.3.1 (README on npm)
 
 **Fixed**
